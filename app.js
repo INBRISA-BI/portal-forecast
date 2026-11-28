@@ -553,16 +553,47 @@ function textoUnid(p, as) {
 /* agrupa los meses que avisan por piezas iguales: un aviso por número distinto */
 function gruposUnid(as) { const g = new Map(); as.forEach(a => { const k = a.tipo + '|' + Math.round(a.kpz); if (!g.has(k)) g.set(k, []); g.get(k).push(a); }); return [...g.values()]; }
 const quienCorto = x => x && x.por ? ' · ' + String(x.por).split('@')[0] : '';
+/* 096-UNIDADES (28-nov, pendiente de la 0.9.5: "si un producto tiene avisos de unidades en meses distintos, el recuadro aparece repetido").
+   Un solo recuadro por producto. Con un número, el texto de siempre (textoUnid). Con varios: la referencia una vez y una línea por número.
+   La referencia (r) es del producto, así que todos los grupos son del mismo tipo ('sin' o 'veces'). */
+const vecesRango = vs => { const a = Math.min(...vs), b = Math.max(...vs); return fVeces(a) === fVeces(b) ? fVeces(a) + '×' : fVeces(a) + '× a ' + fVeces(b) + '×'; };
+function unidAvisoHtml(p, gs) {
+  // el título del recuadro ya dice qué es; el texto empieza en el dato (sin "Sin compras: Sin compras en 12 meses…")
+  const a = gs[0][0], sin = a.tipo === 'sin', cab = `<b>${sin ? `Sin compras en ${RU.meses} meses` : 'Posible error de unidades'}:</b> `;
+  const sinPrefijo = t => { const s = t.replace(/^(Sin compras en \d+ meses|Posible error de unidades): /, ''); return s.charAt(0) === '¿' ? '¿' + s.charAt(1).toUpperCase() + s.slice(2) : s; };
+  if (gs.length === 1) return `<div class="unid-av ${sin ? 'sin' : ''}" role="alert"><span class="unid-tx">${cab}${esc(sinPrefijo(textoUnid(p, gs[0])))}</span></div>`;
+  const u = a.c.pzPorU || 1, nMes = gs.reduce((n, g) => n + g.length, 0);
+  const lin = gs.map(g => { const x = g[0], v = kamU(x.c, x.m); return `<li>${esc(g.map(y => ml(y.m)).join(', '))}: <b>${fN(v)} ${esc(unNom(x.c, v))}</b> = ${fN(x.kpz)} pz${sin ? '' : ' (' + fVeces(x.veces) + '×)'}</li>`; }).join('');
+  let tx;
+  if (sin) tx = `¿Es un lanzamiento? ${a.r.base === 'sell in' ? 'Brinova no le facturó este producto a ' + p.clase : p.clase + ' no vendió este producto'} en ${RU.meses} meses y tu forecast tiene unidades en ${nMes} meses:`;
+  else {
+    const qui = a.r.base === 'sell in' ? 'Brinova le facturó' : p.clase + ' vendió', lo = a.r.base === 'sell in' ? 'lo facturado' : 'lo vendido';
+    tx = `en ${nMes} meses tu forecast es ${vecesRango(gs.map(g => g[0].veces))} ${lo} (≈${fN1(a.r.pz / u)} ${unNom(a.c)}/mes; ${qui} ${fN(a.r.pz)} pz/mes${a.r.n < RU.meses ? ' desde ' + ml(a.r.desde) : ''}).`;
+    tx = tx.charAt(0).toUpperCase() + tx.slice(1);
+  }
+  const menor = sin ? '' : gs.map(g => unidMenor(p, g[0].c, kamU(g[0].c, g[0].m), a.r.pz)).find(Boolean);
+  return `<div class="unid-av ${sin ? 'sin' : ''}" role="alert"><span class="unid-tx">${cab}${esc(tx)}</span><ul class="unid-ms">${lin}</ul>${menor ? `<span class="unid-tx">¿Eran ${esc(menor)}?</span>` : ''}</div>`;
+}
+/* 096: confirmados en una línea por confirmación (mismo momento, persona y motivo, o mismo ciclo anterior), no una por número */
+function unidConfHtml(ok) {
+  const g = new Map();
+  ok.forEach(a => { const x = a.conf || a.ant, k = a.conf ? 'c|' + String(x.en || '').slice(0, 16) + '|' + (x.por || '') + '|' + (x.motivo || '') : 'a|' + x.ciclo + '|' + (x.motivo || ''); if (!g.has(k)) g.set(k, []); g.get(k).push(a); });
+  return [...g.values()].map(as => {
+    const a = as[0], x = a.conf || a.ant, ms = [...new Set(as.map(y => y.m))].sort().map(ml).join(', ');
+    const que = a.tipo === 'sin' ? 'Sin compras' : vecesRango(as.map(y => y.veces)) + ' ' + (a.r.base === 'sell in' ? 'lo facturado' : 'lo vendido');
+    return `<span>✓ ${que} en ${esc(ms)}: ${a.conf ? 'confirmado' + (x.en ? ' el ' + esc(fechaCorta(x.en)) : '') + esc(quienCorto(x)) : 'confirmado en ' + esc(ml(x.ciclo))}${x.motivo ? ' · “' + esc(x.motivo) + '”' : ''}</span>`;
+  }).join('');
+}
 /* bloque del aviso: grilla (ctx 'g') y detalle (ctx 'd'). Pendiente = rojo con "Es correcto" / "Corregir"; confirmado = gris con el motivo */
 function unidHtml(p, ctx) {
   const as = avisosUnid(p); if (!as.length) return '';
   const pend = as.filter(a => !a.conf && !a.ant), puede = !VENCIDO && !k72SoloLectura() && !k72Cerrado(p), abierto = UFORM === p.id + '|' + ctx;
-  let h = gruposUnid(pend).map(g => `<div class="unid-av ${g[0].tipo === 'sin' ? 'sin' : ''}" role="alert"><span class="unid-tx"><b>${g[0].tipo === 'sin' ? 'Sin compras' : 'Unidades'}:</b> ${esc(textoUnid(p, g))}</span></div>`).join('');
+  let h = pend.length ? unidAvisoHtml(p, gruposUnid(pend)) : '';      // 096: un solo recuadro
   if (pend.length && puede) h += abierto
     ? `<div class="unid-form"><label class="unid-l">Motivo (opcional)<input type="text" class="unid-mot" id="unid-mot-${sid(p.id)}-${ctx}" maxlength="140" placeholder="p. ej. promoción de enero, cliente nuevo" autocomplete="off"></label><span class="unid-bb"><button type="button" class="btn pri" data-unid-si="${esc(p.id)}">Confirmar</button><button type="button" class="btn" data-unid-no="${esc(p.id)}">Cancelar</button></span></div>`
     : `<div class="unid-bb"><button type="button" class="btn unid-ok" data-unid-ok="${esc(p.id)}" data-ctx="${ctx}">Es correcto</button><button type="button" class="btn unid-fix" data-unid-fix="${esc(p.id)}" data-ctx="${ctx}">Corregir</button></div>`;
   const ok = as.filter(a => a.conf || a.ant);
-  if (ok.length) h += `<div class="unid-conf">${gruposUnid(ok).map(g => { const a = g[0], x = a.conf || a.ant; return `<span>✓ ${a.tipo === 'sin' ? 'Sin compras' : fVeces(a.veces) + '× ' + (a.r.base === 'sell in' ? 'lo facturado' : 'lo vendido')} en ${esc(g.map(y => ml(y.m)).join(', '))}: ${a.conf ? 'confirmado' + (x.en ? ' el ' + esc(fechaCorta(x.en)) : '') + esc(quienCorto(x)) : 'confirmado en ' + esc(ml(x.ciclo))}${x.motivo ? ' · “' + esc(x.motivo) + '”' : ''}</span>`; }).join('')}</div>`;
+  if (ok.length) h += `<div class="unid-conf">${unidConfHtml(ok)}</div>`;      // 096: una línea por confirmación
   return h;
 }
 let UFORM = '';      // formulario de motivo abierto: "<id de producto>|g" o "|d"

@@ -550,6 +550,10 @@ table.cap tr.unid-tr>td.unid-td{text-align:left;white-space:normal;background:va
 .unid-av{background:var(--bad-bg);color:#7A1A12;border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.45;border-left:3px solid #C0392B}
 .unid-av.sin{background:var(--warn-bg);color:#5E3B00;border-left-color:#D99A22}
 .unid-av b{font-weight:600}
+/* 096-UNIDADES: un recuadro por producto, una línea por número de forecast */
+.unid-av .unid-ms{margin:3px 0 1px;padding-left:18px;list-style:disc}
+.unid-av .unid-ms li{margin:1px 0}
+.unid-av .unid-tx+.unid-ms+.unid-tx{display:block;margin-top:2px}
 .unid-bb{display:flex;gap:6px;flex-wrap:wrap}
 .unid-bb .btn{font-size:12.5px;padding:4px 12px;min-height:max(28px,var(--target))}
 .unid-form{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:flex-end}
@@ -1299,7 +1303,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=e82e9308"></script>
+<script src="app.js?v=cdb7ad6a"></script>
 <script src="portal.js?v=f080bc34"></script>
 </body>
 </html>
