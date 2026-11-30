@@ -344,6 +344,16 @@ const fechaVieja = f => !!f && String(f).slice(0, 10) < MES_DATOS + '-01';
 const fechaInv = cl => cl && (D.distribuidores[cl] || {}).invFecha;
 function invViejo(cl) { return fechaVieja(fechaInv(cl)); }
 const viejoTxt = f => 'corte ' + fechaCorta(f) + ' · dato viejo';
+/* 099-MODERNO: cadenas (sell out) con inventario de sus tiendas (foto semanal del escáner). inv.tiendas, inv.tiendasEnCero, inv.pzCedi (el CEDI de la
+   cadena va aparte: no suma al inventario ni a los días). Sin esos datos todo se lee como antes. */
+const esTiendas = cl => tipoDe(cl) === 'sell out' && !!fechaInv(cl);
+const invTit = cls => cls.length && cls.every(esTiendas) ? 'Inventario en tiendas' : 'Inventario del distribuidor';
+const sinInvSellOut = cl => esTiendas(cl) ? 'La cadena no reporta inventario de este producto en sus tiendas.' : 'La cadena no envía inventario a BI.';
+function tiendasTxt(p) {
+  const i = p.inv; if (!i || i.tiendas == null) return '';
+  const f = fac(p), c = i.pzCedi ? ` · en el CEDI de ${p.clase} hay ${k83Cant(i.pzCedi / f)} ${uNom(p)} más (aparte: no suma a los días)` : '';
+  return (i.tiendasEnCero ? `${fN(i.tiendasEnCero)} de ${fN(i.tiendas)} tiendas en cero` : `con stock en las ${fN(i.tiendas)} tiendas que lo manejan`) + c;
+}
 function dif(p) { const a = algPz6(p), k = kamPz6(p); if (a <= 0) return null; return k / a - 1; }
 const fac = p => S.unidad === 'pz' ? 1 : (p.uPz || 1);
 function plural(pres) { const pr = String(pres || 'caja').toLowerCase(); return ({ caja: 'cajas', unidad: 'unidades', pack: 'packs', 'pack oferta': 'packs', bulto: 'bultos', 'bulto/caja': 'cajas', display: 'displays', kg: 'kg' })[pr] || pr; }
@@ -878,8 +888,9 @@ const EXP = {
     const sel = selDist(), r = resumen(sel), st = sel.filter(p => p.inv);
     const cl = [...new Set(st.map(p => p.clase))];
     const uk = umbral(S.dist);      // 0.5.1: umbrales de la clase o, con todos los distribuidores, de la selección completa
-    return { t: 'Días de inventario en el distribuidor', v: r.doh == null ? 'No aplica' : diasTxt(r.doh) + '', u: r.doh == null ? '' : 'días de venta que cubre el inventario',
-      que: r.doh == null ? 'Venta directa o cadenas: no hay inventario de distribuidor.' : `Días que alcanza el inventario al ritmo de venta del distribuidor (${st.length} productos con inventario). ${esc(k83VentanaSel(st))}`,
+    const enT = cl.length && cl.every(esTiendas);      // 099-MODERNO: solo cadenas con inventario de tiendas
+    return { t: enT ? 'Días de inventario en las tiendas' : 'Días de inventario en el distribuidor', v: r.doh == null ? 'No aplica' : diasTxt(r.doh) + '', u: r.doh == null ? '' : 'días de venta que cubre el inventario',
+      que: r.doh == null ? 'Venta directa o cadenas sin inventario: no hay inventario que medir.' : enT ? `Días que alcanza el inventario de las tiendas (foto semanal) al ritmo de venta de esas tiendas (${st.length} productos con inventario). El CEDI de la cadena no suma. ${esc(k83VentanaSel(st))}` : `Días que alcanza el inventario al ritmo de venta del distribuidor (${st.length} productos con inventario). ${esc(k83VentanaSel(st))}`,
       formula: 'piezas en inventario del último corte ÷ (piezas vendidas en los meses completos ÷ (meses × 30,4 días))',
       filas: r.doh == null ? [] : (() => { const x = r.dip || { invPz: r.invPz, ventaPz: r.ventaPz, ventaDiariaPz: r.vdPz };      // 0.4.0: en piezas (diasInventarioPz), no a precio de lista
         const prog = r.progPz > 0 ? [['Pedidos programados (' + r.progOrd.size + ' ' + (r.progOrd.size === 1 ? 'orden' : 'órdenes') + '; no suman días)', fN(r.progPz) + ' pz · ' + fN(r.progCajas) + ' cajas']] : [];
@@ -938,15 +949,17 @@ const EXP = {
   },
   p_inv(ds) {
     const p = PID[ds.p], f = fac(p), i = p.inv;
-    if (!i) return { t: 'Inventario · ' + p.nombre, v: p.sinInventario ? 'Sin inventario' : 'No aplica', u: '', que: tipoDe(p.clase) === 'sell in directo' ? 'Venta directa de Brinova: no hay inventario de distribuidor.' : tipoDe(p.clase) === 'sell out' ? 'La cadena no envía inventario a BI.' : k83SinInvTxt(p) || 'El distribuidor no ha enviado inventario de este producto.' };
+    if (!i) return { t: 'Inventario · ' + p.nombre, v: p.sinInventario ? 'Sin inventario' : 'No aplica', u: '', que: tipoDe(p.clase) === 'sell in directo' ? 'Venta directa de Brinova: no hay inventario de distribuidor.' : tipoDe(p.clase) === 'sell out' ? sinInvSellOut(p.clase) : k83SinInvTxt(p) || 'El distribuidor no ha enviado inventario de este producto.' };
     const vd = dias(p) == null ? 0 : ventaDoh(p) / diasDoh(p), e = estInv(dias(p), p.clase), up = umbral(p.clase);
-    const ip = invPartes(p);
-    return { t: 'Inventario y días · ' + p.nombre, v: k83Cant(ip.tot / f) + ' ' + uNom(p), u: ip.tr ? 'distribuidor al ' + fechaCorta(i.fecha) + ' + en tránsito' : 'al ' + fechaCorta(i.fecha),
-      que: ip.tr ? `Inventario de ${esc(p.clase)} en su último corte más lo que viene en camino (órdenes en tránsito que cuentan), y cuántos días le alcanza.` : `Inventario de ${esc(p.clase)} en su último corte y cuántos días le alcanza.`,
+    const ip = invPartes(p), ti = i.tiendas != null;      // 099-MODERNO: inventario de tiendas de la cadena
+    return { t: 'Inventario y días · ' + p.nombre, v: k83Cant(ip.tot / f) + ' ' + uNom(p), u: ip.tr ? 'distribuidor al ' + fechaCorta(i.fecha) + ' + en tránsito' : ti ? 'en tiendas al ' + fechaCorta(i.fecha) : 'al ' + fechaCorta(i.fecha),
+      que: ip.tr ? `Inventario de ${esc(p.clase)} en su último corte más lo que viene en camino (órdenes en tránsito que cuentan), y cuántos días le alcanza.` : ti ? `Inventario en las tiendas de ${esc(p.clase)} en su última foto semanal y cuántos días le alcanza al ritmo de venta de sus tiendas (sell out).` : `Inventario de ${esc(p.clase)} en su último corte y cuántos días le alcanza.`,
       formula: 'días = inventario ÷ (venta de los meses completos ÷ (meses × 30,4 días))',
-      filas: (ip.tr ? [['En el distribuidor (corte ' + fechaCorta(i.fecha) + ')', fN(ip.dist) + ' pz'], ['En tránsito (' + ip.ordenes.length + ' ' + (ip.ordenes.length === 1 ? 'orden' : 'órdenes') + ')', fN(ip.tr) + ' pz'], ['Inventario total', fN(ip.tot) + ' pz', 1]] : [['Inventario (piezas)', fN(ip.tot) + ' pz']]).concat([['Venta de ' + baseDoh(p).meses.map(ml).join(', ') + ' (piezas)', fN(ventaDoh(p)) + ' pz'], ['Ventana', esc(k83Ventana(p))], ['Venta diaria', nf1.format(vd) + ' pz por día'], ['Días de inventario', dias(p) == null ? k83SinDias(p) : fN(dias(p)), 1]]).concat(k83Reporte(i) ? [['Días según el reporte de ' + esc(i.dohFuenteDe.distribuidor), fN(i.dohFuente) + (i.dohFuenteDe.columna ? ' (' + esc(i.dohFuenteDe.columna) + ')' : '')]] : []).concat(progDe(p) ? [['Pedidos programados (no suman días)', fN(progDe(p).pz) + ' pz · ' + fN(progDe(p).cajas) + ' cajas']] : []),
+      filas: (ip.tr ? [['En el distribuidor (corte ' + fechaCorta(i.fecha) + ')', fN(ip.dist) + ' pz'], ['En tránsito (' + ip.ordenes.length + ' ' + (ip.ordenes.length === 1 ? 'orden' : 'órdenes') + ')', fN(ip.tr) + ' pz'], ['Inventario total', fN(ip.tot) + ' pz', 1]] : [['Inventario (piezas)', fN(ip.tot) + ' pz']]).concat([['Venta de ' + baseDoh(p).meses.map(ml).join(', ') + ' (piezas)', fN(ventaDoh(p)) + ' pz'], ['Ventana', esc(k83Ventana(p))], ['Venta diaria', nf1.format(vd) + ' pz por día'], ['Días de inventario', dias(p) == null ? k83SinDias(p) : fN(dias(p)), 1]]).concat(k83Reporte(i) ? [['Días según el reporte de ' + esc(i.dohFuenteDe.distribuidor), fN(i.dohFuente) + (i.dohFuenteDe.columna ? ' (' + esc(i.dohFuenteDe.columna) + ')' : '')]] : []).concat(progDe(p) ? [['Pedidos programados (no suman días)', fN(progDe(p).pz) + ' pz · ' + fN(progDe(p).cajas) + ' cajas']] : [])
+        .concat(ti ? [['Tiendas que manejan el producto', fN(i.tiendas)], ['Tiendas en cero', fN(i.tiendasEnCero)]].concat(i.pzCedi ? [['En el CEDI de la cadena (aparte, no suma)', fN(i.pzCedi) + ' pz']] : []) : []),
       bi: tablaOrdenes(p) + (reglaTransito() ? `<p>Regla del tránsito: ${esc(reglaTransito())}</p>` : '') + (progDe(p) && reglaProgramados() ? `<p>Regla de pedidos programados: ${esc(reglaProgramados())}</p>` : ''),
-      fuentes: [`Reporte de inventario de ${esc(p.clase)} (${(D.distribuidores[p.clase] || {}).invCortes || 0} cortes; último ${fechaCorta(i.fecha)}), convertido a piezas con la regla de unidades del cluster`],
+      fuentes: [ti ? `Inventario de las tiendas de ${esc(p.clase)} (escáner, foto semanal; ${(D.distribuidores[p.clase] || {}).invCortes || 0} fotos; última ${fechaCorta(i.fecha)}), en piezas con el maestro de equivalencias del canal moderno`
+        : `Reporte de inventario de ${esc(p.clase)} (${(D.distribuidores[p.clase] || {}).invCortes || 0} cortes; último ${fechaCorta(i.fecha)}), convertido a piezas con la regla de unidades del cluster`],
       tec: 'productos[].inv.pz / pzDistribuidor / pzTransito / pzTotal, .inv.hist, productos[].transito', nota: `${ip.tr && reglaTransito() ? 'Tránsito que cuenta: ' + esc(reglaTransito()) + ' ' : ''}Estado: ${e ? e[1] : 'sin dato'}. Umbrales${UMB ? ' de ' + esc(p.clase) + BI(' (' + esc(UMB.fuente || 'MAESTROS.xlsx › T_DOH_OBJETIVO') + ')') : ''}: menos de ${fN(up.riesgo)} días riesgo de quiebre, más de ${fN(up.sobrestock)} sobrestock, más de ${fN(up.exceso)} exceso.` };
   },
   p_alg(ds) {
@@ -1271,8 +1284,8 @@ function tarjeta(lbl, big, vr, vrCls, refs) {
 function pintarKpis() {
   const sel = selGraf(), r = resumen(sel);      // 070-GRAFICO: las tarjetas siguen el filtro de producto del gráfico (S.prod); sin filtro = P.filter(enDist), como antes
   const tri = MH.slice(-3), t = r.d3ly > 0 ? r.d3 / r.d3ly - 1 : null, ei = r.doh == null ? null : estInv(r.doh, S.dist === 'TODOS' ? null : S.dist);
-  const tSel = tipoSel(), sinInv = !sel.some(p => p.inv);
-  const porQue = tSel === 'sell in directo' ? 'Venta directa de Brinova' : tSel === 'sell out' ? 'Las cadenas no envían inventario' : 'Sin reporte de inventario';
+  const tSel = tipoSel(), sinInv = !sel.some(p => p.inv), clsSel = [...new Set(sel.map(p => p.clase))], titInv = invTit(clsSel);      // 099-MODERNO: tiendas de las cadenas
+  const porQue = tSel === 'sell in directo' ? 'Venta directa de Brinova' : tSel === 'sell out' ? (clsSel.every(esTiendas) ? 'La cadena no reporta inventario de estos productos' : 'Las cadenas no envían inventario') : 'Sin reporte de inventario';
   const fechas = [...new Set(sel.filter(p => p.inv).map(p => (D.distribuidores[p.clase] || {}).invFecha).filter(Boolean))];
   const viejas = [...new Set(sel.filter(p => p.inv).map(p => p.clase))].filter(invViejo);
   const vl = S.dist !== 'TODOS' && !S.prod ? ventaLocalDe(S.dist) : null;      // venta en la moneda del distribuidor (cuando venga en datos.json; es del distribuidor completo, no de un producto)
@@ -1282,11 +1295,11 @@ function pintarKpis() {
   const k2 = tarjeta('Venta real · ' + esc(rango(tri)), nb('k_venta3', fC(r.d3)), t == null ? '' : `${flecha(t)}${fP(t)} contra el año anterior`, cls(t),
     [['Año anterior', fC(r.d3ly)], vl ? [`<span title="${esc(vl.queEs || 'Venta en la moneda del distribuidor')}">En ${esc(vl.moneda)}</span>`, esc(fMon(vl.total3, vl.moneda)) + (var3Local(vl) ? ' · ' + var3Local(vl) : '')] : null]);
   let k3;
-  if (sinInv) k3 = tarjeta('Inventario del distribuidor', 'No aplica', esc(porQue), 'muted', [['Fuente', esc(fuenteTxt(S.dist === 'TODOS' ? (D.clases[0] || '') : S.dist))]]);
+  if (sinInv) k3 = tarjeta(titInv, 'No aplica', esc(porQue), 'muted', [['Fuente', esc(fuenteTxt(S.dist === 'TODOS' ? (D.clases[0] || '') : S.dist))]]);
   else {
     const corte = fechas.length ? fechas.map(f => f.slice(8, 10) + '/' + f.slice(5, 7)).join(', ') + (viejas.length ? ' (dato viejo)' : '') : '—';
     const d2 = r.invTrPz > 0 ? ['En tránsito', fN(r.invTrPz) + ' pz'] : r.progPz > 0 ? ['Programado', S.prod ? fN(r.progPz) + ' pz' : fN(r.progCajas) + ' cajas'] : ['Valor', fC(r.inv)];      // 070-GRAFICO: un producto en varios distribuidores puede mezclar cajas de 24 y de 48: en piezas
-    k3 = tarjeta('Inventario del distribuidor', r.doh == null ? '—' : nb('k_doh', diasTxt(r.doh) + ''), ei ? esc(ei[1]) : '', ei ? (ei[0] === 'good' ? 'up' : ei[0] === 'bad' ? 'down' : ei[0] ? 'warn' : 'muted') : 'muted',
+    k3 = tarjeta(titInv, r.doh == null ? '—' : nb('k_doh', diasTxt(r.doh) + ''), ei ? esc(ei[1]) : '', ei ? (ei[0] === 'good' ? 'up' : ei[0] === 'bad' ? 'down' : ei[0] ? 'warn' : 'muted') : 'muted',
       [d2, ['Corte', corte]]);
   }
   let k4;
@@ -2175,7 +2188,7 @@ function pintarMetodo() {
     <p>Todo se suma en <b>piezas</b>, la unidad estándar del motor (1 alambrina, 1 esponja). Cada código tiene sus <b>piezas por unidad de venta</b>${BI(' (T_SKU · UNIDAD DE EMPAQUE)')}: una caja de 120 pz son 120 piezas.</p>
     <p>Un producto puede tener varios códigos (unidad, caja, pack). Brinova a veces factura uno y el distribuidor reporta otro, así que se juntan por producto. Con <b>Unidad del formulario</b> ves cada producto en la presentación de tu formulario; con <b>Piezas (unidad estándar)</b>, todo en piezas.</p></section>
   <section class="panel prosa"><h3>6. Inventario y lo que todavía no considera</h3>
-    <p><b>Días de inventario</b> = (inventario del distribuidor${P.some(conTransito) ? ' + inventario en tránsito que cuenta' : ''}) ÷ su venta diaria de los últimos 3 meses.${P.some(conTransito) && reglaTransito() ? ' Tránsito que cuenta: ' + esc(reglaTransito()) + '.' : ''} ${umbTxt}</p>
+    <p><b>Días de inventario</b> = (inventario del distribuidor${P.some(conTransito) ? ' + inventario en tránsito que cuenta' : ''}) ÷ su venta diaria de los últimos 3 meses.${P.some(conTransito) && reglaTransito() ? ' Tránsito que cuenta: ' + esc(reglaTransito()) + '.' : ''}${D.clases.some(esTiendas) ? ' En las cadenas, el inventario es lo que hay en sus tiendas (foto semanal del escáner) y la venta es la de esas tiendas; el CEDI de la cadena se muestra aparte y no suma a los días.' : ''} ${umbTxt}</p>
     <p>Todavía no considera promociones y lanzamientos (los registra el KAM)${P.some(conTransito) ? '' : ', órdenes de compra en tránsito'} ni la historia completa de inventario de los distribuidores que no lo mandan cada mes.</p>
     ${D.formFuera && D.formFuera.length ? `<p>Tu formulario también tiene ${D.formFuera.map(esc).join(', ')}, que todavía no tiene fuente de venta para el pronóstico estimado; no aparece aquí.</p>` : ''}</section>
   </div>`;
@@ -2860,7 +2873,7 @@ function graficoProducto(p) {
 }
 function lecturaProducto(p) {
   const f = fac(p), t = tend(p), m0 = MK[0], vigN = p.codigos.reduce((s, c) => s + (vig(c, m0) || 0) * (c.pzPorU || 0), 0) / f;
-  return `La venta de los últimos 3 meses (${fN1(p.d3 / f)} ${esc(uNom(p))}) va ${t == null ? 'sin base de comparación' : (t >= 0 ? 'arriba ' : 'abajo ') + fP(Math.abs(t)).replace('+', '') + ' contra el año anterior'}. Para ${ml(m0)} el pronóstico estimado propone <b>${fN1((p.alg[m0] || 0) / f)}</b> y el formulario vigente registra <b>${fN1(vigN)}</b>.${p.inv && dias(p) != null ? ` El distribuidor tiene inventario para <b>${diasTxt(dias(p))}</b>${invViejo(p.clase) ? ' (' + esc(viejoTxt(fechaInv(p.clase))) + ')' : ''}.` : ''}${sesgoProducto(p) != null ? ` En los últimos 12 meses el forecast de este producto estuvo <b>${fP(sesgoProducto(p))}</b> contra la venta real (meses con forecast).` : ''}`;
+  return `La venta de los últimos 3 meses (${fN1(p.d3 / f)} ${esc(uNom(p))}) va ${t == null ? 'sin base de comparación' : (t >= 0 ? 'arriba ' : 'abajo ') + fP(Math.abs(t)).replace('+', '') + ' contra el año anterior'}. Para ${ml(m0)} el pronóstico estimado propone <b>${fN1((p.alg[m0] || 0) / f)}</b> y el formulario vigente registra <b>${fN1(vigN)}</b>.${p.inv && dias(p) != null ? ` ${p.inv.tiendas != null ? 'Las tiendas de ' + esc(p.clase) + ' tienen' : 'El distribuidor tiene'} inventario para <b>${diasTxt(dias(p))}</b>${invViejo(p.clase) ? ' (' + esc(viejoTxt(fechaInv(p.clase))) + ')' : ''}.` : ''}${sesgoProducto(p) != null ? ` En los últimos 12 meses el forecast de este producto estuvo <b>${fP(sesgoProducto(p))}</b> contra la venta real (meses con forecast).` : ''}`;
 }
 function bloqueCaptura(p, c) {
   const pr = precioU(p, c), desc = c.precio && c.precioFact ? 1 - c.precioFact / c.precio : null, av = c.avanceU != null ? c.avanceU : (c.cod === p.principal && c.pzPorU && p.avanceSellInPz && p.avanceSellInPz[MC] != null ? p.avanceSellInPz[MC] / c.pzPorU : null);
@@ -2945,17 +2958,18 @@ function htmlInventario(p) {
   /* 0.5.1: la barra usa los umbrales de la clase (T_DOH_OBJETIVO); el tope es 200 días o más si el exceso pasa de 180 */
   const ub = umbral(p.clase), tope = Math.max(200, Math.ceil(ub.exceso * 10 / 9 / 10) * 10), pc = v => v * 100 / tope;
   const dd = dias(p), pos = i && dd != null ? Math.min(100, dd * 100 / tope) : null;
-  return `<div class="panel-h"><h2>Inventario y precio</h2></div><div class="det-dos${i ? '' : ' uno'}"><div class="det-col"><h3 class="det-col-t">Inventario del distribuidor</h3>
+  return `<div class="panel-h"><h2>Inventario y precio</h2></div><div class="det-dos${i ? '' : ' uno'}"><div class="det-col"><h3 class="det-col-t">${invTit([p.clase])}</h3>
     ${i ? `<p class="prosa">${fechaVieja(i.fecha) || invViejo(p.clase) ? '<span class="pill warn">dato viejo</span> ' : ''}Al <b>${fechaCorta(i.fecha)}</b> ${esc(p.clase)} tenía <b>${k83Cant(ip.dist / f)} ${esc(uNom(p))}</b> (${fN(ip.dist)} pz)${ip.tr ? `; además vienen en camino <b>${k83Cant(ip.tr / f)} ${esc(uNom(p))}</b> (${fN(ip.tr)} pz en ${ip.ordenes.length || 'varias'} ${ip.ordenes.length === 1 ? 'orden' : 'órdenes'}${ip.ordenes.length ? ', primera llegada ' + esc(fmtEta([...ip.ordenes].map(ordEta).filter(Boolean).sort()[0])) : ''}). Inventario total: <b>${fN(ip.tot)} pz</b>` : ''}. ${k83NegTxt(p) ? k83NegTxt(p) : baseDoh(p).sinVenta ? `No vendió en los últimos ${baseDoh(p).meses.length} meses, así que ${nb('p_inv', '<b>no se pueden calcular días</b>', `data-p="${esc(p.id)}"`)}.` : `Vende en promedio ${fN1(ventaDoh(p) / baseDoh(p).meses.length / f)} al mes, así que le alcanza para ${nb('p_inv', '<b>' + (dd == null ? k83SinDias(p) : diasTxt(dd) + '') + '</b>', `data-p="${esc(p.id)}"`)}.`}${k83Reporte(i) ? ' ' + k83Reporte(i) : ''}</p>
       <p class="small muted k83-vent">${esc(k83Ventana(p))}</p>
+      ${i.tiendas != null ? `<p class="small" style="margin-top:2px">${esc(tiendasTxt(p))}.</p>` : ''}
       ${pos != null ? `<div class="escala" aria-hidden="true"><span style="width:${pc(rz)}%;background:#F6C9C6"></span><span style="width:${pc(ub.sobrestock - rz)}%;background:#CFEBDD"></span><span style="width:${pc(ub.exceso - ub.sobrestock)}%;background:#FBE6BF"></span><span style="width:${pc(tope - ub.exceso)}%;background:#F5D3A3"></span><span class="mk" style="left:calc(${pos.toFixed(1)}% - 1px)"></span></div>
       <div class="escala-l"><span>0</span><span>${fN(rz)} quiebre</span><span>${fN(ub.sobrestock)} sobrestock</span><span>${fN(ub.exceso)} exceso</span><span>${fN(tope)}+</span></div><p class="small" style="margin-top:4px">Estado: <b>${esc(e ? e[1] : '—')}</b>${ip.tr ? ' · los días incluyen el tránsito que cuenta' : ''}</p>` : ''}
       ${r92Transito(p) ? '<p class="small muted" style="margin-top:6px">El detalle de las órdenes en tránsito y los pedidos está debajo.</p>' : ip.tr ? `<div style="margin-top:8px">${tablaOrdenes(p)}${reglaTransito() ? `<p class="small muted" style="margin-top:6px">Tránsito que cuenta: ${esc(reglaTransito())}</p>` : ''}</div>` : ''}
       ${progDe(p) && !r92Transito(p) ? `<div style="margin-top:8px"><p class="prosa">Además hay <b>${fN(progDe(p).cajas)} cajas</b> (${fN(progDe(p).pz)} pz) en pedidos programados. ${PROG_KAM.replace('Pedidos programados: t', 'T')}</p>${tablaOrdenes(p, true)}${reglaProgramados() ? `<p class="small muted solo-bi" style="margin-top:6px">Regla completa (BI): ${esc(reglaProgramados())}</p>` : ''}</div>` : ''}
       ${(() => { const nh = Object.keys(i.hist || {}).length;      /* 070-DETALLE: sin cortes no se dibuja un gráfico vacío */
-        return nh ? `<div class="chart" id="ch-inv" style="margin-top:10px"></div><p class="small muted">${nh < 3 ? esc(p.clase) + ' solo ha enviado ' + nh + (nh === 1 ? ' corte' : ' cortes') + ' de inventario: el historial es corto.' : 'Un corte de inventario por mes.'}</p>`
+        return nh ? `<div class="chart" id="ch-inv" style="margin-top:10px"></div><p class="small muted">${nh < 3 ? esc(p.clase) + ' solo ha enviado ' + nh + (nh === 1 ? ' corte' : ' cortes') + ' de inventario: el historial es corto.' : (i.tiendas != null ? 'La última foto semanal de cada mes.' : 'Un corte de inventario por mes.')}</p>`
           : `<p class="small muted" style="margin-top:8px">Todavía no hay historial de cortes de inventario de este producto.</p>`; })()}`
-      : `<p class="prosa">${tipoDe(p.clase) === 'sell in directo' ? esc(p.clase) + ' es venta directa de Brinova: no hay inventario de distribuidor.' : tipoDe(p.clase) === 'sell out' ? 'La cadena no envía inventario a BI.' : k83SinInvTxt(p) || 'Este distribuidor no ha enviado inventario de este producto.'}</p>`}
+      : `<p class="prosa">${tipoDe(p.clase) === 'sell in directo' ? esc(p.clase) + ' es venta directa de Brinova: no hay inventario de distribuidor.' : tipoDe(p.clase) === 'sell out' ? sinInvSellOut(p.clase) : k83SinInvTxt(p) || 'Este distribuidor no ha enviado inventario de este producto.'}</p>`}
   </div><div class="det-col"><h3 class="det-col-t" id="pr-t">Precio por código</h3>
     <div class="tw" role="region" tabindex="0" aria-labelledby="pr-t"><table class="tbl tprecio"><thead><tr><th class="l">Código</th><th class="l">Presentación</th><th>Lista</th><th>Facturado (6M)</th><th>Desc.</th><th>Por pieza</th></tr></thead><tbody>
     ${p.codigos.map(c => { const pr = precioU(p, c), ds = c.precio && c.precioFact ? 1 - c.precioFact / c.precio : null; return `<tr><td class="l pr-cod"><b>${esc(descB(c))}</b>${nombreDist(p, c, true)}<span class="small muted" style="display:block">${esc(c.cod)}${c.cod === p.principal ? ' ' + pill('acc', 'principal') : ''}</span></td><td class="l" data-l="Presentación">${esc(cNom(c))}</td><td data-l="Lista" title="${esc(c.precioFuente || '')}">${pr != null ? fC2(pr) + (c.precio == null ? '*' : '') : pill('bad', 'sin precio')}</td><td data-l="Facturado (6M)">${c.precioFact ? fC2(c.precioFact) : '—'}</td><td data-l="Desc.">${ds != null ? nf.format(ds * 100) + ' %' : '—'}</td><td data-l="Por pieza">${pr != null && c.pzPorU ? fC2(pr / c.pzPorU) : '—'}</td></tr>`; }).join('')}
@@ -2980,7 +2994,7 @@ function pintarDetalle(p) {
   <div class="unid-g" id="det-unid">${unidHtml(p, 'd')}</div>
   <div class="mini">
     <div class="kpi"><span class="lbl">Venta 3 meses</span><span class="big">${nb('p_venta3', fN1(p.d3 / f), `data-p="${esc(p.id)}"`)}</span><span class="vr ${cls3(t)}" title="${tit3(t)} contra el año anterior">${flecha(t)}${fP(t)} contra el año anterior</span>${(() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? `<span class="sub" title="${esc(vl.queEs || '')}">${esc(fMon(vp.total3, vl.moneda))} en ${esc(vl.moneda)}</span>` : ''; })()}</div>
-    <div class="kpi"><span class="lbl">Inventario</span><span class="big">${inv ? nb('p_inv', k83Cant(invTot(p) / f), `data-p="${esc(p.id)}"`) : (p.sinInventario ? 'Sin inventario' : 'No aplica')}</span>${inv && conTransito(p) ? `<span class="sub">${k83Cant(invPartes(p).dist / f)} en el distribuidor + ${k83Cant(invPartes(p).tr / f)} en tránsito</span>` : ''}<span class="vr ${e ? (e[0] === 'good' ? 'up' : e[0] === 'bad' ? 'down' : 'warn') : 'muted'}">${inv ? (dias(p) == null ? k83SinDias(p) : diasTxt(dias(p)) + ' · ' + esc(e[1].toLowerCase())) : (tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa' : 'sin reporte')}</span></div>
+    <div class="kpi"><span class="lbl">Inventario</span><span class="big">${inv ? nb('p_inv', k83Cant(invTot(p) / f), `data-p="${esc(p.id)}"`) : (p.sinInventario ? 'Sin inventario' : 'No aplica')}</span>${inv && conTransito(p) ? `<span class="sub">${k83Cant(invPartes(p).dist / f)} en el distribuidor + ${k83Cant(invPartes(p).tr / f)} en tránsito</span>` : inv && inv.tiendas != null ? `<span class="sub">en tiendas · ${fN(inv.tiendasEnCero)} de ${fN(inv.tiendas)} en cero</span>` : ''}<span class="vr ${e ? (e[0] === 'good' ? 'up' : e[0] === 'bad' ? 'down' : 'warn') : 'muted'}">${inv ? (dias(p) == null ? k83SinDias(p) : diasTxt(dias(p)) + ' · ' + esc(e[1].toLowerCase())) : (tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa' : 'sin reporte')}</span></div>
     <div class="kpi"><span class="lbl">Pronóstico estimado · ${esc(rango(MK))}</span><span class="big">${nb('p_alg', fN1(algPz6(p) / f), `data-p="${esc(p.id)}"`)}</span><span class="sub">${fC(pv(p, algPz6(p)))} a precio de lista</span></div>
     <div class="kpi"><span class="lbl">Tu forecast · ${esc(rango(MK))}</span><span class="big" id="det-kam">${nb('p_kam', fN1(kamPz6(p) / f), `data-p="${esc(p.id)}"`)}</span><span class="vr ${cls3(d)}" id="det-kam2">${flecha(d)}${fP(d)} contra el pronóstico estimado · ${fC(kamValM(p, MK))}</span></div>
   </div>
