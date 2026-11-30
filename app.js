@@ -1157,7 +1157,10 @@ function dibujar(el) {
   const porX = ev => { const r = svg.getBoundingClientRect(); mostrar(Math.floor(((ev.clientX - r.left) * W / r.width - L) / bw)); };
   svg.addEventListener('pointermove', porX); svg.addEventListener('pointerdown', porX);
   svg.addEventListener('pointerleave', ocultar);
-  el.onkeydown = ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); mostrar((el._i ?? n - 1) + (ev.key === 'ArrowRight' ? 1 : -1)); } if (ev.key === 'Escape') ocultar(); };
+  /* 0.9.10: o.alClic(mes) — tocar el mes (o Enter con el teclado) abre el detalle de ese mes (la orden del país producto por producto) */
+  if (o.alClic) svg.addEventListener('click', ev => { const r = svg.getBoundingClientRect(), i = Math.floor(((ev.clientX - r.left) * W / r.width - L) / bw); if (i >= 0 && i < n) o.alClic(ms[i]); });
+  el.onkeydown = ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); mostrar((el._i ?? n - 1) + (ev.key === 'ArrowRight' ? 1 : -1)); } if (ev.key === 'Escape') ocultar();
+    if (ev.key === 'Enter' && o.alClic && el._i != null) o.alClic(ms[el._i]); };
   el.onfocus = () => mostrar(el._i ?? Math.max(0, ms.indexOf(D.corte)));
   el.onblur = ocultar;
 }
@@ -1329,7 +1332,7 @@ function pintarTotal() {
   const o = { meses: mesesGraf(), series: todas.filter(s => !S.ocultas.includes(s.key)), estados: true, incompletos: cls.length === 1 ? incompletosDe(cls) : [], exclKam: exclKamDe(cls),
     eje: u ? fCx : fEje, tip: u ? (v => fN1(v) + ' ' + u.nom) : fC,
     titulo: u ? 'Tendencia de ' + nombreProd(S.prod) + ' (' + alcanceTxt(sel) + ') en ' + u.nom : 'Tendencia del mix en ' + monTxt(), izq: u ? 52 : 0 };
-  if (o97 && !S.ocultas.includes('ord')) o.tipExtra = o97.tipExtra;
+  if (o97 && !S.ocultas.includes('ord')) { o.tipExtra = o97.tipExtra; o.alClic = m => o10Abrir(cls[0], m); }      // 0.9.10: la barra abre la orden producto por producto
   grafico($('#ch-total'), o);
   pintarP097();
   $('#lg-total').innerHTML = leyendaSeries(todas) + leyenda([], true) + (o.incompletos.length ? '<span><i class="sw" style="border:0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #D99A22"></i>mes incompleto</span>' : '');
@@ -1348,11 +1351,15 @@ function p097De(cl) { const pr = D.parametrosRestriccion, x = pr && pr.propuesta
 function cont097(pc, x) {
   if (!x.contenedores) return '';
   const pct = Math.round(Math.min(x.llenadoUltimo || 0, 1) * 100), lleno = pct >= 98 ? 'lleno' : 'al ' + pct + ' %', t = pc.contenedor || 'contenedor';
+  if (x.contenedor && x.combinacion) {      // 0.9.10: combinación elegida entre los contenedores permitidos (T_CONTENEDORES_PERMITIDOS)
+    if (x.contenedores === 1) return `1 contenedor ${x.combinacion.replace(/^1×/, '')} ${lleno}`;
+    return `${x.contenedores} contenedores (${x.combinacion}), ${pct >= 98 ? 'todos llenos' : 'el más chico ' + lleno}`;
+  }
   return x.contenedores === 1 ? `1 contenedor ${t} ${lleno}` : `${x.contenedores} contenedores ${t} (el último ${lleno})`;
 }
 function modo097(pc) { return pc.modo === 'LOTE'
-  ? `compra por lote: pide cuando su cobertura baja a ${fN(pc.puntoReorden)} días y pasaron ${fN(pc.intervaloMin)} días desde la última orden${pc.lotePz ? `; lote de unas ${fN(pc.lotePz)} pz` : `; completa el ${pc.contenedor || 'contenedor'}`}`
-  : `compra mensual: pide cada mes lo que le falta a cada producto${pc.esperaMax != null && pc.llenadoMin ? ` (si no llena el ${Math.round(pc.llenadoMin * 100)} % del contenedor, espera hasta ${pc.esperaMax} ${pc.esperaMax === 1 ? 'mes' : 'meses'})` : ''}`; }
+  ? `compra por lote: pide cuando su cobertura baja a ${fN(pc.puntoReorden)} días y pasaron ${fN(pc.intervaloMin)} días desde la última orden${pc.lotePz ? `; lote de unas ${fN(pc.lotePz)} pz` : (pc.opciones || []).length ? '; llena la combinación de contenedores con menos unidades entre los permitidos' : `; completa el ${pc.contenedor || 'contenedor'}`}`
+  : `compra mensual: pide cada mes lo que le falta a cada producto${pc.esperaMax != null && pc.llenadoMin ? ` (si no llena el ${Math.round(pc.llenadoMin * 100)} % ${(pc.opciones || []).length ? 'de la unidad más chica permitida' : 'del contenedor'}, espera hasta ${pc.esperaMax} ${pc.esperaMax === 1 ? 'mes' : 'meses'})` : ''}${(pc.opciones || []).length ? ' y lo manda en la combinación de contenedores con menos unidades entre los permitidos' : ''}`; }
 function ord097(cls) {
   if (S.prod || S.dist === 'TODOS' || cls.length !== 1) return null;
   const pc = p097De(cls[0]); if (!pc || (!(pc.ordenes || []).length && !(pc.esperas || []).length)) return null;
@@ -1365,7 +1372,7 @@ function tip097(cl, pc, m) {
   if (x) { const prox = pc.proximaOrden && pc.proximaOrden.mes === m, f = x.fechas || {};
     return [`${prox ? 'Próxima orden' : 'Orden'} de ${cl} · ${ml(m)} · ${[cont097(pc, x), fN(x.pz) + ' pz', fC(x.crc)].filter(Boolean).join(' · ')}`,
       `Crear la OC ~${fechaCorta(f.oc)}${f.sale ? ' · sale ~' + fechaCorta(f.sale) : ''} · llega ~${fechaCorta(f.llega)}${f.tramos ? '' : ' (con el lead time total)'}`,
-      `Por qué: ${x.motivo}.`, p097Nota()]; }
+      `Por qué: ${x.motivo}.`, 'Toca la barra (o Enter) para ver la orden producto por producto.', p097Nota()]; }
   if (e) return [`${cl} no pide en ${ml(m)}: ${e.motivo}.`, p097Nota()];
   return [];
 }
@@ -1376,14 +1383,14 @@ function pintarP097() {
   if (S.dist !== 'TODOS') {
     const pc = x7.porClase[S.dist]; if (!pc) { el.hidden = true; return; }
     const x = pc.proximaOrden; el.hidden = false;
-    el.innerHTML = `<div class="p097-n"><span><b>Próxima orden de ${esc(S.dist)}: ${x ? esc(ml(x.mes)) : 'ninguna en estos meses'}</b>${x ? ' · ' + esc([cont097(pc, x), fN(x.pz) + ' pz', fC(x.crc)].filter(Boolean).join(' · ')) + ' · crear la OC ~' + esc(fechaCorta(x.fechas && x.fechas.oc)) : ''}</span></div>`
+    el.innerHTML = `<div class="p097-n"><span><b>Próxima orden de ${esc(S.dist)}: ${x ? esc(ml(x.mes)) : 'ninguna en estos meses'}</b>${x ? ' · ' + esc([cont097(pc, x), fN(x.pz) + ' pz', fC(x.crc)].filter(Boolean).join(' · ')) + ' · crear la OC ~' + esc(fechaCorta(x.fechas && x.fechas.oc)) : ''}</span>${x ? o10Btn(S.dist, x.mes, null, 'Ver la orden producto por producto', 'chip o10-ver') : ''}</div>`
       + `<div class="muted">${esc(S.dist)} ${esc(modo097(pc))}. La orden es del país y se crea el mes en que se cumplen las condiciones. ${esc(p097Nota())} No cambia el pedido sugerido oficial.</div>`;
     return;
   }
   const items = D.clases.map(c => [c, x7.porClase[c]]).filter(([, pc]) => pc && pc.proximaOrden);
   if (!items.length) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<div class="p097-n"><b>Próxima orden por país</b><span class="muted">propuesta 097, sin validar · elige un país arriba para verla en el gráfico</span></div><div class="p097-l">${items.map(([c, pc]) => `<span>${esc(c)} · ${esc(ml(pc.proximaOrden.mes))}</span>`).join('')}</div>`;
+  el.innerHTML = `<div class="p097-n"><b>Próxima orden por país</b><span class="muted">propuesta 097, sin validar · toca un país para ver su orden producto por producto, o elígelo arriba para verla en el gráfico</span></div><div class="p097-l">${items.map(([c, pc]) => `<span>${o10Btn(c, pc.proximaOrden.mes, null, esc(c) + ' · ' + esc(ml(pc.proximaOrden.mes)), 'p097-b')}</span>`).join('')}</div>`;      // 0.9.10: cada país abre su próxima orden
 }
 const nombreProd = g => (P.find(p => p.grupo === g) || {}).nombre || g;
 function alcanceTxt(sel) { const a = prodAlcance(); if (a !== 'TODOS') return a; const n = new Set(sel.map(p => p.clase)).size; return n === 1 && sel.length ? sel[0].clase : 'suma de ' + n + ' distribuidores'; }
@@ -1460,6 +1467,7 @@ function marcarSelLista() {      // resalta en la lista agrupada el producto (y 
    vuelve a todo. Escribir en una casilla sigue llevando el gráfico a ese producto, como en la 0.7.0. 094: más bajo (150 px) y plegable; la
    preferencia queda en localStorage (portal-graf › cgOculto); sin preferencia, plegado en el celular. */
 function pintarCapGraf() {
+  o10CapBar();      // 0.9.10: la orden del país (o la del producto elegido) arriba de la grilla
   const box = $('#cap-graf'); if (!box) return;
   if (S.vista !== 'capturar' || !prodGrid.length) { box.hidden = true; const b0 = $('#b-cg2'); if (b0) b0.hidden = true; return; }
   if (S.capProd && (!PID[S.capProd] || !enDist(PID[S.capProd]))) S.capProd = null;
@@ -2330,6 +2338,7 @@ function pintarContenedor() {
   const seg = (attr, opts, val) => `<div class="seg" role="group">${opts.map(([v, t, dis]) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${v === val}"${dis ? ' disabled title="Sin órdenes de esta fuente en los datos"' : ''}>${esc(t)}</button>`).join('')}</div>`;
   box.innerHTML = `<section class="panel c3" aria-labelledby="c3-t">
     <div class="panel-h"><h2 id="c3-t">Contenedores</h2><span class="nota">${esc(k.nombre)} · interior ${nf2.format(k.largo / 1000)} × ${nf2.format(k.ancho / 1000)} × ${nf2.format(k.alto / 1000)} m · ${nf1.format(k.largo * k.ancho * k.alto / 1e9)} m³${k.pesoMax ? ' · carga máxima ' + fN(k.pesoMax) + ' kg' : ''}</span></div>
+    ${typeof o10Dist === 'function' ? o10Dist(C3.clase) : ''}
     ${ejemplo || ejEmp ? `<p class="aviso info c3-ej"><b>Ejemplo.</b> ${ejemplo ? 'Contenedores con medidas ISO estándar. ' : ''}${ejEmp ? 'Las cajas usan medidas de empaque estimadas. ' : ''}Los datos reales de contenedores y empaques llegan con la próxima carga.</p>` : ''}
     ${items.some(i => i.cubo || i.estimada) ? `<p class="small muted c3-ej">${items.some(i => i.cubo) ? 'Medidas estimadas desde m³: las cajas sin largo, ancho y alto se dibujan como el cubo equivalente de su m³ por caja (T_EMPAQUES · M3_CAJA). ' : ''}${items.some(i => i.estimada) ? 'Algunas cajas no tienen medidas ni m³ en T_EMPAQUES: se dibujan con un tamaño estimado. ' : ''}${factorLlenado() ? 'Se llena hasta el ' + nf.format(factorLlenado() * 100) + ' % del volumen interior (factor de llenado de BI).' : ''}</p>` : (factorLlenado() ? `<p class="small muted c3-ej">Se llena hasta el ${nf.format(factorLlenado() * 100)} % del volumen interior (factor de llenado de BI).</p>` : '')}
     <details class="c3-filtros-box"${C3.filtros ?? !matchMedia('(max-width: 620px)').matches ? ' open' : ''}><summary>Filtros</summary><div class="c3-filtros">
@@ -3002,6 +3011,7 @@ function pintarDetalle(p) {
   <section class="panel"><div class="panel-h"><h2>Mes a mes</h2><span class="nota">${esc(uNom(p))}</span>
     <span class="der"><button type="button" class="chip" id="b-desde2" aria-pressed="${S.desde === '2024-01'}">Desde 2024</button><button type="button" class="chip" data-tabla="ch-prod" aria-pressed="false">Ver tabla</button></span></div>
     <div class="chart" id="ch-prod"></div><div class="legend" id="lg-prod"></div><div id="ch-prod-tb"></div></section>
+  ${o10Prod(p)}
   ${r92Html(p)}
   <section class="panel"><div class="panel-h"><h2>Tu forecast</h2>${k72PillDet(p)}<span class="nota">En la unidad de cada código · ${esc(ml(MC))} en curso, no se cambia · los cambios se guardan al tocar Guardar</span></div>
     ${p.cap.map(c => bloqueCaptura(p, c)).join('') || '<p class="prosa">Este producto no tiene un código para capturar en este distribuidor.</p>'}
@@ -3960,6 +3970,7 @@ function r92Dist() {
       <p class="prosa small">Inventario reportado al <b>${esc(fechaCorta(d.invFecha))}</b>${foto && foto !== d.invFecha ? ` (foto real del ${esc(fechaCorta(foto))})` : ''}: ${fN(rep)} pz. Suman además las facturas que no habían llegado a esa fecha (${fN(trz)} pz). Las que ya llegaron están dentro del inventario reportado y no se suman.${pc ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.lt > 0 ? ' + ' + fN(pc.lt) + ' de lead time' : ''}${pc.contenedor ? ' · contenedor ' + esc(pc.contenedor) : ''}${pc.aplica ? '' : ' · <b>sin restricción</b> (' + esc(pc.comentario || 'APLICA = NO') + ')'}.` : ''}${nr ? ` ${nr} productos con pedido sugerido.` : ''} ${r92Prueba()}</p>
       ${tab}
       ${cm && cm.porMes ? `<p class="small muted" style="margin-top:6px">Contenedor con todos los pedidos sugeridos: ${Object.entries(cm.porMes).map(([m, c]) => `${esc(ml(m))} ${fN1(c.m3)} m³ = ${c.contenedores} × ${esc(cm.tipo)}${c.contenedores ? ' (último al ' + nf.format(c.llenadoUltimo * 100) + ' %)' : ''}`).join(' · ')}.</p>` : ''}
+      ${o10Dist(cl)}
       ${sv != null ? `<p class="small muted">Facturado por Brinova ${esc(rango(tri))}: US$${nf.format(sv)} (colones de DATA SELL IN ÷ tipo de cambio promedio de Softland de cada mes: ${tri.map(m => ml(m) + ' ' + nf2.format(usd.tcMes[m] || 0)).join(', ')}).</p>` : ''}
     </details>`;
   }).join('');
@@ -3988,8 +3999,118 @@ function r93Resumen() {
     </tbody></table></div>
     ${ped.length ? `<p class="small muted" style="margin:6px 0 10px">Además ${ped.length} ${ped.length === 1 ? 'pedido' : 'pedidos'} sin facturar (${esc([...new Set(ped.map(o => o.clase))].join(', '))}): ${fN(pc.cajas)} cajas · US$${nf.format(Math.round(pc.usd))}. No suman como inventario: van como pedidos programados.</p>` : ''}</div>`;
 }
+/* ---------- 0.9.10 · "Ver la orden": la orden del país producto por producto (propuesta 097) ----------
+   Pedido del usuario (30-nov): "estos cálculos de la orden por país no me quedan claros. Creá en todas las hojas una forma de ingresar a ver el
+   cálculo fila por fila, producto por producto". Datos (generar_portal_kam.py › 0910-CONT): parametrosRestriccion.propuesta097.porClase[clase]
+   .ordenes[] con detalle (filas en el orden de propuesta097.colsDetalle), combinacion, contenedor {elegida, alternativas con porQueNo,
+   descartadas, nota, ventana}, porQueCantidad, porQueContenedor y motivo (por qué ese mes). Entradas: la barra de la orden en el gráfico
+   filtrado por país (#ch-total) y el panel #p097; el detalle del producto (o10Prod, con el producto resaltado); la barra de Capturar (#o10-cap)
+   y la vista Distribuidores. Solo declaraciones function: pintarTotal (app_2) puede correr antes que este bloque. */
+function o10Cols() { const x = D.parametrosRestriccion && D.parametrosRestriccion.propuesta097; return (x && x.colsDetalle) || []; }
+function o10Ord(cl, m) { const pc = p097De(cl); return pc ? (pc.ordenes || []).find(o => o.mes === m) || null : null; }
+function o10Filas(o) { const cs = o10Cols(); return ((o && o.detalle) || []).map(r => { const f = {}; cs.forEach((k, i) => { f[k] = r[i]; }); return f; }); }
+function o10DelProd(p) { const pc = p097De(p.clase); return pc ? (pc.ordenes || []).map(o => [o, o10Filas(o).find(f => f.id === p.id)]).filter(x => x[1]) : []; }
+function o10Mayus(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+function o10Btn(cl, m, id, txt, cls) { return `<button type="button" class="${cls || 'chip'}" data-o10="${esc(cl)}" data-o10m="${esc(m)}"${id ? ` data-o10p="${esc(id)}"` : ''}>${txt}</button>`; }
+function o10Nom(id) { const p = PID[id]; return p ? (typeof nomVis === 'function' ? nomVis(p) : p.nombre) : id; }
+function o10Sg(v) { return Math.abs(v || 0) >= 0.5 ? (v > 0 ? '+' : '−') + fN(Math.abs(v)) : '0'; }
+function o10Abrir(cl, m, id) {
+  const pc = p097De(cl), o = o10Ord(cl, m), d = $('#o10'); if (!pc || !o || !d) return false;
+  o10Pintar(cl, m, id || null);
+  if (!d.open) d.showModal();
+  const b = d.querySelector('.dx-b'); if (b) b.scrollTop = 0;
+  if (id) requestAnimationFrame(() => { const r = d.querySelector('tr.o10-sel'); if (r) r.scrollIntoView({ block: 'center' }); });
+  return true;
+}
+function o10Pintar(cl, m, id) {
+  const pc = p097De(cl), o = o10Ord(cl, m), d = $('#o10'), fs = o10Filas(o), f = o.fechas || {}, c = o.contenedor || {}, el = c.elegida;
+  const prox = pc.proximaOrden && pc.proximaOrden.mes === m, sum = k => fs.reduce((a, r) => a + (+r[k] || 0), 0);
+  const tot = { falta: sum('falta'), completa: sum('completa'), cajas: sum('cajas'), pz: sum('pz'), m3: sum('m3'), crc: sum('crc') }, cuadra = Math.abs(tot.pz - o.pz) < 0.5;
+  const combo = o.combinacion || 'sin contenedor', pct = v => nf.format(Math.round((v || 0) * 100)) + ' %';
+  const nav = `<div class="o10-nav">${(pc.ordenes || []).length > 1 ? `<span class="muted">Órdenes de ${esc(cl)}:</span>${pc.ordenes.map(x => `<button type="button" class="chip" data-o10="${esc(cl)}" data-o10m="${x.mes}"${id ? ` data-o10p="${esc(id)}"` : ''} aria-pressed="${x.mes === m}">${esc(ml(x.mes))}</button>`).join('')}` : ''}<button type="button" class="chip o10-ir" data-o10ir>Ir a producto por producto <span aria-hidden="true">↓</span></button></div>`;
+  const alts = el ? [[el, true]].concat((c.alternativas || []).map(a => [a, false])) : [];
+  const tabAlt = alts.length ? `<div class="tw" role="region" tabindex="0" aria-label="Combinaciones de contenedores"><table class="tbl o10-alt"><thead><tr><th class="l">Combinación</th><th>Llevaría</th><th>Capacidad útil</th><th>Llenado</th><th class="l">Resultado</th></tr></thead><tbody>
+      ${alts.map(([a, eleg]) => `<tr${eleg ? ' class="o10-el"' : ''}><td class="l"><b>${esc(a.combinacion)}</b></td><td>${nf1.format((eleg ? o.m3 : a.m3Carga) || 0)} m³</td><td>${nf1.format(a.m3Capacidad || 0)} m³</td><td>${pct(eleg && o.llenado != null ? o.llenado : a.llenado)}</td><td class="l">${eleg ? pill('good', 'elegida') : esc(o10Mayus(a.porQueNo))}</td></tr>`).join('')}
+      ${(c.descartadas || []).map(x => `<tr><td class="l">${esc(x.tipo)}</td><td>—</td><td>—</td><td>—</td><td class="l">${esc(o10Mayus(x.motivo))}</td></tr>`).join('')}
+    </tbody></table></div>` : '';
+  const fila = r => { const p = PID[r.id];
+    return `<tr${r.id === id ? ' class="o10-sel"' : ''} data-o10f="${esc(r.id)}"><th scope="row" class="l o10-pr"><button type="button" class="o10-nm" data-r92ver="${esc(r.id)}" title="Ver el cálculo mes a mes de este producto">${esc(o10Nom(r.id))}<small>${esc(p ? p.principal || '' : '')} · Ver cálculo ›</small></button></th>`
+      + `<td>${fN1(r.vd)}</td><td title="${esc('Inventario inicial ' + fN(r.inicial) + ' + llega ' + fN(r.llega) + ' − venta proyectada ' + fN(r.venta) + ' = ' + fN(r.queda) + ' pz')}">${fN(r.queda)}</td><td>${r.enCamino ? fN(r.enCamino) : '0'}</td><td>${fN(r.objetivo)}<small>${diasTxt(r.objetivoDias)}</small></td><td>${fN(r.falta)}</td>`
+      + `<td>${o10Sg(r.completa)}</td><td><b>${fN(r.cajas)}</b></td><td data-o10pz="${r.pz}">${fN(r.pz)}</td><td>${nf2.format(r.m3 || 0)}</td><td>${fC(r.crc)}</td><td>${r.diasFinal == null ? '—' : diasTxt(r.diasFinal)}</td></tr>`; };
+  const ajTxt = o.extraDias > 0.5 ? `se suman ${diasTxt(o.extraDias)} de venta a cada producto` : o.extraDias < -0.5 ? `se restan ${diasTxt(Math.abs(o.extraDias))} de venta a cada producto` : 'no hace falta ajuste';
+  const ajPara = o.extraDias < -0.5 ? ` para que la orden entre llena en ${esc(combo)} sin bajar del inventario mínimo` : o.extraDias > 0.5 ? ` para llenar ${esc(combo)}${pc.lotePz ? ' o completar el lote' : ''} sin pasar el inventario máximo` : '';
+  d.innerHTML = `<div class="dx-h"><div><span class="eyebrow">Orden del país · propuesta 097, sin validar</span><h2 id="o10-t">${prox ? 'Próxima orden' : 'Orden'} de ${esc(cl)} · ${esc(ml(m))}</h2></div>
+      <form method="dialog"><button class="btn" value="cerrar" autofocus>Cerrar</button></form></div>
+    <div class="dx-b">
+      ${nav}
+      <div class="o10-kpi">
+        <span><small>Piezas</small><b data-o10-orden="${o.pz}">${fN(o.pz)}</b><small>${fs.length} productos</small></span>
+        <span><small>Cajas</small><b>${fN(o.cajas)}</b><small>${nf1.format(o.m3 || 0)} m³</small></span>
+        <span><small>Contenedores</small><b>${esc(combo)}</b><small>${esc(cont097(pc, o))}</small></span>
+        <span><small>Monto a precio de lista</small><b>${fC(o.crc)}</b><small>${o.productosSinPrecio ? o.productosSinPrecio + ' sin precio' : 'todos con precio'}</small></span>
+        <span><small>Fechas estimadas</small><b>OC ~${esc(fechaCorta(f.oc))}</b><small>${f.sale ? 'sale ~' + esc(fechaCorta(f.sale)) + ' · ' : ''}llega ~${esc(fechaCorta(f.llega))}</small></span>
+      </div>
+      <div class="o10-pq">
+        <section><h3>¿Por qué en ${esc(ml(m))}?</h3><p>${esc(o10Mayus(o.motivo))}.</p><p class="small muted">${esc(cl)} ${esc(modo097(pc))}.</p></section>
+        <section><h3>¿Por qué ${fN(o.pz)} piezas?</h3><p>${esc(o.porQueCantidad || '')}</p></section>
+        <section><h3>¿Por qué ${esc(combo)}?</h3><p>${esc(o.porQueContenedor || cont097(pc, o))}</p></section>
+      </div>
+      ${tabAlt ? `<details class="mas-info o10-cmb" open><summary>Combinaciones de contenedores que se miraron</summary>${tabAlt}</details>` : ''}
+      <section aria-labelledby="o10-tt"><h3 id="o10-tt">Producto por producto <span class="muted">· en piezas, de mayor a menor volumen</span></h3>
+        <div class="tw o10-tw" role="region" tabindex="0" aria-label="${esc('Productos de la orden de ' + cl + ' de ' + ml(m))}"><table class="tbl o10-t"><thead><tr>
+          <th class="l" scope="col">Producto</th><th scope="col">Venta diaria</th><th scope="col" title="Inventario al cierre del mes antes de pedir: inicial + lo que llega − venta proyectada">Queda al cierre</th><th scope="col" title="Ya comprado, llega después: no se vuelve a pedir">En camino</th>
+          <th scope="col" title="Venta diaria × (días objetivo + lead time)">Objetivo</th><th scope="col" title="Objetivo − queda al cierre − en camino">Falta</th><th scope="col" title="${esc('Ajuste por contenedor o lote: ' + ajTxt)}">Ajuste</th><th scope="col">Cajas</th><th scope="col">Piezas</th><th scope="col">m³</th><th scope="col">Monto</th><th scope="col" title="Días de inventario con esta orden, contando lo que viene en camino">Días con la orden</th></tr></thead>
+          <tbody>${fs.map(fila).join('')}</tbody>
+          <tfoot><tr class="o10-tot"><th scope="row" class="l">Total de la orden ${cuadra ? pill('good', '= ' + fN(o.pz) + ' pz') : pill('bad', 'no cuadra con ' + fN(o.pz) + ' pz')}</th><td></td><td></td><td></td><td></td><td>${fN(tot.falta)}</td><td>${o10Sg(tot.completa)}</td><td><b>${fN(tot.cajas)}</b></td><td><b data-o10-suma="${tot.pz}">${fN(tot.pz)}</b></td><td>${nf2.format(tot.m3)}</td><td>${fC(tot.crc)}</td><td></td></tr></tfoot>
+        </table></div>
+        <p class="small muted" style="margin-top:6px">Cada fila: falta = objetivo − queda al cierre − en camino. Ajuste: ${esc(ajTxt)}${ajPara}. Piezas = falta + ajuste, redondeado a cajas completas.</p>
+        <p class="small muted">Toca un producto para ver su cálculo mes a mes. Ese cálculo usa los parámetros oficiales vigentes; esta orden usa los de la propuesta 097 (${esc(cl)}: ${fN(pc.dohObj)} días objetivo + ${fN(pc.lt)} de tránsito), por eso los días y las cantidades pueden no coincidir.</p>
+      </section>
+      <p class="aviso info">${esc(p097Nota())} La orden es del país: no cambia el pedido sugerido oficial de cada producto.</p>
+    </div>`;
+}
+/* detalle del producto: las órdenes del país en las que entra (y si no entra en ninguna, por qué y la próxima orden) */
+function o10Prod(p) {
+  const pc = p097De(p.clase); if (!pc || !(pc.ordenes || []).length) return '';
+  const os = o10DelProd(p), px = pc.proximaOrden;
+  const cuerpo = os.length ? `<ul class="o10-pl">${os.map(([o, r]) => `<li><span><b>${esc(ml(o.mes))}</b> · este producto ${fN(r.cajas)} cajas (${fN(r.pz)} pz) de ${fN(o.pz)} pz · ${esc(cont097(pc, o))}</span>${o10Btn(p.clase, o.mes, p.id, 'Ver la orden de ' + esc(p.clase) + ' de ' + esc(ml(o.mes)))}</li>`).join('')}</ul>`
+    : `<p class="prosa">Este producto no entra en las órdenes de ${esc(p.clase)} de estos meses: no le falta para su objetivo.${px ? ' ' + o10Btn(p.clase, px.mes, null, 'Ver la próxima orden de ' + esc(p.clase) + ' (' + esc(ml(px.mes)) + ')') : ''}</p>`;
+  return `<section class="panel o10-p" id="o10-p" aria-labelledby="o10-pt"><div class="panel-h"><h2 id="o10-pt">Órdenes de ${esc(p.clase)} con este producto</h2><span class="nota">propuesta 097, sin validar · la orden es del país, producto por producto</span></div>${cuerpo}<p class="small muted" style="margin-top:6px">La propuesta 097 usa ${fN(pc.dohObj)} días objetivo + ${fN(pc.lt)} de tránsito para ${esc(p.clase)}; el cálculo de abajo usa los parámetros oficiales vigentes.</p></section>`;
+}
+/* Capturar: barra arriba de la grilla (el producto elegido en el gráfico o la próxima orden del país) */
+function o10CapBar() {
+  const el = $('#o10-cap'); if (!el) return;
+  const x7 = D.parametrosRestriccion && D.parametrosRestriccion.propuesta097;
+  if (!x7 || S.vista !== 'capturar') { el.hidden = true; return; }
+  const p = S.capProd ? PID[S.capProd] : null;
+  if (p) {
+    const pc = p097De(p.clase); if (!pc) { el.hidden = true; return; }
+    const os = o10DelProd(p); el.hidden = false;
+    el.innerHTML = os.length ? `<span><b>${esc(nomVis(p))}</b> entra en ${os.length === 1 ? 'la orden' : 'las órdenes'} de ${esc(p.clase)}:</span>${os.map(([o, r]) => o10Btn(p.clase, o.mes, p.id, `${esc(ml(o.mes))} · ${fN(r.cajas)} cajas`)).join('')}<span class="muted">propuesta 097, sin validar</span>`
+      : `<span><b>${esc(nomVis(p))}</b> no entra en las órdenes de ${esc(p.clase)} de estos meses.</span>${pc.proximaOrden ? o10Btn(p.clase, pc.proximaOrden.mes, null, 'Ver la próxima orden de ' + esc(p.clase)) : ''}`;
+    return;
+  }
+  const items = (S.dist === 'TODOS' ? D.clases : [S.dist]).map(c => [c, x7.porClase[c]]).filter(x => x[1] && x[1].proximaOrden);
+  if (!items.length) { el.hidden = true; return; }
+  el.hidden = false;
+  if (items.length === 1) { const [c, pc] = items[0];
+    el.innerHTML = `<span><b>Próxima orden de ${esc(c)}:</b></span>${o10Btn(c, pc.proximaOrden.mes, null, `${esc(ml(pc.proximaOrden.mes))} · ${esc(cont097(pc, pc.proximaOrden))} · Ver la orden`)}<span class="muted">propuesta 097, sin validar · producto por producto</span>`; return; }
+  /* con "Todos", plegada en una línea: la grilla sigue arriba en la primera pantalla del celular (qa094) */
+  el.innerHTML = `<details class="o10-capd"><summary><b>Próxima orden por país</b> <span class="muted">· ${items.length} países · toca para ver la orden producto por producto</span></summary><div class="o10-capl">${items.map(([c, pc]) => o10Btn(c, pc.proximaOrden.mes, null, esc(c) + ' · ' + esc(ml(pc.proximaOrden.mes)))).join('')}<span class="muted">propuesta 097, sin validar</span></div></details>`;
+}
+/* Distribuidores: la próxima orden del país con su botón */
+function o10Dist(cl) {
+  const pc = p097De(cl), x = pc && pc.proximaOrden; if (!x) return '';
+  return `<p class="small o10-dl">Propuesta 097 (sin validar): próxima orden de ${esc(cl)} en <b>${esc(ml(x.mes))}</b> · ${esc(cont097(pc, x))} · ${fN(x.pz)} pz ${o10Btn(cl, x.mes, null, 'Ver la orden producto por producto')}</p>`;
+}
+document.addEventListener('click', ev => {
+  if (ev.target.closest && ev.target.closest('[data-o10ir]')) { const t = $('#o10-tt'); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  const b = ev.target.closest && ev.target.closest('[data-o10]'); if (!b) return;
+  o10Abrir(b.dataset.o10, b.dataset.o10m, b.dataset.o10p || null);
+});
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-r92ver]'); if (!b) return;
+  const o10 = $('#o10'); if (o10 && o10.open) o10.close();      // 0.9.10: desde la tabla de la orden, "Ver cálculo" pasa al detalle del producto
   abrir(b.dataset.r92ver); requestAnimationFrame(() => { const s = $('#r92-sec'); if (s) s.scrollIntoView({ block: 'start' }); });
 });
 pintarEncabezado(); pintarMetodo(); vista('tendencia');
