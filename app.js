@@ -1012,7 +1012,7 @@ const EXP = {
 };
 
 /* ---------- gráfico mensual (SVG propio, un solo eje, crucero + teclado + tabla) ---------- */
-const COL = { real: '#149CDC', alg: '#6250D6', kam: '#D9661A', si: '#C2CCD4', inv: '#8FA1B0' };   // validado (dataviz validate_palette, modo claro; sell in = contexto gris con tabla)
+const COL = { real: '#149CDC', alg: '#6250D6', kam: '#D9661A', si: '#C2CCD4', inv: '#8FA1B0', sug: '#0E9F78' };   // validado (dataviz validate_palette, modo claro; sell in = contexto gris con tabla; 097: sug = pedido sugerido, all-pairs CVD ΔE 11,6)
 let gid = 0;
 const ro = new ResizeObserver(es => es.forEach(e => { const el = e.target; if (el._o && Math.abs((el._w || 0) - e.contentRect.width) > 2) dibujar(el); }));
 function grafico(el, o) { if (!el) return; el._o = o; if (!el._obs) { ro.observe(el); el._obs = true; el.tabIndex = 0; } dibujar(el); }
@@ -1093,6 +1093,14 @@ function dibujar(el) {
     ms.forEach((m, i) => { const v = valS(s, m); if (!v || v <= 0) return; const x0 = x(i) - w / 2, y0 = y(v), yb = y(0), rr = Math.min(r, yb - y0);
       g += `<path d="M${x0.toFixed(1)} ${yb.toFixed(1)}V${(y0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${y0.toFixed(1)} ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}H${(x0 + w - rr).toFixed(1)}Q${(x0 + w).toFixed(1)} ${y0.toFixed(1)} ${(x0 + w).toFixed(1)} ${(y0 + rr).toFixed(1)}V${yb.toFixed(1)}Z" fill="${s.color}"/>`; });
   });
+  /* 097: pedido sugerido de la restricción (barra llena) y meses en espera (barra hueca punteada con la necesidad que pasa al próximo pedido + ⏸) */
+  o.series.filter(s => s.tipo === 'sug' || s.tipo === 'esp').forEach(s => {
+    const w = Math.max(3, Math.min(bw * 0.6, 16)), r = Math.min(3, w / 2);
+    ms.forEach((m, i) => { const v = valS(s, m); if (!v || v <= 0) return; const x0 = x(i) - w / 2, y0 = y(v), yb = y(0), rr = Math.min(r, yb - y0);
+      const d = `M${x0.toFixed(1)} ${yb.toFixed(1)}V${(y0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${y0.toFixed(1)} ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}H${(x0 + w - rr).toFixed(1)}Q${(x0 + w).toFixed(1)} ${y0.toFixed(1)} ${(x0 + w).toFixed(1)} ${(y0 + rr).toFixed(1)}V${yb.toFixed(1)}Z`;
+      g += s.tipo === 'sug' ? `<path class="g-sug" data-m="${m}" d="${d}" fill="${s.color}"/>`
+        : `<path class="g-esp" data-m="${m}" d="${d}" fill="#fff" fill-opacity=".6" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${x(i).toFixed(1)}" y="${(y0 - 4).toFixed(1)}" text-anchor="middle" class="g-esp-t" style="fill:${s.color};font-weight:700">⏸</text>`; });
+  });
   o.series.filter(s => s.tipo === 'line' || s.tipo === 'dash' || s.tipo === 'lm').forEach(s => {
     let d = '', prev = false;
     ms.forEach((m, i) => { const v = valS(s, m); if (v == null) { prev = false; return; } d += (prev ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); prev = true; });
@@ -1109,12 +1117,13 @@ function dibujar(el) {
     tip.textContent = '';
     const t = document.createElement('div'); t.className = 't'; t.textContent = o.dias ? fechaCorta(m) : mll(m); tip.appendChild(t);
     let hay = 0;
-    o.series.forEach(s => { const v = valS(s, m); if (v == null || (s.tipo === 'col' && !v)) return; hay++;
+    o.series.forEach(s => { const v = valS(s, m); if (v == null || ((s.tipo === 'col' || s.tipo === 'sug' || s.tipo === 'esp') && !v)) return; hay++;
       const r = document.createElement('div'); r.className = 'r';
-      const k = document.createElement('i'); k.className = 'sw ' + (s.tipo === 'dash' ? 'dash' : s.tipo === 'col' ? 'col' : s.tipo === 'ring' ? 'dot' : '');
-      k.style[s.tipo === 'col' ? 'background' : s.tipo === 'ring' ? 'borderColor' : 'borderTopColor'] = s.color;
-      const a = document.createElement('span'); a.textContent = s.nombre; const b = document.createElement('b'); b.textContent = o.tip(v); r.append(k, a, b); tip.appendChild(r); });
+      const k = document.createElement('i'); k.className = 'sw ' + (s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : '');
+      if (s.tipo === 'esp') k.style.borderColor = s.color; else k.style[(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : s.tipo === 'ring' ? 'borderColor' : 'borderTopColor'] = s.color;
+      const a = document.createElement('span'); a.textContent = s.nombre; const b = document.createElement('b'); b.textContent = s.tipFmt ? s.tipFmt(v, m) : o.tip(v); r.append(k, a, b); tip.appendChild(r); });
     if (!hay) { const r = document.createElement('div'); r.className = 'r'; r.textContent = 'Sin datos'; tip.appendChild(r); }
+    if (o.tipExtra) (o.tipExtra(m) || []).forEach(t => { const e = document.createElement('div'); e.className = 'st sug'; e.textContent = t; tip.appendChild(e); });      // 097: pedido sugerido, estado, por qué espera y fechas estimadas
     if (o.estados && m > D.corte) { const e = document.createElement('div'); e.className = 'st'; e.textContent = EST[estadoMes(m)]; tip.appendChild(e); }
     if ((o.incompletos || []).includes(m)) { const e = document.createElement('div'); e.className = 'st'; e.textContent = 'Mes incompleto: el cliente no reportó el mes completo; tómalo con cuidado'; tip.appendChild(e); }
     if ((o.exclKam || []).includes(m)) { const e = document.createElement('div'); e.className = 'st'; e.textContent = 'El forecast de este mes se excluye de la medición del forecast anterior: el formulario venía en 0'; tip.appendChild(e); }
@@ -1131,7 +1140,7 @@ function dibujar(el) {
   el.onblur = ocultar;
 }
 function leyenda(series, conBandas) {
-  return series.map(s => `<span><i class="sw ${s.tipo === 'dash' ? 'dash' : s.tipo === 'col' ? 'col' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : ''}" style="${s.tipo === 'col' ? 'background' : s.tipo === 'ring' ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</span>`).join('')
+  return series.map(s => `<span><i class="sw ${s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : ''}" style="${(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : (s.tipo === 'ring' || s.tipo === 'esp') ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</span>`).join('')
     + (conBandas ? `<span><i class="sw band" style="background:repeating-linear-gradient(135deg,#F1F3F5 0 3px,#E2E7EB 3px 5px)"></i>${esc(ml(MC))} en curso</span><span><i class="sw band" style="background:#E8F5FC;border-color:#149CDC"></i>captura ${esc(rango(MK))}</span>` : '');      // 0.6.0: "última venta real" y "último mes pronosticado" ya están rotulados dentro del gráfico
 }
 function tablaSeries(o) {
@@ -1170,7 +1179,7 @@ function seriesDe(sel, p) {
   s.forEach(x => { if (!x.key) x.key = SER_KEY[x.tipo] || x.nombre; });      // 070-GRAFICO: clave estable para prender/apagar la serie
   return s;
 }
-const SER_KEY = { col: 'si', line: 'real', ring: 'kp', dash: 'alg', lm: 'kam' };
+const SER_KEY = { col: 'si', line: 'real', ring: 'kp', dash: 'alg', lm: 'kam', sug: 'sug', esp: 'esp' };
 /* 070-GRAFICO · unidad para sumar productos (varios distribuidores): la presentación común si todos traen la misma; si cambian (caja de 24 y de 48), piezas. Nunca cajas de tamaños distintos. */
 function unidadGraf(ps) {      // 090-CAJAS: en la caja de Brinova (cajaDe) si la hay; si no, la unidad del formulario
   const us = [...new Set(ps.map(p => cajaDe(p) ? cajaDe(p).pz : (p.uPz || 1)))], mixto = us.length > 1;
@@ -1976,7 +1985,7 @@ function pintarResumenCap() {
   k72PintarAvance();      // 072-CIERRE: avance por distribuidor, estados y bloqueo de casillas de productos cerrados
 }
 /* se conservan: r92Cod (tooltip) y k94SugTxt (detalle, r92Refrescar) */
-const R94S = { exceso: '✕', recortado: '▲', corto: '▼', coincide: '✓', sinPedido: '' };
+const R94S = { exceso: '✕', recortado: '▲', corto: '▼', coincide: '✓', sinPedido: '', espera: '⏸' };
 const r92Cod = (p, c) => c.cod === p.principal || (!p.cap.some(x => x.cod === p.principal) && c === p.cap[0]);
 const k94SugTxt = (v, e) => `sug. ${fN1(v)}${e && R94S[e] ? ' ' + R94S[e] : ''}<span class="vh">${e ? ' · ' + esc(R92E[e][1]) : ''}</span>`;
 /* ---------- 094 · tooltip de la casilla: uno solo para toda la grilla (popover manual en la capa superior; sin Popover API, un div fijo).
@@ -2748,7 +2757,41 @@ function abrir(id) {
 }
 function cerrar() { const d = $('#det'); if (d.open) d.close(); }
 function cfgProducto(p) {
-  return { meses: mesesGraf(), series: seriesDe([p], p), estados: true, incompletos: INCOMP[p.clase] || [], exclKam: exclKamDe([p.clase]), eje: fCx, tip: v => fN1(v) + ' ' + uNom(p), titulo: 'Mes a mes de ' + p.nombre, izq: 50 };
+  const o = { meses: mesesGraf(), series: seriesDe([p], p), estados: true, incompletos: INCOMP[p.clase] || [], exclKam: exclKamDe([p.clase]), eje: fCx, tip: v => fN1(v) + ' ' + uNom(p), titulo: 'Mes a mes de ' + p.nombre, izq: 50 };
+  const rs = r92Series(p); if (rs) { o.series.push(...rs.series); o.tipExtra = rs.tipExtra; }      // 097: pedido sugerido de la restricción en el mismo gráfico
+  return o;
+}
+/* 097 · pedido sugerido en el gráfico "Mes a mes" (pedido del usuario del 30-nov: "ver en cada mes la compra: si ese mes hay que crear la orden o si espera").
+   La restricción viene en piezas (sugeridoPz) y en cajas de su caja (pzPorCaja); el gráfico está en la unidad del producto (fac(p) piezas):
+   la barra = sugeridoPz ÷ fac(p). Meses en espera: barra hueca con lo que falta (faltaPz ÷ fac(p)), que pasa al próximo pedido. */
+function r92Series(p) {
+  const r = r92(p); if (!r) return null;
+  const f = fac(p), sug = {}, esp = {};
+  r.meses.forEach(x => { if (x.enCurso) return; if (x.sugeridoPz > 0) sug[x.mes] = x.sugeridoPz / f; else if (x.decision === 'esperar' && x.faltaPz > 0) esp[x.mes] = x.faltaPz / f; });
+  const series = [{ nombre: 'Pedido sugerido (restricción)', tipo: 'sug', color: COL.sug, data: sug, key: 'sug' }];
+  if (Object.keys(esp).length) series.push({ nombre: 'En espera: lo que pasa al próximo pedido', tipo: 'esp', color: COL.sug, data: esp, key: 'esp' });
+  return { series, tipExtra: m => r92TipMes(p, m) };
+}
+const r92Dia = (iso, d) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + Math.round(d || 0)); return t.toISOString().slice(0, 10); };
+/* líneas extra del tooltip del mes: pedido en cajas y piezas, estado contra tu forecast, por qué espera y fechas estimadas (factura a mitad de mes) */
+function r92TipMes(p, m) {
+  const r = r92(p), x = r92Mes(p, m); if (!r || !x) return [];
+  const prueba = PR92 && PR92.ficticio ? ' · parámetros de prueba' : '';
+  if (x.enCurso) return [`Pedido sugerido: ${ml(m)} está en curso; no se sugiere pedido (solo se lee lo que ya pasó).`];
+  const L = [], e = r92Estado(p, m), cj = n => `${fN(n)} ${n === 1 ? 'caja' : 'cajas'} de ${fN(r.pzPorCaja)} pz`;
+  if (x.decision === 'esperar' && x.faltaPz > 0) {
+    L.push(`Pedido sugerido: 0. Este mes no se pide: ${r92DecTxt(p, m) || 'el país espera a completar el lote o el contenedor'}.`);
+    L.push(`Lo que falta (${fN(x.faltaPz)} pz ≈ ${fN(Math.ceil(x.faltaPz / (r.pzPorCaja || 1)))} cajas) se junta con el próximo pedido.`);
+  } else if (x.sugeridoPz > 0) {
+    L.push(`Pedido sugerido: ${cj(x.sugeridoCajas)} = ${fN(x.sugeridoPz)} pz${x.completaPz > 0 ? ` (incluye ${fN(Math.round(x.completaPz / (r.pzPorCaja || 1)))} cajas para completar ${r92Pc(p).lotePz ? 'el lote' : 'el contenedor'})` : ''}.`);
+    const t = r.ltTramos || {}, tramos = [t.pedidoFactura, t.facturaEmbarque, t.transito].every(v => v != null), fac15 = m + '-15';
+    if (r.lt > 0 && tramos) L.push(`Fechas estimadas${prueba}: crear la OC ~${fechaCorta(r92Dia(fac15, -t.pedidoFactura))} · factura ~${fechaCorta(fac15)} · sale ~${fechaCorta(r92Dia(fac15, t.facturaEmbarque))} · llega ~${fechaCorta(r92Dia(fac15, t.facturaEmbarque + t.transito))}.`);
+    else if (r.lt > 0) L.push(`Fechas estimadas${prueba}: factura ~${fechaCorta(fac15)} · llega ~${fechaCorta(r92Dia(fac15, r.lt))} (con el lead time total de ${fN(r.lt)} días: faltan los tramos).`);
+    else L.push(`Entrega local: sin tránsito; el pedido cubre ${diasTxt(r.doh)} de venta${prueba}.`);
+  } else L.push(`Pedido sugerido: 0. Con el inventario y lo que viene en camino alcanza para ${diasTxt(x.alcanzaDias)}.`);
+  const ESTK = { exceso: 'exceso: con este inventario conviene no pedir', recortado: 'pusiste más de lo sugerido', corto: 'tu forecast queda corto', coincide: 'coincide con lo sugerido', sinPedido: 'sin pedido', espera: 'este mes el país no pide' };
+  if (e) L.push(`Tu forecast: ${k83Cant(kamPz(p, m) / (r.pzPorCaja || 1))} cajas · ${ESTK[e]}.`);
+  return L;
 }
 function graficoProducto(p) {
   const el = $('#ch-prod'); if (!el) return;
@@ -3671,24 +3714,44 @@ const r92 = p => (p && p.restriccion && p.restriccion.aplica && Array.isArray(p.
 const r92Mes = (p, m) => { const r = r92(p); return r ? r.meses.find(f => f.mes === m) || null : null; };
 const r92Prueba = () => PR92 && PR92.ficticio ? `<span class="pill warn" title="Los días objetivo, el lead time y el contenedor del libro de parámetros todavía son de prueba (DATO = FICTICIO). Cuando la analista los confirme, los números cambian.">parámetros de prueba</span>` : '';
 const r92Cj = (pz, r) => ok(pz) ? fN(pz / (r.pzPorCaja || 1)) : '—';
-const R92E = { exceso: ['bad', 'Exceso: no pedir'], recortado: ['warn', 'Recortado'], corto: ['warn', 'Tu forecast queda corto'], coincide: ['good', 'Coincide'], sinPedido: ['', 'Sin pedido'] };
+const R92E = { exceso: ['bad', 'Exceso: no pedir'], recortado: ['warn', 'Recortado'], corto: ['warn', 'Tu forecast queda corto'], coincide: ['good', 'Coincide'], sinPedido: ['', 'Sin pedido'], espera: ['acc', 'Espera: este mes no pide'] };
+const r92Lbl = e => R92E[e][1].toLowerCase().replace('tu forecast queda corto', 'corto').replace('espera: este mes no pide', 'espera');
 function r92Estado(p, m) {
   const f = r92Mes(p, m), r = r92(p); if (!f || f.enCurso) return null;
-  const k = kamPz(p, m), tol = (r.pzPorCaja || 1) + 0.5;
-  if (!(f.faltaPz > 0)) return k > 0.5 ? 'exceso' : 'sinPedido';
+  if (f.decision === 'esperar' && f.faltaPz > 0) return 'espera';      // 097-LOTE: el país no pide este mes (lote o contenedor sin llenar)
+  const k = kamPz(p, m), tol = (r.pzPorCaja || 1) + 0.5, pide = (f.faltaPz || 0) + (f.completaPz || 0);
+  if (!(pide > 0)) return k > 0.5 ? 'exceso' : 'sinPedido';
   return k > f.sugeridoPz + tol ? 'recortado' : k < f.sugeridoPz - tol ? 'corto' : 'coincide';
+}
+/* 097-LOTE: por qué el país pide o espera ese mes, en palabras del KAM (parametrosRestriccion.porClase[clase].decisiones) */
+const r92Pc = p => ((PR92 || {}).porClase || {})[p.clase] || {};
+function r92DecTxt(p, m) {
+  const pc = r92Pc(p), d = (pc.decisiones || []).find(x => x.mes === m); if (!d) return '';
+  const cl = quienLlama(p.clase), pr = d.puntoReordenDias != null ? fN(d.puntoReordenDias) : null, cob = d.coberturaDias != null ? fN(d.coberturaDias) : null;
+  const ll = d.llenadoNecesidad != null ? nf.format(Math.round(d.llenadoNecesidad * 100)) + ' %' : null;
+  switch (d.regla) {
+    case 'intervalo': return `${cl} pidió hace poco: todavía no pasan los ${fN(pc.intervaloMin || pc.frecuencia || 0)} días mínimos entre pedidos`;
+    case 'reorden': return `${cl} tiene ${cob} días de inventario contando lo que viene en camino y pide cuando baja a ${pr} días`;
+    case 'contenedor': return `lo que falta llena el ${ll} del contenedor: se junta con el pedido del mes siguiente`;
+    case 'lote': return pc.lotePz ? `${cl} pide por lote: este mes toca pedir y se completa el lote de ${fN(pc.lotePz)} pz` : `${cl} pide por lote: este mes toca pedir y se completa el contenedor`;
+    case 'esperaMax': return `ya esperó ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} a llenar el contenedor: se embarca igual`;
+    case 'proteccion': return `esperar otro mes dejaría a ${cl} bajo su inventario mínimo: se embarca aunque el contenedor no se llene`;
+    default: return '';
+  }
 }
 const r92Obj = r => r.lt > 0 ? `${fN(r.doh)} días + ${fN(r.lt)} de tránsito` : `${fN(r.doh)} días`;
 function r92Texto(p, m, conKam) {
   const r = r92(p), f = r92Mes(p, m); if (!f || f.enCurso) return '';
-  const obj = r92Obj(r);
+  const obj = r92Obj(r), dec = r92DecTxt(p, m);
   let t;
-  if (f.alcanzaDias == null) t = `En ${ml(m)} no hay venta reciente para medir días; con el inventario que tiene, no hace falta pedir.`;
-  else if (!(f.faltaPz > 0)) t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)}; el objetivo es ${obj}, así que te sobran ${diasTxt(Math.max(0, f.alcanzaDias - r.objetivoDias))}: no hace falta pedir.`;
-  else t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)}; el objetivo es ${obj}, así que te faltan ${diasTxt(f.faltaDias)} = ${fN(f.sugeridoCajas)} ${f.sugeridoCajas === 1 ? 'caja' : 'cajas'}.`;
+  if (f.decision === 'esperar' && f.faltaPz > 0) t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)} y el objetivo es ${obj}: te faltan ${diasTxt(f.faltaDias)}, pero este mes no se pide${dec ? ' (' + dec + ')' : ''}. Lo que falta se junta con el próximo pedido.`;
+  else if (f.alcanzaDias == null) t = `En ${ml(m)} no hay venta reciente para medir días; con el inventario que tiene, no hace falta pedir.`;
+  else if (!(f.faltaPz > 0) && !(f.completaPz > 0)) t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)}; el objetivo es ${obj}, así que te sobran ${diasTxt(Math.max(0, f.alcanzaDias - r.objetivoDias))}: no hace falta pedir.`;
+  else t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)}; el objetivo es ${obj}, así que te faltan ${diasTxt(f.faltaDias)} = ${fN(f.sugeridoCajas)} ${f.sugeridoCajas === 1 ? 'caja' : 'cajas'}.`
+    + (f.completaPz > 0 ? ` Incluye ${r92Cj(f.completaPz, r)} cajas para completar ${r92Pc(p).lotePz ? 'el lote' : 'el contenedor'}${dec ? ' (' + dec + ')' : ''}.` : '');
   if (conKam) {
     const k = kamPz(p, m), e = r92Estado(p, m), kc = k / (r.pzPorCaja || 1);
-    t += ` Tú pusiste ${k83Cant(kc)} ${Math.round(kc) === 1 ? 'caja' : 'cajas'}` + (e === 'exceso' ? ': con este inventario conviene no pedir ese mes.' : e === 'recortado' ? `: ${fN(kc - f.sugeridoCajas)} más de lo sugerido.` : e === 'corto' ? `: ${fN(f.sugeridoCajas - kc)} menos de lo sugerido (riesgo de quedar bajo el objetivo).` : '.');
+    t += ` Tú pusiste ${k83Cant(kc)} ${Math.round(kc) === 1 ? 'caja' : 'cajas'}` + (e === 'exceso' ? ': con este inventario conviene no pedir ese mes.' : e === 'recortado' ? `: ${fN(kc - f.sugeridoCajas)} más de lo sugerido.` : e === 'corto' ? `: ${fN(f.sugeridoCajas - kc)} menos de lo sugerido (riesgo de quedar bajo el objetivo).` : e === 'espera' ? (kc > 0.5 ? ': ese mes el distribuidor no pediría; revisa si va en el pedido siguiente.' : ', igual que el plan.') : '.');
   }
   return t;
 }
@@ -3696,15 +3759,15 @@ function r92Texto(p, m, conKam) {
 function r92Pista(p, c, m) {
   const r = r92(p), f = r92Mes(p, m); if (!r || !f || f.enCurso || !(c.cod === p.principal || (!p.cap.some(x => x.cod === p.principal) && c === p.cap[0]))) return '';
   const u = c.pzPorU || 1, e = r92Estado(p, m);
-  return `<br><span class="r92-h e-${e}" data-r92h="${esc(p.id)}" data-m="${m}" title="${esc(r92Texto(p, m, true))}">sug. ${fN1(f.sugeridoPz / u)}${e ? ' · ' + esc(R92E[e][1].toLowerCase().replace('tu forecast queda corto', 'corto')) : ''}</span>`;
+  return `<br><span class="r92-h e-${e}" data-r92h="${esc(p.id)}" data-m="${m}" title="${esc(r92Texto(p, m, true))}">sug. ${fN1(f.sugeridoPz / u)}${e ? ' · ' + esc(r92Lbl(e)) : ''}</span>`;
 }
 /* resumen en la fila del producto (Capturar) */
 function r92Resumen(p) {
   const r = r92(p);
   if (!r) return p.restriccion && PR92 && !p.restriccion.aplica ? `<span class="pill" title="${esc(p.restriccion.motivo || '')}">sin restricción</span>` : '';
   const sug = MK.reduce((a, m) => a + ((r92Mes(p, m) || {}).sugeridoCajas || 0), 0), k = kamPzM(p, MK) / (r.pzPorCaja || 1);
-  const ex = MK.filter(m => r92Estado(p, m) === 'exceso').length, rc = MK.filter(m => r92Estado(p, m) === 'recortado').length;
-  return `<span class="r92-res" data-r92res="${esc(p.id)}">Pedido sugerido <b>${fN(sug)}</b> cajas · tú ${k83Cant(k)}${ex ? ` · ${pill('bad', ex + (ex === 1 ? ' mes' : ' meses') + ' exceso: no pedir')}` : ''}${rc ? ` · ${pill('warn', rc + (rc === 1 ? ' mes recortado' : ' meses recortados'))}` : ''}</span> <button type="button" class="chip" data-r92ver="${esc(p.id)}">Ver cálculo</button>`;
+  const ex = MK.filter(m => r92Estado(p, m) === 'exceso').length, rc = MK.filter(m => r92Estado(p, m) === 'recortado').length, es = MK.filter(m => r92Estado(p, m) === 'espera').length;
+  return `<span class="r92-res" data-r92res="${esc(p.id)}">Pedido sugerido <b>${fN(sug)}</b> cajas · tú ${k83Cant(k)}${ex ? ` · ${pill('bad', ex + (ex === 1 ? ' mes' : ' meses') + ' exceso: no pedir')}` : ''}${rc ? ` · ${pill('warn', rc + (rc === 1 ? ' mes recortado' : ' meses recortados'))}` : ''}${es ? ` · ${pill('acc', es + (es === 1 ? ' mes' : ' meses') + ' sin pedido (por lote)')}` : ''}</span> <button type="button" class="chip" data-r92ver="${esc(p.id)}">Ver cálculo</button>`;
 }
 function r92Refrescar(p) {
   if (!r92(p)) return;
@@ -3713,7 +3776,7 @@ function r92Refrescar(p) {
     raiz.querySelectorAll('[data-r92h]').forEach(el => { const m = el.dataset.m, f = r92Mes(p, m), e = r92Estado(p, m), c = p.cap.find(x => x.cod === p.principal) || p.cap[0], u = (c && c.pzPorU) || 1;
       el.className = 'r92-h e-' + e;
       if (el.hasAttribute('data-corto')) { el.innerHTML = k94SugTxt(f.sugeridoPz / u, e); return; }      // 094: pista de una línea en la grilla (el porqué va en el tooltip)
-      el.title = r92Texto(p, m, true); el.textContent = 'sug. ' + fN1(f.sugeridoPz / u) + (e ? ' · ' + R92E[e][1].toLowerCase().replace('tu forecast queda corto', 'corto') : ''); });
+      el.title = r92Texto(p, m, true); el.textContent = 'sug. ' + fN1(f.sugeridoPz / u) + (e ? ' · ' + r92Lbl(e) : ''); });
     raiz.querySelectorAll('[data-r92res]').forEach(el => { const w = document.createElement('span'); w.innerHTML = r92Resumen(p); el.replaceWith(w.firstElementChild); });
   });
   const sec = $('#r92-sec'); if (sec && S.abierto === p.id) sec.outerHTML = r92Html(p);
@@ -3771,6 +3834,7 @@ function r92Html(p) {
       ${r.lt > 0 ? `<span><small>Lead time (tránsito)</small><b>${fN(r.lt)} días</b><small>${esc(tramos.replace(/^ \(|\)$/g, ''))}</small></span>` : `<span><small>Lead time</small><b>no aplica</b><small>Costa Rica: solo días objetivo</small></span>`}
       <span><small>Objetivo</small><b>${fN(r.objetivoDias)} días</b><small>= ${r92Cj(r.ventaDiariaPz * r.objetivoDias, r)} cajas</small></span>
     </div>
+    ${r92Modo(p)}
     ${r92Grafico(r)}
     <div class="tw r92-tw" role="region" tabindex="0" aria-label="Amortización mes a mes"><table class="tbl r92-t"><thead><tr><th class="l" scope="col">En ${esc(cajaTxt)}</th>${th}</tr></thead><tbody>
       ${fila('Inventario inicial', f => r92Cj(f.inicialPz, r))}
@@ -3782,7 +3846,9 @@ function r92Html(p) {
       ${fila('Alcanza para', f => f.enCurso ? '' : f.alcanzaDias == null ? '—' : diasTxt(f.alcanzaDias))}
       ${fila('Objetivo', f => f.enCurso ? '' : diasTxt(f.objetivoDias), '', r.lt > 0 ? r92Obj(r) : 'días objetivo')}
       ${fila('Falta', f => f.enCurso ? '' : f.faltaPz > 0 ? r92Cj(f.faltaPz, r) + `<small style="display:block">${diasTxt(f.faltaDias)}</small>` : '0')}
+      ${ms.some(f => f.completaPz > 0) ? fila('+ Completa contenedor o lote', f => f.enCurso || !(f.completaPz > 0) ? '' : '+' + r92Cj(f.completaPz, r), '', 'Cuando el país pide por lote, se suman los mismos días de venta a cada producto hasta completar el contenedor o el lote.') : ''}
       ${fila('Pedido sugerido', f => f.enCurso ? '' : `<b>${fN(f.sugeridoCajas)}</b>`, 'r92-sug', 'Lo que falta, redondeado hacia arriba a cajas completas')}
+      ${ms.some(f => f.decision) ? fila('¿' + esc(p.clase) + ' pide este mes?', f => f.enCurso || !f.decision ? '' : `<span title="${esc(r92DecTxt(p, f.mes))}">${f.decision === 'esperar' ? pill('acc', 'No: espera') : pill('good', 'Sí')}</span>`, '', 'Con modo lote o espera de contenedor, el país decide cada mes si pide. Pasa el mouse por cada mes para ver por qué.') : ''}
       ${fila('Inventario final (con el sugerido)', f => r92Cj(f.finalPz, r), '', 'Queda + sugerido. Es el inventario inicial del mes siguiente.')}
       ${fila('Días con el sugerido', f => f.enCurso || f.diasFinal == null ? '' : diasTxt(f.diasFinal))}
       ${cont ? fila('Contenedor (todos los sugeridos de ' + esc(p.clase) + ')', f => f.enCurso ? '' : contF(f)) : ''}
@@ -3792,6 +3858,15 @@ function r92Html(p) {
     <p class="small muted" style="margin-top:6px">Cada mes: inicial + lo que llega − venta proyectada (pronóstico estimado) = queda. Falta = objetivo − queda${enCamino ? ' − lo que ya viene en camino' : ''}. El pedido sugerido redondea lo que falta a cajas completas, y el inventario final (queda + sugerido) es el inicial del mes siguiente.${r.lt > 0 ? ' En exportación el objetivo suma el lead time: lo que pides hoy llega en ' + diasTxt(r.lt) + '.' : ''}</p>
     <details class="mas-info"><summary>Leer mes por mes</summary><ul class="r92-ul">${MK.filter(m => r92Mes(p, m)).map(m => `<li>${esc(r92Texto(p, m, true))}</li>`).join('')}</ul></details>
   </section>`;
+}
+/* 097-LOTE: cómo compra el país (solo si la clase usa la decisión conjunta: MODO_COMPRA = LOTE o ESPERA_MAX_MESES en los parámetros) */
+function r92Modo(p) {
+  const pc = r92Pc(p); if (!pc.decisiones || !pc.decisiones.length) return '';
+  const cl = quienLlama(p.clase), meses = pc.decisiones.map(d => `${ml(d.mes)} ${d.accion === 'esperar' ? 'espera' : 'pide'}`).join(' · ');
+  const t = pc.modo === 'LOTE'
+    ? `${cl} compra por lote: pide cuando su inventario, contando lo que viene en camino, baja a ${fN(pc.puntoReorden || ((pc.dohMin || 0) + (pc.lt || 0)))} días y pasaron al menos ${fN(pc.intervaloMin || pc.frecuencia || 0)} días desde la última orden${pc.ultimaOrden ? ' (' + fechaCorta(pc.ultimaOrden) + ')' : ''}. Cada pedido ${pc.lotePz ? 'es un lote de unas ' + fN(pc.lotePz) + ' pz' : 'completa el contenedor'}, repartido en los mismos días de venta para cada producto.`
+    : `${cl} pide todos los meses, pero si lo que falta no llena el ${nf.format(Math.round((pc.llenadoMin || 0) * 100))} % del contenedor, el pedido espera hasta ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} y se junta con el siguiente (nunca si eso lo deja bajo el inventario mínimo).`;
+  return `<p class="prosa r92-modo"><b>Cómo pide ${esc(p.clase)}.</b> ${esc(t)} <span class="muted">${esc(meses)}.</span></p>`;
 }
 /* ---------- vista Distribuidores: inventario, tránsito y pedidos por distribuidor (órdenes completas) + venta facturada en USD ---------- */
 function r92Dist() {
