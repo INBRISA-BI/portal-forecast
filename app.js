@@ -1101,6 +1101,15 @@ function dibujar(el) {
       g += s.tipo === 'sug' ? `<path class="g-sug" data-m="${m}" d="${d}" fill="${s.color}"/>`
         : `<path class="g-esp" data-m="${m}" d="${d}" fill="#fff" fill-opacity=".6" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${x(i).toFixed(1)}" y="${(y0 - 4).toFixed(1)}" text-anchor="middle" class="g-esp-t" style="fill:${s.color};font-weight:700">⏸</text>`; });
   });
+  /* 098: orden del país (propuesta 097) en el gráfico principal: barra verde; la próxima, llena y con etiqueta; las siguientes, más suaves; espera = ⏸ */
+  o.series.filter(s => s.tipo === 'ord').forEach(s => {
+    const w = Math.max(4, Math.min(bw * 0.6, 16)), r = Math.min(3, w / 2);
+    ms.forEach((m, i) => { const v = valS(s, m); if (!v || v <= 0) return; const x0 = x(i) - w / 2, y0 = y(v), yb = y(0), rr = Math.min(r, yb - y0), prox = m === s.prox;
+      g += `<path class="g-ord${prox ? ' prox' : ''}" data-m="${m}" d="M${x0.toFixed(1)} ${yb.toFixed(1)}V${(y0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${y0.toFixed(1)} ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}H${(x0 + w - rr).toFixed(1)}Q${(x0 + w).toFixed(1)} ${y0.toFixed(1)} ${(x0 + w).toFixed(1)} ${(y0 + rr).toFixed(1)}V${yb.toFixed(1)}Z" fill="${s.color}" fill-opacity="${prox ? 1 : 0.45}"/>`;
+      if (prox) { const lab = '▼ Próxima orden', tw = anchoTxt(lab, 11), xm = x(i), an = xm + tw / 2 > W - R ? 'end' : xm - tw / 2 < L ? 'start' : 'middle', xt = an === 'end' ? xm + w / 2 : an === 'start' ? xm - w / 2 : xm;
+        g += `<text x="${xt.toFixed(1)}" y="${Math.max(T - 2, y0 - 6).toFixed(1)}" text-anchor="${an}" class="g-ord-t">${lab}</text>`; } });
+    (s.esperas || []).forEach(m => { const i = ms.indexOf(m); if (i >= 0) g += `<text x="${x(i).toFixed(1)}" y="${(y(0) - 5).toFixed(1)}" text-anchor="middle" class="g-esp-t g-ord-esp" style="fill:${s.color};font-weight:700">⏸</text>`; });
+  });
   o.series.filter(s => s.tipo === 'line' || s.tipo === 'dash' || s.tipo === 'lm').forEach(s => {
     let d = '', prev = false;
     ms.forEach((m, i) => { const v = valS(s, m); if (v == null) { prev = false; return; } d += (prev ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); prev = true; });
@@ -1117,10 +1126,10 @@ function dibujar(el) {
     tip.textContent = '';
     const t = document.createElement('div'); t.className = 't'; t.textContent = o.dias ? fechaCorta(m) : mll(m); tip.appendChild(t);
     let hay = 0;
-    o.series.forEach(s => { const v = valS(s, m); if (v == null || ((s.tipo === 'col' || s.tipo === 'sug' || s.tipo === 'esp') && !v)) return; hay++;
+    o.series.forEach(s => { const v = valS(s, m); if (v == null || ((s.tipo === 'col' || s.tipo === 'sug' || s.tipo === 'esp' || s.tipo === 'ord') && !v)) return; hay++;
       const r = document.createElement('div'); r.className = 'r';
-      const k = document.createElement('i'); k.className = 'sw ' + (s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : '');
-      if (s.tipo === 'esp') k.style.borderColor = s.color; else k.style[(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : s.tipo === 'ring' ? 'borderColor' : 'borderTopColor'] = s.color;
+      const k = document.createElement('i'); k.className = 'sw ' + (s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug' || s.tipo === 'ord') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : '');
+      if (s.tipo === 'esp') k.style.borderColor = s.color; else k.style[(s.tipo === 'col' || s.tipo === 'sug' || s.tipo === 'ord') ? 'background' : s.tipo === 'ring' ? 'borderColor' : 'borderTopColor'] = s.color;
       const a = document.createElement('span'); a.textContent = s.nombre; const b = document.createElement('b'); b.textContent = s.tipFmt ? s.tipFmt(v, m) : o.tip(v); r.append(k, a, b); tip.appendChild(r); });
     if (!hay) { const r = document.createElement('div'); r.className = 'r'; r.textContent = 'Sin datos'; tip.appendChild(r); }
     if (o.tipExtra) (o.tipExtra(m) || []).forEach(t => { const e = document.createElement('div'); e.className = 'st sug'; e.textContent = t; tip.appendChild(e); });      // 097: pedido sugerido, estado, por qué espera y fechas estimadas
@@ -1179,7 +1188,7 @@ function seriesDe(sel, p) {
   s.forEach(x => { if (!x.key) x.key = SER_KEY[x.tipo] || x.nombre; });      // 070-GRAFICO: clave estable para prender/apagar la serie
   return s;
 }
-const SER_KEY = { col: 'si', line: 'real', ring: 'kp', dash: 'alg', lm: 'kam', sug: 'sug', esp: 'esp' };
+const SER_KEY = { col: 'si', line: 'real', ring: 'kp', dash: 'alg', lm: 'kam', sug: 'sug', esp: 'esp', ord: 'ord' };
 /* 070-GRAFICO · unidad para sumar productos (varios distribuidores): la presentación común si todos traen la misma; si cambian (caja de 24 y de 48), piezas. Nunca cajas de tamaños distintos. */
 function unidadGraf(ps) {      // 090-CAJAS: en la caja de Brinova (cajaDe) si la hay; si no, la unidad del formulario
   const us = [...new Set(ps.map(p => cajaDe(p) ? cajaDe(p).pz : (p.uPz || 1)))], mixto = us.length > 1;
@@ -1303,16 +1312,65 @@ function pintarTotal() {
   const sel = selGraf(), u = S.prod ? unidadGraf(sel) : null, a = prodAlcance();
   const todas = u ? seriesDe(sel, { uPz: u.f }) : seriesDe(sel);
   const cls = S.prod ? [...new Set(sel.map(p => p.clase))] : (S.dist === 'TODOS' ? D.clases : [S.dist]);
+  const o97 = ord097(cls); if (o97) todas.push(o97.serie);      // 098: orden del país (propuesta 097), solo con un país filtrado y sin producto
   const o = { meses: mesesGraf(), series: todas.filter(s => !S.ocultas.includes(s.key)), estados: true, incompletos: cls.length === 1 ? incompletosDe(cls) : [], exclKam: exclKamDe(cls),
     eje: u ? fCx : fEje, tip: u ? (v => fN1(v) + ' ' + u.nom) : fC,
     titulo: u ? 'Tendencia de ' + nombreProd(S.prod) + ' (' + alcanceTxt(sel) + ') en ' + u.nom : 'Tendencia del mix en ' + monTxt(), izq: u ? 52 : 0 };
+  if (o97 && !S.ocultas.includes('ord')) o.tipExtra = o97.tipExtra;
   grafico($('#ch-total'), o);
+  pintarP097();
   $('#lg-total').innerHTML = leyendaSeries(todas) + leyenda([], true) + (o.incompletos.length ? '<span><i class="sw" style="border:0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #D99A22"></i>mes incompleto</span>' : '');
   $('#tt-t').textContent = S.prod ? nombreProd(S.prod) : 'Tendencia del mix';
   $('#nota-total').textContent = u ? alcanceTxt(sel) + ' · ' + u.nom + (u.mixto ? ' (presentaciones distintas: se suma en piezas)' : '') : (MON.usd ? 'Dólares' : 'Colones') + ' a precio de lista';
   pintarFiltroProd(); pintarKpiFiltro(); marcarSelLista();
   const b = $('#b-desde'); if (b) b.setAttribute('aria-pressed', S.desde === '2024-01');
   const tb = document.querySelector('[data-tabla="ch-total"]'); if (tb && tb.getAttribute('aria-pressed') === 'true') $('#ch-total-tb').innerHTML = tablaSeries(o);
+}
+/* 098 (30-nov-2026) · "Próxima orden" del país con la propuesta 097 (parametrosRestriccion.propuesta097, solo a nivel clase).
+   Pedido del usuario: ver en el gráfico principal el mes único en que se cumplen las condiciones para crear la orden del país
+   (cobertura en el punto de reorden, intervalo mínimo cumplido, contenedor o lote completo). Vista aparte: no cambia el sugerido oficial.
+   Se usa D.parametrosRestriccion (no PR92, que se define en app_3) porque pintarTotal puede correr antes. */
+function p097Nota() { return 'Propuesta 097: parámetros propuestos, todavía no validados por la analista.'; }
+function p097De(cl) { const pr = D.parametrosRestriccion, x = pr && pr.propuesta097; return x && x.porClase ? x.porClase[cl] || null : null; }
+function cont097(pc, x) {
+  if (!x.contenedores) return '';
+  const pct = Math.round(Math.min(x.llenadoUltimo || 0, 1) * 100), lleno = pct >= 98 ? 'lleno' : 'al ' + pct + ' %', t = pc.contenedor || 'contenedor';
+  return x.contenedores === 1 ? `1 contenedor ${t} ${lleno}` : `${x.contenedores} contenedores ${t} (el último ${lleno})`;
+}
+function modo097(pc) { return pc.modo === 'LOTE'
+  ? `compra por lote: pide cuando su cobertura baja a ${fN(pc.puntoReorden)} días y pasaron ${fN(pc.intervaloMin)} días desde la última orden${pc.lotePz ? `; lote de unas ${fN(pc.lotePz)} pz` : `; completa el ${pc.contenedor || 'contenedor'}`}`
+  : `compra mensual: pide cada mes lo que le falta a cada producto${pc.esperaMax != null && pc.llenadoMin ? ` (si no llena el ${Math.round(pc.llenadoMin * 100)} % del contenedor, espera hasta ${pc.esperaMax} ${pc.esperaMax === 1 ? 'mes' : 'meses'})` : ''}`; }
+function ord097(cls) {
+  if (S.prod || S.dist === 'TODOS' || cls.length !== 1) return null;
+  const pc = p097De(cls[0]); if (!pc || (!(pc.ordenes || []).length && !(pc.esperas || []).length)) return null;
+  const data = {}; (pc.ordenes || []).forEach(x => { data[x.mes] = x.crc || 0; });
+  return { serie: { nombre: 'Orden del país · propuesta 097', tipo: 'ord', color: COL.sug, data, key: 'ord', prox: pc.proximaOrden && pc.proximaOrden.mes, esperas: (pc.esperas || []).map(e => e.mes) },
+           tipExtra: m => tip097(cls[0], pc, m) };
+}
+function tip097(cl, pc, m) {
+  const x = (pc.ordenes || []).find(o => o.mes === m), e = (pc.esperas || []).find(o => o.mes === m);
+  if (x) { const prox = pc.proximaOrden && pc.proximaOrden.mes === m, f = x.fechas || {};
+    return [`${prox ? 'Próxima orden' : 'Orden'} de ${cl} · ${ml(m)} · ${[cont097(pc, x), fN(x.pz) + ' pz', fC(x.crc)].filter(Boolean).join(' · ')}`,
+      `Crear la OC ~${fechaCorta(f.oc)}${f.sale ? ' · sale ~' + fechaCorta(f.sale) : ''} · llega ~${fechaCorta(f.llega)}${f.tramos ? '' : ' (con el lead time total)'}`,
+      `Por qué: ${x.motivo}.`, p097Nota()]; }
+  if (e) return [`${cl} no pide en ${ml(m)}: ${e.motivo}.`, p097Nota()];
+  return [];
+}
+function pintarP097() {
+  const el = $('#p097'); if (!el) return;
+  const pr = D.parametrosRestriccion, x7 = pr && pr.propuesta097;
+  if (!x7 || S.prod) { el.hidden = true; return; }
+  if (S.dist !== 'TODOS') {
+    const pc = x7.porClase[S.dist]; if (!pc) { el.hidden = true; return; }
+    const x = pc.proximaOrden; el.hidden = false;
+    el.innerHTML = `<div class="p097-n"><span><b>Próxima orden de ${esc(S.dist)}: ${x ? esc(ml(x.mes)) : 'ninguna en estos meses'}</b>${x ? ' · ' + esc([cont097(pc, x), fN(x.pz) + ' pz', fC(x.crc)].filter(Boolean).join(' · ')) + ' · crear la OC ~' + esc(fechaCorta(x.fechas && x.fechas.oc)) : ''}</span></div>`
+      + `<div class="muted">${esc(S.dist)} ${esc(modo097(pc))}. La orden es del país y se crea el mes en que se cumplen las condiciones. ${esc(p097Nota())} No cambia el pedido sugerido oficial.</div>`;
+    return;
+  }
+  const items = D.clases.map(c => [c, x7.porClase[c]]).filter(([, pc]) => pc && pc.proximaOrden);
+  if (!items.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<div class="p097-n"><b>Próxima orden por país</b><span class="muted">propuesta 097, sin validar · elige un país arriba para verla en el gráfico</span></div><div class="p097-l">${items.map(([c, pc]) => `<span>${esc(c)} · ${esc(ml(pc.proximaOrden.mes))}</span>`).join('')}</div>`;
 }
 const nombreProd = g => (P.find(p => p.grupo === g) || {}).nombre || g;
 function alcanceTxt(sel) { const a = prodAlcance(); if (a !== 'TODOS') return a; const n = new Set(sel.map(p => p.clase)).size; return n === 1 && sel.length ? sel[0].clase : 'suma de ' + n + ' distribuidores'; }
@@ -1330,8 +1388,8 @@ function seleccionarProd(g, cl, avisar) {
 /* leyenda que funciona como slicer: cada serie es un botón con casilla; apagada = no se dibuja y no cuenta para el eje */
 function leyendaSeries(series) {
   return `<span class="ser-l" role="group" aria-label="Series del gráfico: toca una para mostrarla u ocultarla">${series.map(s => {
-    const on = !S.ocultas.includes(s.key), k = s.tipo === 'dash' ? 'dash' : s.tipo === 'col' ? 'col' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : '';
-    return `<button type="button" class="ser" data-serie="${esc(s.key)}" aria-pressed="${on}" title="${on ? 'Ocultar' : 'Mostrar'} ${esc(s.nombre)}"><span class="ck" aria-hidden="true"></span><i class="sw ${k}" style="${s.tipo === 'col' ? 'background' : s.tipo === 'ring' ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</button>`;
+    const on = !S.ocultas.includes(s.key), k = s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'ord') ? 'col' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : '';
+    return `<button type="button" class="ser" data-serie="${esc(s.key)}" aria-pressed="${on}" title="${on ? 'Ocultar' : 'Mostrar'} ${esc(s.nombre)}"><span class="ck" aria-hidden="true"></span><i class="sw ${k}" style="${(s.tipo === 'col' || s.tipo === 'ord') ? 'background' : s.tipo === 'ring' ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</button>`;
   }).join('')}</span>`;
 }
 /* selector de producto junto al gráfico: nombre Brinova; con "Todos" arriba, también el distribuidor (todos sumados o uno) */
