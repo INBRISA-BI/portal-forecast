@@ -1266,6 +1266,118 @@ body.k82-hay #grid-box .cap-wrap.cap-x{max-height:max(340px,calc(100dvh - var(--
   .ux-fu-t th,.ux-fu-t td{display:block;border:0;padding:2px 0}
 }
 /* UX-1130 fin */
+/* ---------- UX-1201 (1-dic, "la parte de arriba es muy confusa y densa") ----------
+   Cabecera en una línea · menús desplegables (.ux-mw > .ux-mb + .ux-menu) con teclado, aria-expanded y Esc · "Ver en ▾" · franja de captura
+   con una sola idea · "Mostrar ▾" con los filtros y sus conteos · avisos de la grilla plegables (.pr.ux-avc) · celular sin cortes. */
+.top .wrap{padding-block:8px;gap:6px 12px;flex-wrap:nowrap}
+.who{flex-direction:row;align-items:baseline;gap:8px;min-width:0}
+.who h1{font-size:19px;white-space:nowrap}
+.ciclo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:none;font-size:13px}
+.estado{white-space:nowrap}
+.ux-mw{position:relative;flex:none}
+.ux-mb{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ux-mb .ux-car{font-size:10px;color:var(--ink-3)}
+.ux-mb[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.ux-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:45;min-width:240px;max-width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 12px 32px rgba(20,35,44,.18);padding:8px;display:flex;flex-direction:column;gap:6px}
+.ux-menu[hidden]{display:none}
+.ux-menu.ux-ml-izq{left:0;right:auto}
+.ux-menu .btn,.ux-menu select,.ux-menu .chip{width:100%;justify-content:flex-start;text-align:left}
+.ux-menu select{border:1px solid var(--line-2);border-radius:8px;padding:6px 8px;min-height:var(--target);background:var(--surface)}
+.ux-menu .seg{display:flex;flex-direction:column;align-items:stretch;width:100%}
+.ux-menu .seg button{justify-content:flex-start;text-align:left;display:flex;align-items:center;gap:6px}
+.ux-menu .seg button .c,.ux-menu .chip .c{margin-left:auto}
+.ux-menu .chips{flex-direction:column;align-items:stretch}
+.ux-menu .chip{border-radius:8px;display:flex;align-items:center;gap:6px}
+.ux-ml{font-size:11.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em;padding:4px 4px 0}
+.ux-info{font-size:12px;color:var(--ink-3);border-top:1px solid var(--line);padding:6px 4px 0;line-height:1.4}
+.ux-yo-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:2px 6px 2px 2px;min-height:var(--target)}
+.ux-yo-b:hover{background:var(--surface-2)}
+.ux-yo-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ux-yo-b.ux-vacio{cursor:default}.ux-yo-b.ux-vacio .ux-car{display:none}
+.ux-yo-b .persona{pointer-events:none}
+.filtros .wrap{padding-block:8px 2px;gap:8px 12px}
+#f-dist{flex:1 1 100%}
+.ux-ver-b b{font-weight:600}
+#ux-dist-sel{display:none}
+/* franja de captura: una fila */
+.k94-top{padding:6px 12px}
+.k94-fila{flex-wrap:nowrap;gap:8px 14px}
+.k94-fila .resumen-cap{flex:0 1 auto;gap:4px 10px;white-space:nowrap;min-width:0}
+#k72-avance.k94-av{margin:0;border:0;padding:0;background:none;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+#k72-avance .k94-avc{order:9;flex:1 1 100%;overflow-x:auto}
+#k72-avance .k94-sig{margin-left:auto}
+.k94-der #b-listo:not(.pri){font-weight:600}
+#b-listo.ux-esc{display:none}
+.ux-paso{background:var(--accent-soft)!important;color:#075E8A!important;font-weight:600!important}
+/* filtros: buscar · Mostrar ▾ · avisos */
+.k94-tools{flex-wrap:nowrap;gap:8px 10px}
+.k94-fx{overflow:visible!important;flex-wrap:wrap}
+.k94-unid .unid-cont{border:0;background:none;color:var(--ink-2);padding:0 4px;min-height:var(--target);text-decoration:underline;text-underline-offset:2px;font-weight:500;font-size:12.5px}
+.k94-tools input[type=search]{flex:0 1 260px}
+.ux-avs{display:inline-flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);min-width:0}
+.ux-solo-movil{display:none!important}
+.ux-avs .lnk{font-weight:600;min-height:var(--target);display:inline-flex;align-items:center}
+.ux-avs .unid-cont{border:0;background:none;color:var(--ink-2);padding:0 4px;min-height:var(--target);text-decoration:underline;text-underline-offset:2px;font-weight:500}
+.ux-avs .k94-lgo{display:inline}
+/* avisos de la grilla: plegados por defecto; el indicador va junto al nombre */
+.cap .ux-avt{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;cursor:pointer;border-radius:999px;padding:0 7px 0 4px;min-height:max(22px,var(--target));font-size:12px;font-weight:700;line-height:1;flex:none}
+.cap .ux-avt .ux-avi{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10.5px;color:#fff}
+.cap .ux-avt.t-bad{background:var(--bad-bg);color:#9B1F15}.cap .ux-avt.t-bad .ux-avi{background:var(--bad)}
+.cap .ux-avt.t-warn{background:var(--warn-bg);color:#6E4300}.cap .ux-avt.t-warn .ux-avi{background:#B87A12}
+.cap .ux-avt.t-nota{background:var(--neutral-bg);color:var(--ink-2)}.cap .ux-avt.t-nota .ux-avi{background:var(--ink-3)}
+.cap .ux-avt[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px currentColor}
+.cap .ux-avt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cap .p2 .avs:has(.ux-avt)::before{content:none}
+.cap .p2 .avs:has(.ux-avt){overflow:visible}
+.cap .pr.ux-avc .unid-row,.cap .pr.ux-avc .ux-avo{display:none}
+.cap .ux-avo{padding:2px 8px 8px;background:var(--surface);cursor:default}
+.cap .ux-avo ul{margin:0;padding:6px 10px 6px 26px;list-style:disc;background:var(--surface-2);border-radius:8px;font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:2px;max-width:900px}
+.cap .ux-avo li.bad{color:#7A1A12}.cap .ux-avo li.warn{color:#5E3B00}
+.inp.unid-on{border-color:#E7A49C!important;box-shadow:inset 0 -2px 0 #D9675B!important}
+@media (max-width:760px){
+  .top .wrap{flex-wrap:wrap;gap:4px 8px}
+  .who{flex:1 1 auto}
+  .ciclo{flex:1 1 100%;order:5;font-size:12.5px;white-space:normal}
+  .estado span:last-child{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  #f-dist{display:none}
+  #ux-dist-sel{display:block;flex:1 1 auto;min-width:0;border:1px solid var(--line-2);border-radius:8px;padding:6px 8px;min-height:var(--target);background:var(--surface);font-size:16px;color:var(--ink)}
+  .k94-fv{flex-wrap:wrap!important;overflow:visible!important}
+  #f-vista{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;flex:1 1 100%;max-width:100%;overflow:visible!important}
+  #f-vista:has(#tab-c3:not([hidden])){grid-auto-flow:row;grid-template-columns:1fr 1fr}
+  #f-vista button{white-space:normal;padding:4px 6px;line-height:1.2}
+  .ux-ver{margin-left:auto}
+  .ux-ver-b .ux-ver-l{display:none}
+  .k94-fila{flex-wrap:wrap}
+  .k94-fila .resumen-cap{flex:1 1 100%;white-space:normal}
+  #k72-avance.k94-av{flex:1 1 100%}
+  .k94-tools{flex-wrap:wrap}
+  .k94-tools input[type=search]{flex:1 1 140px!important}
+  .ux-avs{flex:1 1 auto}
+  /* celular: distribuidor y "Ver en" en una fila, las pestañas debajo; buscar y "Mostrar" en una fila */
+  .ux-yo-b #persona span{display:none}
+  .ux-ayuda{padding:4px 8px}
+  .filtros .wrap{flex-wrap:wrap}
+  .k94-fv{display:contents!important}
+  #ux-dist-sel{order:1;flex:1 1 0!important;width:0;min-width:0}
+  .ux-ver{order:2;margin-left:0;flex:none}
+  #f-vista{order:3}
+  .ux-ver-b{max-width:46vw;overflow:hidden}
+  .ux-ver-b b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .k94-fila .resumen-cap{order:0;flex:1 1 auto}
+  .k94-como{order:1}
+  #k72-avance.k94-av{order:2}
+  .k94-der{order:3}
+  .k94-fx{display:contents!important}
+  .k94-tools input[type=search]{flex:1 1 120px!important;min-width:0}
+  #ux-mos{flex:none}
+  #ux-avs,.k94-unid{display:none!important}
+  .ux-solo-movil{display:flex!important}
+  span.ux-solo-movil{display:block!important}
+  .ux-avs-m{padding:0 4px}
+  #b-cg2{order:4}
+  .ux-menu{position:fixed;left:12px!important;right:12px!important;top:auto;max-width:none;min-width:0}
+}
+/* UX-1201 fin */
 
 </style>
 <style>
@@ -1318,38 +1430,45 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 </div>
 <header class="top">
   <div class="wrap">
-    <div class="who"><small>Forecast por distribuidor</small><h1 id="t-kam"></h1></div>
+    <div class="who"><span class="vh">Forecast por distribuidor:</span><h1 id="t-kam"></h1></div><!-- UX-1201: cabecera en una línea -->
     <div class="ciclo" id="t-ciclo"></div>
     <div class="spacer"></div>
-    <button type="button" class="chip solo-admin" id="b-comokam" aria-pressed="false" title="Solo BI: oculta el detalle técnico para ver la página como la ve el KAM">Ver como KAM</button>
     <button type="button" class="btn ux-ayuda" data-ayuda="todo" aria-haspopup="dialog" title="Qué hacer, de dónde salen los datos y glosario"><span class="ux-q" aria-hidden="true">?</span><span class="ux-at">Ayuda y fuentes</span></button><!-- UX-1130 -->
     <div class="estado" id="estado" role="status"><span class="dot"></span><span>Conectando…</span></div>
-    <div class="persona" id="persona"></div>
+    <div class="ux-mw solo-admin" id="ux-bi"><button type="button" class="btn ux-mb" id="ux-bi-b" data-uxmenu="ux-bi-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-bi-m">Vista BI <span class="ux-car" aria-hidden="true">▾</span></button>
+      <div class="ux-menu" id="ux-bi-m" hidden role="group" aria-label="Herramientas de BI"><button type="button" class="chip" id="b-comokam" aria-pressed="false" title="Oculta el detalle técnico para ver la página como la ve el KAM">Ver como KAM</button><p class="ux-info" id="ux-bi-info"></p></div></div><!-- UX-1201: Ver como KAM, Todos los KAM y el KAM (portal.js) van aquí -->
+    <div class="ux-mw" id="ux-yo"><button type="button" class="ux-yo-b ux-vacio" id="ux-yo-b" data-uxmenu="ux-yo-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-yo-m" aria-label="Tu cuenta"><span class="persona" id="persona"></span><span class="ux-car" aria-hidden="true">▾</span></button>
+      <div class="ux-menu" id="ux-yo-m" hidden role="group" aria-label="Tu cuenta"></div></div><!-- UX-1201: Editar, Órdenes de exportación y Salir (portal.js) van aquí -->
   </div>
 </header>
 
 <section class="filtros" aria-label="Filtros">
   <div class="wrap">
     <div class="seg" id="f-dist" role="group" aria-label="Distribuidor"></div>
+    <select id="ux-dist-sel" aria-label="Distribuidor"></select><!-- UX-1201: en el celular, los distribuidores en un selector -->
     <div class="k94-fv"><!-- 094: en el celular, vista, unidad y moneda en una sola fila desplazable (en escritorio no cambia nada: display:contents) -->
     <div class="seg" id="f-vista" role="group" aria-label="Vista">
       <button type="button" data-v="tendencia" aria-pressed="true">Resumen</button>
       <button type="button" data-v="distribuidores" aria-pressed="false">Distribuidores</button><!-- UX-1130: en el orden de la guía (revisar, revisar, capturar) -->
-      <button type="button" data-v="capturar" aria-pressed="false">Capturar forecast</button>
+      <button type="button" data-v="capturar" aria-pressed="false"><span class="k94-lgo">Capturar forecast</span><span class="k94-cto">Capturar</span></button>
       <button type="button" data-v="contenedor" aria-pressed="false" id="tab-c3" hidden>Contenedores</button>
     </div>
     <div class="spacer"></div>
-    <span class="f-ver"><!-- UX-1130: "Ver en" no se separa de su control al pasar a otra línea -->
-    <span class="lbl-f" id="lbl-u">Ver en</span>
+    <div class="ux-mw ux-ver" id="ux-ver"><button type="button" class="btn ux-mb ux-ver-b" id="ux-ver-b" data-uxmenu="ux-ver-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-ver-m" title="Unidades y moneda de las cantidades"><span class="ux-ver-l">Ver en:</span> <b id="ux-ver-t">unidades</b> <span class="ux-car" aria-hidden="true">▾</span></button>
+    <div class="ux-menu" id="ux-ver-m" hidden role="group" aria-label="Unidades y moneda"><!-- UX-1201: "Ver en ▾" -->
+    <span class="f-ver">
+    <span class="ux-ml" id="lbl-u">Cantidades en</span>
     <div class="seg" id="f-unidad" role="group" aria-labelledby="lbl-u">
       <button type="button" data-u="form" aria-pressed="true"><span class="k94-lgo">Unidad del formulario</span><span class="k94-cto">Formulario</span></button><!-- 094: texto corto en el celular -->
       <button type="button" data-u="pz" aria-pressed="false"><span class="k94-lgo">Piezas (unidad estándar)</span><span class="k94-cto">Piezas</span></button>
     </div>
     </span>
+    <span class="ux-ml" id="lbl-mon" hidden>Montos en</span>
     <div class="seg" id="f-mon" role="group" aria-label="Moneda de los montos" hidden><!-- 092-USD -->
-      <button type="button" data-mon="CRC" aria-pressed="false" title="Montos en colones">₡</button>
-      <button type="button" data-mon="USD" aria-pressed="false" title="Montos en dólares (precio de lista USD de Softland)">US$</button>
+      <button type="button" data-mon="CRC" aria-pressed="false" title="Montos en colones">₡ colones</button>
+      <button type="button" data-mon="USD" aria-pressed="false" title="Montos en dólares (precio de lista USD de Softland)">US$ dólares</button>
     </div>
+    </div></div>
     </div>
   </div>
 </section>
@@ -1380,8 +1499,11 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
           <option value="dias">Ordenar: más días de inventario</option>
           <option value="dif">Ordenar: más lejos del pronóstico estimado</option>
         </select>
-        <div class="chips" id="chips"></div>
-        <button type="button" class="chip" id="b-agrupar" data-agrupar aria-pressed="false" title="Junta las filas del mismo producto de todos tus distribuidores">Agrupar por producto</button>
+        <div class="ux-mw" id="ux-mos1"><button type="button" class="btn ux-mb" id="ux-mos1-b" data-uxmenu="ux-mos1-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-mos1-m">Mostrar: <b id="ux-mos1-t">todos</b> <span class="ux-car" aria-hidden="true">▾</span></button>
+          <div class="ux-menu" id="ux-mos1-m" hidden role="group" aria-label="Qué productos mostrar"><!-- UX-1201 -->
+            <div class="chips" id="chips"></div>
+            <span class="ux-ml">Vista</span><button type="button" class="chip" id="b-agrupar" data-agrupar aria-pressed="false" title="Junta las filas del mismo producto de todos tus distribuidores">Agrupar por producto</button>
+          </div></div>
       </div>
       <div class="lista" id="lista"></div>
     </section>
@@ -1391,18 +1513,23 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
   <section class="view" id="v-capturar" hidden>
     <section class="panel k94-top" aria-label="Tu forecast"><!-- 094 (revisión): resumen en una línea, explicación plegada, cierre del formulario -->
       <div class="k94-fila">
-        <div class="resumen-cap" id="cap-res"></div><span class="k94-unid" id="k94-unid"></span>
+        <div class="resumen-cap" id="cap-res"></div>
+        <section class="k72-avance k94-av" id="k72-avance" aria-labelledby="k72-t"></section><!-- 072-CIERRE · UX-1201: el avance va en la misma fila (app_3 › k72PintarAvance) -->
         <details class="k94-como"><summary><span class="k94-ct">¿Cómo funciona?</span></summary><div class="prosa" id="cap-intro"></div></details>
-        <span class="k94-der"><span id="estado-envio" class="pill">Sin enviar</span><button type="button" class="btn pri" id="b-listo">Marcar forecast como listo</button></span>
+        <span class="k94-der"><span id="estado-envio" class="pill">Sin enviar</span><button type="button" class="btn ux-esc" id="b-listo">Marcar forecast como listo</button></span><!-- UX-1201: aparece cuando hay avance (el botón principal es "Siguiente pendiente") -->
       </div>
     </section>
-    <section class="panel k72-avance k94-av" id="k72-avance" aria-labelledby="k72-t"></section><!-- 072-CIERRE · 094: avance en una fila (app_3 › k72PintarAvance) -->
     <div class="tools k94-tools">
       <input type="search" id="q2" placeholder="Buscar producto o código" aria-label="Buscar en captura" autocomplete="off" spellcheck="false">
       <div class="k94-fx">
-        <div class="seg" id="k72-fil" role="group" aria-label="Mostrar productos"></div>
-        <div class="chips" id="chips2" role="group" aria-label="Filtrar"></div>
-        <div class="seg" id="f-capv" role="group" aria-label="Meses visibles"></div>
+        <div class="ux-mw" id="ux-mos"><button type="button" class="btn ux-mb" id="ux-mos-b" data-uxmenu="ux-mos-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-mos-m">Mostrar: <b id="ux-mos-t">todos</b> <span class="ux-car" aria-hidden="true">▾</span></button>
+          <div class="ux-menu ux-ml-izq" id="ux-mos-m" hidden role="group" aria-label="Qué productos mostrar"><!-- UX-1201: los filtros de antes, con sus conteos -->
+            <span class="ux-ml">Estado</span><div class="seg" id="k72-fil" role="group" aria-label="Mostrar productos"></div>
+            <span class="ux-ml">Revisar</span><div class="chips" id="chips2" role="group" aria-label="Filtrar"></div>
+            <span class="ux-ml">Meses bloqueados</span><div class="seg" id="f-capv" role="group" aria-label="Meses visibles"></div>
+            <span class="ux-ml ux-solo-movil">Avisos</span><div class="ux-avs ux-avs-m ux-solo-movil" id="ux-avs-m"></div><!-- celular: la línea de avisos va aquí -->
+          </div></div>
+        <span class="ux-avs" id="ux-avs"></span><span class="k94-unid" id="k94-unid"></span>
         <button type="button" class="chip k95-cgm" id="b-cg2" aria-controls="cap-graf" hidden>Mostrar gráfico</button><!-- 095: en el celular, con el gráfico plegado, solo este botón -->
       </div>
     </div>
@@ -1438,7 +1565,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=e38ebe56"></script>
+<script src="app.js?v=7f0c315b"></script>
 <script src="portal.js?v=f080bc34"></script>
 </body>
 </html>

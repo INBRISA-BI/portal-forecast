@@ -556,7 +556,7 @@ function uxAvisosProd(p) {
   const L12 = MH.slice(-12);
   if (tot === 0 && L12.length === 12 && L12.every(m => (p.real[m] || 0) > 0)) out.push(['warn', `Vende todos los meses (unas ${fN(p.d12 / 12)} pz al mes) y tu forecast es 0 en ${rango(MK)}. ¿Lo dejaste de vender o falta tu número?`, 'vende todos los meses y tu forecast es 0', 'Forecast en 0']);
   if (tot > 0 && p.precioPz != null && !(kamValM(p, MK) > 0)) out.push(['warn', `Sin precio de lista: tu forecast (${fN(tot)} pz) no suma ${MON.usd ? 'dólares' : 'colones'} en tus totales. Avisa a BI para que carguen el precio`, 'sin precio de lista: no suma ₡', 'Sin precio']);
-  if (claseInactiva(p.clase)) { const x = ESTC[p.clase]; out.push(['warn', `${p.clase} está ${claseEstTxt(p.clase)}${x.desde ? ' desde el ' + fechaCorta(x.desde) : ''}${x.nota ? ': ' + x.nota : ''}. Confirma si este forecast sigue`, `${p.clase} ${claseEstTxt(p.clase)}`, 'Distribuidor ' + claseEstTxt(p.clase)]); }
+  if (claseInactiva(p.clase)) { const x = ESTC[p.clase]; out.push(['warn', `${p.clase} está ${claseEstTxt(p.clase)}${x.desde ? ' desde el ' + fechaCorta(x.desde) : ''}${x.nota ? ': ' + String(x.nota).replace(/\.+$/, '') : ''}. Confirma si este forecast sigue`, `${p.clase} ${claseEstTxt(p.clase)}`, 'Distribuidor ' + claseEstTxt(p.clase)]); }
   return out;
 }
 const avisosFuertes = p => avisosCaptura(p).filter(a => a[0] !== 'nota');   // lo que pide atención (filtros "Con aviso")
@@ -1378,8 +1378,13 @@ function spark(p) {
 const k94Fecha = f => { if (!f) return '—'; const t = String(f); if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(t)) return fechaCorta(t) + ' ' + t.slice(11, 16); const d = new Date(t); return isNaN(d) ? t : d.toLocaleDateString('es-CR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', hour12: false }); };
 function pintarCiclo() {
   const capEn = Object.values(remote || {}).map(r => r && r.en).filter(Boolean).sort().pop(), sub = window.portalDatosEn;
-  $('#t-ciclo').innerHTML = `Captura <b>${esc(rango(MK))}</b>${CAP_HASTA ? ` · cierra <b>${esc(fechaCorta(CAP_HASTA).slice(0, 5))}</b>` : ''}${VENCIDO ? ' · <b>captura cerrada</b>' : ''}`
-    + BI(` · ${nb('version', 'datos generados el ' + esc(k94Fecha(D.generado)))}${sub ? ' (en OneDrive desde el ' + esc(k94Fecha(sub)) + ')' : ''} · ${capEn ? 'captura guardada el ' + esc(k94Fecha(capEn)) : 'sin captura guardada'}${CAL && CAL.forzado ? ' · ciclo fijado por BI' : ''}${D.ordenesVivo ? ' · órdenes de exportación en vivo (ordenes.json' + (D.ordenesVivo.actualizado ? ', ' + esc(fechaCorta(D.ordenesVivo.actualizado)) + (D.ordenesVivo.por ? ' · ' + esc(D.ordenesVivo.por) : '') : '') + (D.ordenesVivo.sinProducto.length ? ' · ' + D.ordenesVivo.sinProducto.length + ' líneas sin producto en el portal' : '') + ')' : ''}`);
+  /* UX-1201: una línea para todos ("Captura dic 26 – abr 27 · cierra vie 5-dic"); la fecha de los datos va en el title y en Ayuda; el detalle de BI
+     (OneDrive, captura guardada, ciclo fijado, órdenes en vivo) va dentro del menú "Vista BI ▾" (#ux-bi-info) */
+  const dc = CAP_HASTA ? new Date(CAP_HASTA + 'T12:00:00') : null, cierra = dc && !isNaN(dc) ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][dc.getDay()] + ' ' + dc.getDate() + '-' + MES[dc.getMonth()] : '';
+  const tc = $('#t-ciclo');
+  tc.innerHTML = `Captura <b>${esc(rango(MK))}</b>${cierra ? ` · cierra <b>${esc(cierra)}</b>` : ''}${VENCIDO ? ' · <b>captura cerrada</b>' : ''}`;
+  tc.title = 'Datos actualizados el ' + k94Fecha(D.generado) + (capEn ? ' · tu captura se guardó el ' + k94Fecha(capEn) : '');
+  const bi = $('#ux-bi-info'); if (bi) bi.innerHTML = (`${nb('version', 'datos generados el ' + esc(k94Fecha(D.generado)))}${sub ? ' (en OneDrive desde el ' + esc(k94Fecha(sub)) + ')' : ''} · ${capEn ? 'captura guardada el ' + esc(k94Fecha(capEn)) : 'sin captura guardada'}${CAL && CAL.forzado ? ' · ciclo fijado por BI' : ''}${D.ordenesVivo ? ' · órdenes de exportación en vivo (ordenes.json' + (D.ordenesVivo.actualizado ? ', ' + esc(fechaCorta(D.ordenesVivo.actualizado)) + (D.ordenesVivo.por ? ' · ' + esc(D.ordenesVivo.por) : '') : '') + (D.ordenesVivo.sinProducto.length ? ' · ' + D.ordenesVivo.sinProducto.length + ' líneas sin producto en el portal' : '') + ')' : ''}`).replace(/^ · /, '');
 }
 function pintarEncabezado() {
   $('#t-kam').textContent = D.kam;
@@ -1391,11 +1396,13 @@ function pintarEncabezado() {
   $('#f-cat').innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c => `<option${c === S.cat ? ' selected' : ''}>${esc(c)}</option>`).join('');
   const ch = [['todos', 'Todos'], ['alerta', 'Con alerta'], ['invbajo', 'Riesgo de quiebre'], ['invalto', 'Sobrestock o exceso'], ['dif', 'Lejos del pronóstico estimado'], ['cae', 'Venta cayendo'], ['aviso', 'Con aviso de captura']].concat(P.some(p => p.esNuevo) ? [['nuevos', 'Nuevos']] : []);      // 100-LANZ
   $('#chips').innerHTML = ch.map(([k, t]) => `<button type="button" class="chip" data-chip="${k}" aria-pressed="${S.chip === k}">${t}</button>`).join('');
-  const ch2 = [['todos', 'Todos', ''], ['editados', 'Que cambié', ''], ['dif', 'Lejos del est.', 'Lejos del pronóstico estimado (más de 50 %)'], ['aviso', 'Con aviso', '']];      // 094: textos cortos para que los filtros quepan en una fila
-  $('#chips2').innerHTML = ch2.map(([k, t, ti]) => `<button type="button" class="chip" data-chip2="${k}" aria-pressed="${S.chip2 === k}"${ti ? ` title="${ti}"` : ''}>${t}</button>`).join('');
+  const ch2 = [['todos', 'Todos', ''], ['editados', 'Qué cambié', ''], ['dif', 'Lejos del est.', 'Lejos del pronóstico estimado (más de 50 %)'], ['aviso', 'Con aviso', '']];      // 094: textos cortos para que los filtros quepan en una fila
+  $('#chips2').innerHTML = ch2.map(([k, t, ti]) => `<button type="button" class="chip" data-chip2="${k}" aria-pressed="${S.chip2 === k}"${ti ? ` title="${ti}"` : ''}>${t}<span class="c" data-c2="${k}"></span></button>`).join('');      // UX-1201: conteo dentro del menú "Mostrar"
+  { const s = $('#ux-dist-sel'); if (s) s.innerHTML = ['TODOS'].concat(D.clases).map(c => `<option value="${esc(c)}"${S.dist === c ? ' selected' : ''}>${c === 'TODOS' ? 'Todos los distribuidores' : esc(c)} (${n(c)})${claseInactiva(c) ? ' · ' + esc(claseEstTxt(c)) : ''}</option>`).join(''); }      // UX-1201: celular
   $('#f-capv').innerHTML = k82Boton('ant', '', true, true) + k82Boton('sig', '', true, true);      // 082-MESES: meses anteriores / siguientes (bloqueados) en todas las filas
   document.querySelectorAll('#f-unidad button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === S.unidad));
   const fm = $('#f-mon'); if (fm) { fm.hidden = !MON.tc; fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mon === 'USD') === MON.usd)); }      // 092-USD: solo si datos.usd
+  { const lm = $('#lbl-mon'); if (lm) lm.hidden = !MON.tc; const vt = $('#ux-ver-t'); if (vt) vt.textContent = (S.unidad === 'pz' ? 'piezas' : 'formulario') + (MON.tc ? ' · ' + MON.sim : ''); vt.parentNode.title = 'Cantidades en ' + (S.unidad === 'pz' ? 'piezas (unidad estándar)' : 'la unidad de tu formulario') + (MON.tc ? '; montos en ' + monTxt() : ''); }      // UX-1201: "Ver en ▾" dice lo elegido
   const t3 = $('#tab-c3'); if (t3) t3.hidden = !conExportacion();      // 0.5.0: vista 3D solo para exportación
   const bk = $('#b-comokam'); if (bk) { const on = document.body.classList.contains('como-kam'); bk.setAttribute('aria-pressed', on); }
 }
@@ -1430,7 +1437,7 @@ function pintarHorizonte() {      // 0.6.0: una línea (mes en curso y avance) +
   const av = r.conAvance ? ` · facturado al ${esc(fechaCorta(D.avanceHasta).slice(0, 5))}: <b>${fC(r.avance)}</b>${r.curso ? ` (${nf.format(r.avance / r.curso * 100)} %)` : ''}` : '';
   $('#hz').innerHTML = `<div class="hz-linea"><span>${ICO.lock} <b>${esc(ml(MC))}</b> en curso: ${nb('k_curso', fC(r.curso))}${av}</span>${CAL && (CAL.mesesSinFormulario || []).length ? `<span class="muted">${esc(CAL.mesesSinFormulario.map(ml).join(', '))} sin formulario previo: parte de 0</span>` : ''}</div>
     ${VENCIDO ? `<p class="aviso"><b>La captura del ciclo ${esc(mll(D.ciclo))} cerró el ${esc(fechaCorta(CAP_HASTA))}.</b> Todo queda de solo lectura hasta el siguiente ciclo; lo capturado sigue guardado.</p>` : ''}
-    ${(() => { const av = (CAL && CAL.avisos) || [], lim = a => CAP_HASTA && /^Captura hasta \d{4}-\d{2}-\d{2}/.test(a), fmt = a => esc(a).replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');      // UX-1130: la fecha límite va en el encabezado y en la guía; aquí solo BI
+    ${(() => { const av = (CAL && CAL.avisos) || [], lim = a => (CAP_HASTA && /^Captura hasta \d{4}-\d{2}-\d{2}/.test(a)) || /^Ciclo forzado/i.test(a), fmt = a => esc(a).replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');      // UX-1130: la fecha límite va en el encabezado y en la guía; aquí solo BI
       const kam = av.filter(a => !lim(a)), bi = av.filter(lim);
       return (kam.length ? `<p class="aviso">${kam.map(fmt).join(' · ')}</p>` : '') + (bi.length ? BI(`<p class="aviso nota">${bi.map(fmt).join(' · ')}</p>`) : ''); })()}
     ${tiraHorizonte(addM(D.corte, -2), ULT_MF)}`;
@@ -1783,6 +1790,8 @@ function pintarDistribuidores() {
 
 /* ---------- lista (de 60 en 60) ---------- */
 function pintarLista() {
+  { const t1 = $('#ux-mos1-t'); if (t1) { const L = { todos: '', alerta: 'con alerta', invbajo: 'riesgo de quiebre', invalto: 'sobrestock o exceso', dif: 'lejos del estimado', cae: 'venta cayendo', aviso: 'con aviso de captura', nuevos: 'nuevos' };      // UX-1201
+    const x = [L[S.chip] || '', S.agrupar && S.dist === 'TODOS' ? 'agrupado por producto' : ''].filter(Boolean); t1.textContent = x.length ? x.join(' · ') : 'todos'; } }
   const ord = {
     valor: (a, b) => pv(b, algPz6(b)) - pv(a, algPz6(a)),
     tend: (a, b) => (tend(a) ?? 9) - (tend(b) ?? 9),
@@ -2090,7 +2099,10 @@ function k95Avisos(p) {
   if (!a.length) return '';
   a.sort((x, y) => ({ bad: 0, warn: 1 }[x[0]] ?? 2) - ({ bad: 0, warn: 1 }[y[0]] ?? 2));
   const todo = a.map(([, t, x]) => t === x ? t : t + ': ' + x).join(' · ');
-  return `<span class="av ${a[0][0]}" title="${esc(todo)}">${esc(a[0][1])}${a.length > 1 ? ` <span class="av-mas">+${a.length - 1}</span>` : ''}<span class="vh">. Avisos: ${esc(todo)}</span></span>`;
+  /* UX-1201: plegado por defecto; junto al nombre queda un indicador (ícono por tipo y conteo) que abre o cierra los avisos de este producto */
+  const up = unidPend(p), tipo = up.length ? (up.some(x => x.tipo !== 'sin') ? ['bad', '⚠'] : ['warn', '?']) : a[0][0] === 'bad' ? ['bad', '!'] : a[0][0] === 'warn' ? ['warn', '!'] : ['nota', 'i'];
+  const ab = typeof uxAvAbierto === 'function' && uxAvAbierto(p.id), ids = `uxau-${sid(p.id)} uxav-${sid(p.id)}`;
+  return `<button type="button" class="av ux-avt t-${tipo[0]}" data-uxav="${esc(p.id)}" aria-expanded="${ab}" aria-controls="${ids}" title="${esc(todo)}"><span class="ux-avi" aria-hidden="true">${tipo[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'}: ${esc(todo)}. Toca para ${ab ? 'plegarlos' : 'verlos'}.</span></button>`;
 }
 /* detalle (ⓘ, junto al nombre) y cerrar / reabrir (discreto, a la derecha) */
 const k94Det = p => `<button type="button" class="ib" data-p="${esc(p.id)}" aria-label="${esc('Detalle de ' + nomVis(p) + ' (' + p.clase + ')')}" title="Ver el detalle del producto">${ICO_INFO}</button>`;
@@ -2138,10 +2150,11 @@ function k94Fila(p, c, ms, multi) {
 function k94Prod(p, ms) {
   const pl = k72Plegado(p), multi = p.cap.length > 1, u = unidHtml(p, 'g');
   p.cap.forEach(c => filasGrid.push(c.id));      // los plegados siguen sumando en el pie y en su categoría
-  let h = `<div class="pr${S.capProd === p.id ? ' sel' : ''}${pl ? ' plegado' : ''}" data-g="${esc(p.id)}" role="rowgroup">`;
+  let h = `<div class="pr${S.capProd === p.id ? ' sel' : ''}${pl ? ' plegado' : ''}${typeof uxAvAbierto === 'function' && uxAvAbierto(p.id) ? '' : ' ux-avc'}" data-g="${esc(p.id)}" role="rowgroup">`;      // UX-1201: avisos plegados
   if (pl || multi) h += k94Titulo(p, ms, pl);
   if (!pl) p.cap.slice().sort((a, b) => (b.cod === p.principal) - (a.cod === p.principal)).forEach(c => { h += k94Fila(p, c, ms, multi); });      // el código principal primero (en el celular va pegado al nombre)
-  h += `<div class="unid-row" role="row" data-gu-tr="${esc(p.id)}"${u ? '' : ' hidden'}><div class="unid-g" role="cell" data-gu="${esc(p.id)}">${u}</div></div>`;      // 090-UNIDADES
+  h += `<div class="unid-row" role="row" id="uxau-${sid(p.id)}" data-gu-tr="${esc(p.id)}"${u ? '' : ' hidden'}><div class="unid-g" role="cell" data-gu="${esc(p.id)}">${u}</div></div>`;      // 090-UNIDADES
+  { const o = typeof uxAvOtros === 'function' ? uxAvOtros(p) : ''; h += `<div class="ux-avo" role="row" id="uxav-${sid(p.id)}" data-gao="${esc(p.id)}"${o ? '' : ' hidden'}><div role="cell">${o}</div></div>`; }      // UX-1201: los demás avisos, con su texto
   return h + '</div>';
 }
 /* categorías: mismo orden que Resumen (datos.categorias o más pronóstico estimado arriba); plegadas = las que el KAM cerró (se recuerda) */
@@ -2247,11 +2260,29 @@ function k94Refrescar(p) {
   const g = GEL.get(p.id); if (!g || !g.isConnected) return;
   const f = fac(p);
   g.querySelectorAll('[data-ga]').forEach(x => { x.innerHTML = k95Avisos(p); });
+  g.querySelectorAll('[data-gao]').forEach(x => { const o = uxAvOtros(p); x.hidden = !o; x.firstElementChild.innerHTML = o; });      // UX-1201
+  if (!g.querySelector('[data-uxav]') && UXAV.ab[p.id]) { delete UXAV.ab[p.id]; uxAvGuardar(); g.classList.add('ux-avc'); }      // un aviso resuelto se cierra solo
   g.querySelectorAll('[data-vs]').forEach(x => { const L = LINES[x.dataset.vs]; if (L) x.innerHTML = '<span class="k95-vt">vs est. </span>' + difHtml(k95Vs(p, L.c), p); });
   g.querySelectorAll('[data-gm]').forEach(x => { if (MK.includes(x.dataset.gm)) x.textContent = fN1(k95PzMes(p, x.dataset.gm) / f); });
   const gt = g.querySelector('[data-gt]'); if (gt) gt.textContent = fN1(k95PzProd(p) / f);
   const gd = g.querySelector('[data-gd]'); if (gd) gd.innerHTML = difHtml(k95VsProd(p), p);
   const gv = g.querySelector('[data-gv]'); if (gv) gv.textContent = fC(k95ValProd(p));
+}
+/* UX-1201 · "Mostrar ▾": el botón dice el filtro elegido; dentro del menú, cada opción con su conteo. "Avisos: N por revisar · ver todos ·
+   ocultar todos" arriba de la grilla (el filtro "Con aviso" y el plegado de los avisos de cada producto). */
+const UX_K72L = { todos: '', pendiente: 'pendientes', progreso: 'en progreso', cerrado: 'cerrados' }, UX_C2L = { todos: '', editados: 'qué cambié', dif: 'lejos del estimado', aviso: 'con aviso' };
+function uxCapCab() {
+  const t = $('#ux-mos-t'); if (!t) return;
+  const x = [UX_K72L[K72.filtro], UX_C2L[S.chip2]].filter(Boolean); t.textContent = x.length ? x.join(' · ') : 'todos';
+}
+function uxCapConteos() {
+  const q = S.q2.trim().toLowerCase(), base = P.filter(p => enDist(p) && p.cap.length && (!q || p.txt.includes(q)) && k72Pasa(p));
+  const nk = { todos: base.length }; ['editados', 'dif', 'aviso'].forEach(k => { nk[k] = base.filter(p => pasaChip(p, k)).length; });
+  Object.entries(nk).forEach(([k, n]) => { const e = document.querySelector(`[data-c2="${k}"]`); if (e) e.textContent = n; });
+  const el = $('#ux-avs'), elm = $('#ux-avs-m'); if (!el) return;
+  const conAlgo = base.some(p => alertas(p).length || avisosCaptura(p).length || unidPend(p).length), on = S.chip2 === 'aviso';
+  el.innerHTML = nk.aviso || conAlgo ? `<span>Avisos:</span><button type="button" class="lnk" data-chip2="${on ? 'todos' : 'aviso'}" aria-pressed="${on}" title="${on ? 'Volver a todos los productos' : 'Mostrar solo los productos con avisos que piden revisión'}">${on ? 'ver todos los productos' : nk.aviso + ' por revisar'}</button><span aria-hidden="true">·</span><button type="button" class="lnk" data-uxav-todos="1">abrir todos</button><span aria-hidden="true">·</span><button type="button" class="lnk" data-uxav-todos="0">plegar todos</button>` : '';
+  if (elm) elm.innerHTML = el.innerHTML.replace('<span>Avisos:</span>', '') + (unidProdsKam().some(p => unidPend(p).length) ? '<span aria-hidden="true">·</span><button type="button" class="lnk" data-unid-ir-m>unidades: ir al primero</button>' : '');      // celular
 }
 function pintarResumenCap() {
   const sel = P.filter(enDist), r = resumen(sel);
@@ -2264,10 +2295,11 @@ function pintarResumenCap() {
     <li>Pasa el mouse o entra a una casilla para ver tu forecast anterior, el año pasado, el sell in y el pedido sugerido; Alt+Enter: ¿de dónde sale?</li>
     <li>Los avisos (riesgo de quiebre, sobrestock, revisar unidades…) van en texto junto al código; el detalle sale al pasar el mouse. Íconos: <span aria-hidden="true">◑</span> en progreso, <span aria-hidden="true">✓</span> cerrado.</li>
     <li>Cuando termines un producto, <b>Cerrar</b>: sus casillas quedan bloqueadas hasta reabrirlo.</li></ul>`; }
-  $('#cap-res').innerHTML = `${uxGuiaOculta() ? '' : '<button type="button" class="ux-paso" data-guia="listo" title="Paso 3 de 4 de la guía: captura y cierra cada producto; al final, Marcar forecast como listo">Paso 3 de 4</button>'}<b>Tu forecast ${esc(rango(MK))}</b><span>${nb('k_kam', '<b>' + fC(r.kam) + '</b>')}</span><span class="muted k94-sec">pronóstico estimado ${nb('k_alg', fC(r.alg))}</span>${difHtml(r.difK)}<span class="muted k94-sec">${nEd} ${nEd === 1 ? 'cambiado' : 'cambiados'}</span>${VENCIDO ? `<span class="pill bad">Captura cerrada el ${esc(fechaCorta(CAP_HASTA))}: solo lectura</span>` : ''}`;
+  $('#cap-res').innerHTML = `${uxGuiaOculta() ? '' : '<button type="button" class="ux-paso" data-guia="listo" title="Paso 3 de 4 de la guía: captura y cierra cada producto; al final, Marcar forecast como listo">Paso 3 de 4</button>'}<b>Tu forecast</b><span>${nb('k_kam', '<b>' + fC(r.kam) + '</b>')}</span><span class="muted k94-sec">· estimado ${nb('k_alg', fC(r.alg))}</span><span class="k94-sec">(${difHtml(r.difK)})</span><span class="vh">${nEd} ${nEd === 1 ? 'código cambiado' : 'códigos cambiados'}</span>${VENCIDO ? `<span class="pill bad">Captura cerrada el ${esc(fechaCorta(CAP_HASTA))}: solo lectura</span>` : ''}`;
   const ku = $('#k94-unid'); if (ku) ku.innerHTML = unidContador();      // 094: contador de avisos fuera de la línea de resumen (en el celular va junto a "¿Cómo funciona?")
   pintarCapGraf();      // 070-GRAFICO: gráfico del producto que se captura (pintarGrid y refrescarResumen pasan por aquí)
   k72PintarAvance();      // 072-CIERRE: avance por distribuidor, estados y bloqueo de casillas de productos cerrados
+  uxCapConteos();      // UX-1201
 }
 /* se conservan: r92Cod (tooltip) y k94SugTxt (detalle, r92Refrescar) */
 const R94S = { exceso: '✕', recortado: '▲', corto: '▼', coincide: '✓', sinPedido: '', espera: '⏸', tarde: '⚠' };
@@ -3598,7 +3630,7 @@ function unidRepintar(p) {
 const unidProdsKam = () => P.filter(p => enDist(p) && p.cap.length);
 function unidContador() {
   const n = unidProdsKam().filter(p => unidPend(p).length).length;
-  return `<span id="unid-cont-w">${n ? `<button type="button" class="chip unid-cont" data-unid-ir title="Ir al primer producto con un posible error de unidades">${n} ${n === 1 ? 'aviso' : 'avisos'}<span class="k94-lgo"> de unidades por revisar</span></button>` : ''}</span>`;
+  return `<span id="unid-cont-w">${n ? `<button type="button" class="chip unid-cont" data-unid-ir title="Ir al primer producto con un posible error de unidades">${n} ${n === 1 ? 'aviso' : 'avisos'} de unidades: ir al primero</button>` : ''}</span>`;
 }
 function unidConfirmar(p, ctx) {
   const mot = (($(`#unid-mot-${sid(p.id)}-${ctx}`) || {}).value || '').trim().slice(0, 140), en = new Date().toISOString(), pend = unidPend(p);
@@ -3625,14 +3657,14 @@ function unidIr() {
   if (!p) { S.q2 = ''; S.chip2 = 'aviso'; const q = $('#q2'); if (q) q.value = ''; pintarEncabezado(); L = listaCaptura(); p = L.find(tiene); }
   if (!p) return;
   const i = L.indexOf(p); if (i >= S.capLim) S.capLim = Math.ceil((i + 1) / 25) * 25;
-  pintarGrid(); selCap(p.id); k95Mostrar(p);
+  pintarGrid(); selCap(p.id); k95Mostrar(p); uxAvPoner(p.id, true);      // UX-1201: el aviso está plegado
   const tr = document.querySelector(`#grid [data-gu-tr="${CSS.escape(p.id)}"]`);
   if (tr) { tr.scrollIntoView({ block: 'center' }); const b = tr.querySelector('[data-unid-ok]'); if (b) b.focus({ preventScroll: true }); }
 }
 document.addEventListener('click', ev => {
-  const t = ev.target.closest && ev.target.closest('[data-unid-ok],[data-unid-fix],[data-unid-si],[data-unid-no],[data-unid-ir]'); if (!t) return;
+  const t = ev.target.closest && ev.target.closest('[data-unid-ok],[data-unid-fix],[data-unid-si],[data-unid-no],[data-unid-ir],[data-unid-ir-m]'); if (!t) return;
   const ds = t.dataset, enDet = !!t.closest('#det'), ctx = enDet ? 'd' : 'g';
-  if ('unidIr' in ds) { unidIr(); return; }
+  if ('unidIr' in ds || 'unidIrM' in ds) { uxMenuCerrar(); unidIr(); return; }      // UX-1201: también desde "Mostrar ▾" en el celular
   const p = PID[ds.unidOk || ds.unidFix || ds.unidSi || ds.unidNo]; if (!p) return;
   if (ds.unidOk) { UFORM = p.id + '|' + ctx; unidRepintar(p); const m = $(`#unid-mot-${sid(p.id)}-${ctx}`); if (m) m.focus(); return; }
   if (ds.unidNo) { UFORM = ''; unidRepintar(p); const b = (enDet ? $('#det') : document).querySelector(`[data-unid-ok="${CSS.escape(p.id)}"]`); if (b) b.focus(); return; }
@@ -3824,7 +3856,7 @@ if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElemen
    pintarDistribuidores (app_2). Evento propio: fcst:cierre {clase, id, listo}. */
 const K72 = { filtro: 'todos', plegar: true, forzar: false, ultimo: null, ro: false };
 const LS_K72 = 'portal-k72-' + CID;
-K72.avPl = matchMedia('(max-width:760px)').matches;      // 094: avance plegado (solo la barra); sin preferencia, plegado en el celular
+K72.avPl = true;      // UX-1201: avance plegado (el detalle por distribuidor se abre con "Avance"); se recuerda lo que el KAM elija
 try { const g = JSON.parse(localStorage.getItem(LS_K72) || 'null'); if (g && typeof g.plegar === 'boolean') K72.plegar = g.plegar; if (g && typeof g.avPl === 'boolean') K72.avPl = g.avPl; } catch (e) { }
 function k72GuardarPref() { try { localStorage.setItem(LS_K72, JSON.stringify({ plegar: K72.plegar, avPl: K72.avPl })); } catch (e) { } }
 const K72_EST = { pendiente: 'Pendiente', progreso: 'En progreso', cerrado: 'Cerrado' };
@@ -3883,7 +3915,7 @@ function k72PintarAvance(ligero) {      // 094: ligero = mientras se escribe (si
        Los filtros Pendientes / En progreso / Cerrados pasan a la fila de búsqueda (#k72-fil). */
     const fb = document.activeElement && document.activeElement.closest && document.activeElement.closest('#k72-avance') ? document.activeElement.dataset : null;
     box.innerHTML = `<button type="button" class="k94-avt" data-k94-av aria-label="Avance por distribuidor" aria-expanded="${!K72.avPl}" aria-controls="k94-avc" title="${K72.avPl ? 'Ver el avance por distribuidor' : 'Ocultar el avance por distribuidor'}"><span aria-hidden="true">${K72.avPl ? '▸' : '▾'}</span> <span id="k72-t">Avance</span></button>
-      <span class="k94-avb">${k72Barra(tot)}<span class="k94-avn"><b>${tot.cerrado} de ${tot.total}</b><span class="k94-lgo"> cerrados</span><span class="muted"> · ${tot.progreso} en progreso</span></span></span>
+      <span class="k94-avb">${k72Barra(tot)}<span class="k94-avn"><b>${tot.cerrado} de ${tot.total}</b><span class="k94-lgo"> cerrados</span>${tot.progreso ? `<span class="muted"> · ${tot.progreso} en progreso</span>` : ''}</span></span>
       ${listo ? `<span class="pill good k94-listo" title="${esc('Forecast marcado como listo' + (envio.en ? ' el ' + k72Cuando(envio.en) : '') + (envio.por ? ' · ' + k72Quien(envio.por) : ''))}">${K72_ICO.cerrado} Listo</span>` : ''}
       <span class="k94-avc scrollx" id="k94-avc"${K72.avPl ? ' hidden' : ''} role="group" aria-label="Avance por distribuidor; toca uno para ver solo ese">${cls.length > 1 ? cls.map(cl => { const n = k72Cuenta(k72Prods(cl)), on = S.dist === cl;
         return `<button type="button" class="k72-d k94-d${n.cerrado === n.total ? ' completo' : ''}" data-d="${esc(on ? 'TODOS' : cl)}" data-k72-cl="${esc(cl)}" aria-pressed="${on}" title="${esc(cl + ': ' + n.cerrado + ' de ' + n.total + ' cerrados · ' + k72Resto(n))}">${n.cerrado === n.total ? K72_ICO.cerrado : ''}${esc(cl)} <b>${n.cerrado}/${n.total}</b>${k72Barra(n)}</button>`; }).join('') : ''}<button type="button" class="chip k94-pl" data-k72-plegar aria-pressed="${K72.plegar}" title="Los productos cerrados pasan al final de la lista y se ve solo su título">Cerrados al final</button></span>
@@ -3896,6 +3928,9 @@ function k72PintarAvance(ligero) {      // 094: ligero = mientras se escribe (si
   }
   if (!ligero) { k72Badges(); k72Bloquear(); }
   k72PintarListo();
+  { const bl = $('#b-listo'), tot = k72Cuenta(k72Prods()), listo = envio && envio.estado === 'listo';      // UX-1201: aparece cuando hay avance, al final o desde la guía
+    if (bl) bl.classList.toggle('ux-esc', !(listo || tot.cerrado + tot.progreso > 0 || S.uxListo)); }
+  if (typeof uxCapCab === 'function') uxCapCab();
 }
 function k72Badge(el) { const p = PID[el.dataset.k72G]; if (!p) return; const e = k72Estado(p), s = el.querySelector('.k72-est'); if (s && !s.classList.contains('k72-' + e)) s.outerHTML = s.classList.contains('k94-mini') ? k94Pill(e) : k72Pill(e); }      // 094: en la grilla, solo el ícono
 function k72Badges(id) { (id ? $$(`[data-k72-g="${CSS.escape(id)}"]`) : $$('[data-k72-g]')).forEach(k72Badge); }
@@ -4093,6 +4128,7 @@ function r92TotalTxt(p) {
   return `En exportación se compra por embarque: compara el total de ${rango(t.ms)}, no mes a mes. Tu forecast ${t.cj(t.kam)} cajas · pedido sugerido ${t.cj(t.sug)} cajas${dif != null ? ' (' + (Math.round(dif * 100) === 0 ? 'igual' : 'tu forecast ' + fP(dif) + ' contra el sugerido') + ')' : ''}${t.si > 0 ? ' · lo facturado en 12 meses equivale a ' + t.cj(t.si) + ' cajas en esos meses' : ''}.`;
 }
 function r92Fechas(r, x, m) {      // {oc, mesFac, fac, llega, mesLlega, motor} o null si no hay lead time
+  if (!(r.lt > 0)) return null;      // entrega local (Costa Rica): sin fechas de orden, aunque el motor las mande
   if (x && (x.ocLimite || x.mesFactura || x.llegaLimite)) {
     const mf = x.mesFactura || m;
     return { motor: true, oc: x.ocLimite || null, mesFac: mf, fac: x.facturaLimite || null, llega: x.llegaLimite || null, mesLlega: x.llegaLimite ? String(x.llegaLimite).slice(0, 7) : null };
@@ -4188,7 +4224,7 @@ function r92Grafico(r) {
   const y = v => top + (H - top - bot) * (1 - Math.min(v, mx) / mx), bw = (W - iz - dr) / ms.length;
   let g = `<line x1="${iz}" x2="${W - dr}" y1="${y(r.objetivoDias)}" y2="${y(r.objetivoDias)}" class="r92-gobj"/><text x="${W - dr}" y="${y(r.objetivoDias) - 4}" text-anchor="end" class="r92-gt">objetivo ${fN(r.objetivoDias)} días</text>`;
   [0, Math.round(mx / 2)].forEach(v => { g += `<text x="${iz - 4}" y="${y(v) + 4}" text-anchor="end" class="r92-gt">${fN(v)}</text>`; });
-  ms.forEach((f, i) => { const x = iz + i * bw, a = f.alcanzaDias || 0, fi = f.diasFinal || 0;
+  ms.forEach((f, i) => { const x = iz + i * bw, a = Math.max(0, f.alcanzaDias || 0), fi = Math.max(0, f.diasFinal || 0);      // 0911: un mes tarde puede quedar en negativo: la barra va en 0
     g += `<rect x="${(x + bw * 0.18).toFixed(1)}" y="${y(fi).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(y(0) - y(fi)).toFixed(1)}" class="r92-gfin"><title>${esc(ml(f.mes))}: con el sugerido, ${diasTxt(fi)}</title></rect>`
       + `<rect x="${(x + bw * 0.18).toFixed(1)}" y="${y(a).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(y(0) - y(a)).toFixed(1)}" class="r92-galc ${f.faltaPz > 0 ? '' : 'sobra'}"><title>${esc(ml(f.mes))}: sin comprar alcanza para ${diasTxt(a)}</title></rect>`
       + `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="r92-gt">${esc(ml(f.mes))}</text>`; });
@@ -4426,6 +4462,7 @@ document.addEventListener('click', ev => {
   if (ds.guia) {
     const dx = $('#dx'); if (dx && dx.open) dx.close();
     if (S.abierto) cerrar();
+    if (ds.guia === 'listo') S.uxListo = true;      // UX-1201
     vista(ds.guia === 'listo' ? 'capturar' : ds.guia);
     if (ds.guia === 'listo') requestAnimationFrame(() => { const b = $('#b-listo'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } });
     else scrollTo({ top: 0 });
@@ -4440,6 +4477,78 @@ document.addEventListener('click', ev => {
   if (ds.limpiar === 'cap') { S.q2 = ''; S.chip2 = 'todos'; K72.filtro = 'todos'; S.capLim = CAP_LIM; const q = $('#q2'); if (q) q.value = ''; pintarEncabezado(); k72PintarAvance(); pintarGrid(); return; }
 });
 document.addEventListener('fcst:cierre', () => pintarGuia());
+/* ---------- UX-1201 (1-dic): parte de arriba más simple, menús y avisos plegables ----------
+   Menús desplegables: [data-uxmenu] abre/cierra su .ux-menu (aria-controls), con aria-expanded; se cierran al tocar fuera o con Esc (el foco vuelve
+   al botón). Cabecera: los botones que pone portal.js (Todos los KAM y el selector de KAM → "Vista BI ▾"; Editar, Órdenes de exportación y Salir →
+   menú de la cuenta) se mueven a su menú en cuanto aparecen (MutationObserver): mismos elementos y mismos eventos, otro lugar.
+   Avisos de la grilla: plegados por defecto (.pr.ux-avc); el indicador junto al nombre (data-uxav) abre o cierra los de ese producto; "Ver todos"
+   y "Ocultar todos" (data-uxav-todos) arriba de la grilla. Lo abierto se recuerda en la sesión (sessionStorage); un aviso resuelto se cierra solo. */
+function uxMenuCerrar(salvo) { $$('[data-uxmenu][aria-expanded="true"]').forEach(b => { if (b === salvo) return; b.setAttribute('aria-expanded', 'false'); const m = document.getElementById(b.getAttribute('aria-controls')); if (m) m.hidden = true; }); }
+function uxMenuAbrir(b, abrir) {
+  const m = document.getElementById(b.getAttribute('aria-controls')); if (!m) return;
+  b.setAttribute('aria-expanded', String(abrir)); m.hidden = !abrir;
+  if (abrir) { const f = m.querySelector('[aria-pressed="true"],button:not([disabled]),select,input'); if (f) f.focus({ preventScroll: true }); }
+}
+document.addEventListener('click', ev => {
+  const t = ev.target; if (!t.closest) return;
+  const mb = t.closest('[data-uxmenu]');
+  if (mb) { if (mb.classList.contains('ux-vacio')) return; const ab = mb.getAttribute('aria-expanded') !== 'true'; uxMenuCerrar(mb); uxMenuAbrir(mb, ab); return; }
+  if (!t.closest('.ux-menu')) uxMenuCerrar();
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  const t = ev.target, m = t.closest && t.closest('.ux-menu'), b = m ? document.querySelector(`[aria-controls="${m.id}"]`) : (t.closest && t.closest('[data-uxmenu][aria-expanded="true"]'));
+  if (b && b.getAttribute('aria-expanded') === 'true') { ev.preventDefault(); uxMenuAbrir(b, false); b.focus(); return; }
+  /* avisos: Esc pliega los del producto que tiene el foco */
+  const pr = t.closest && t.closest('#grid .pr:not(.ux-avc)');
+  if (pr && (t.closest('.unid-row,.ux-avo,[data-uxav]'))) { ev.preventDefault(); uxAvPoner(pr.dataset.g, false); const x = pr.querySelector('[data-uxav]'); if (x) x.focus(); }
+});
+document.addEventListener('focusout', ev => {      // salir del menú con Tab lo cierra
+  const w = ev.target.closest && ev.target.closest('.ux-mw'); if (!w) return;
+  setTimeout(() => { if (!w.contains(document.activeElement)) { const b = w.querySelector('[data-uxmenu][aria-expanded="true"]'); if (b) uxMenuAbrir(b, false); } }, 0);
+});
+function uxCabecera() {
+  const bi = $('#ux-bi-m'), yo = $('#ux-yo-m'), info = $('#ux-bi-info'), yb = $('#ux-yo-b'); if (!bi || !yo || !yb) return;
+  ['b-todos', 'sel-kam'].forEach(id => { const e = document.getElementById(id); if (e && e.parentNode !== bi) bi.insertBefore(e, info); });
+  ['b-modo', 'b-ordenes', 'b-salir'].forEach(id => { const e = document.getElementById(id); if (e && e.parentNode !== yo) yo.appendChild(e); });
+  const vac = !yo.children.length;
+  if (yb.classList.contains('ux-vacio') !== vac) yb.classList.toggle('ux-vacio', vac);
+  if (vac) { if (yb.getAttribute('tabindex') !== '-1') { yb.setAttribute('tabindex', '-1'); yb.removeAttribute('aria-haspopup'); } }
+  else if (yb.hasAttribute('tabindex')) { yb.removeAttribute('tabindex'); yb.setAttribute('aria-haspopup', 'true'); }
+}
+{ const h = document.querySelector('header.top'); if (h) new MutationObserver(uxCabecera).observe(h, { childList: true, subtree: true }); uxCabecera(); }
+document.addEventListener('change', ev => {      // celular: el selector de distribuidor usa los mismos botones de #f-dist
+  if (ev.target.id !== 'ux-dist-sel') return;
+  const b = [...document.querySelectorAll('#f-dist [data-d]')].find(x => x.dataset.d === ev.target.value); if (b) b.click();
+});
+/* avisos plegables */
+const LS_UXAV = 'portal-uxav-' + CID;
+const UXAV = (() => { try { const g = JSON.parse(sessionStorage.getItem(LS_UXAV) || 'null'); if (g && typeof g === 'object') return { todos: !!g.todos, ab: g.ab || {} }; } catch (e) { } return { todos: false, ab: {} }; })();
+function uxAvGuardar() { try { sessionStorage.setItem(LS_UXAV, JSON.stringify(UXAV)); } catch (e) { } }
+const uxAvAbierto = id => UXAV.ab[id] != null ? !!UXAV.ab[id] : UXAV.todos;
+function uxAvPoner(id, abrir) {
+  UXAV.ab[id] = !!abrir; uxAvGuardar();
+  const pr = document.querySelector(`#grid .pr[data-g="${CSS.escape(id)}"]`); if (!pr) return;
+  pr.classList.toggle('ux-avc', !abrir);
+  pr.querySelectorAll('[data-uxav]').forEach(b => b.setAttribute('aria-expanded', String(!!abrir)));
+}
+document.addEventListener('click', ev => {
+  const t = ev.target; if (!t.closest) return;
+  const b = t.closest('[data-uxav]'); if (b) { const id = b.dataset.uxav; uxAvPoner(id, !uxAvAbierto(id)); return; }
+  const td = t.closest('[data-uxav-todos]');
+  if (td) { UXAV.todos = td.dataset.uxavTodos === '1'; UXAV.ab = {}; uxAvGuardar(); $$('#grid .pr').forEach(pr => { pr.classList.toggle('ux-avc', !UXAV.todos); pr.querySelectorAll('[data-uxav]').forEach(x => x.setAttribute('aria-expanded', String(UXAV.todos))); }); toast(UXAV.todos ? 'Avisos abiertos debajo de cada producto' : 'Avisos plegados: toca el indicador junto al nombre para ver uno'); }
+});
+/* tocar "Es correcto", "Corregir", "Confirmar" o "Cancelar" abre los avisos de ese producto antes de que se repinte (el foco tiene adónde ir) */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('#grid [data-unid-ok],#grid [data-unid-fix],#grid [data-unid-si],#grid [data-unid-no]'); if (!b) return;
+  const pr = b.closest('.pr'); if (pr && pr.classList.contains('ux-avc')) uxAvPoner(pr.dataset.g, true);
+}, true);
+/* fila de los avisos que no son de unidades (riesgo de quiebre, sobrestock, dato a revisar, sin venta, forecast anterior…), con su texto completo */
+function uxAvOtros(p) {
+  const a = alertas(p).map(([c, x]) => [c, x]).concat(avisosCaptura(p).map(([c, x]) => [c === 'nota' ? 'nota' : c, x]));
+  return a.length ? `<ul>${a.map(([c, x]) => `<li class="${esc(c || 'nota')}">${esc(x)}</li>`).join('')}</ul>` : '';
+}
+
 pintarEncabezado(); pintarMetodo(); vista('tendencia');
 if (window.O11) window.O11.montar({ D, S, PID, nomVis: typeof nomVis === 'function' ? nomVis : null, claseC3: () => C3.clase });      // O11: barra "Próximas órdenes" y diálogo (app_4)
 /* 25-nov · órdenes de exportación en vivo: si la cuenta puede leer ordenes.json (rol EXPORTACION), reemplaza el tránsito y los pedidos
