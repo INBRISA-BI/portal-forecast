@@ -1197,6 +1197,75 @@ body.k82-hay #grid-box .cap-wrap.cap-x{max-height:max(340px,calc(100dvh - var(--
   .cap .uno .c-v{justify-content:flex-end}
 }
 /* 095-TARJETA fin */
+/* ---------- UX-1130 (30-nov, revisión de la interfaz para el KAM) ----------
+   Guía de pasos del ciclo (#guia), "Ayuda y fuentes" (diálogo #dx), fuente al pie de cada tarjeta, distribuidor en transición, meses de referencia
+   en una casilla, índice del detalle, fuentes visibles en "¿De dónde sale?". Mismos colores y tamaños de la paleta (contraste AA). */
+.ux-ayuda{flex:none;white-space:nowrap}
+.ux-ayuda .ux-q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;font-weight:700;line-height:1}
+.guia{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;margin:0 0 12px}
+.guia-p{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+.guia-b{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;width:100%;min-height:var(--target);padding:4px 8px;border-radius:8px;cursor:pointer;color:var(--ink-2);border:1px solid transparent}
+.guia-b:hover{background:var(--surface-2);border-color:var(--line-2)}
+.guia-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.guia-b[aria-current="step"]{background:var(--accent-soft);border-color:var(--accent-mark);color:var(--ink)}
+.guia-n{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--neutral-bg);color:var(--ink-2);font-size:12px;font-weight:700}
+.guia-b[aria-current="step"] .guia-n{background:var(--accent);color:#fff}
+.guia-b.hecho .guia-n{background:var(--good);color:#fff}
+.guia-t{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.guia-t b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guia-t small{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guia-h{display:flex;gap:4px 14px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:0;padding:0 8px}
+.guia-h .guia-o{color:var(--ink-3);font-weight:500;flex:none;min-height:var(--target);display:inline-flex;align-items:center}
+.kpi-src{font-size:12px;color:var(--ink-3);margin-top:4px;line-height:1.3}
+.ux-tr{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:999px;padding:0 6px}
+.tbl tr.ux-inact>td{background:var(--surface-2);color:var(--ink-3)}
+.tbl tr.ux-inact>td .pill{margin-top:4px}
+.mes-e.ux-ref{background:var(--surface);border-style:dashed}
+.f-ver{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.det-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
+.det-nav .chip{font-size:12.5px;padding:2px 10px}
+.det-in section[id]{scroll-margin-top:8px}
+.ux-fu{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.ux-ir{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-14px;background:var(--surface);padding:6px 0;z-index:1}
+#dx-b section[id]{scroll-margin-top:52px}
+.ux-pasos-l{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.ux-fu-tw{max-height:none}
+.ux-fu-t th,.ux-fu-t td{white-space:normal;vertical-align:top;font-size:12.5px}
+.ux-fu-t th[scope=row]{min-width:120px;color:var(--ink)}
+.ux-fu-t td:last-child{min-width:110px}
+.ux-glos{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px 16px}
+.ux-glos div{border-left:3px solid var(--line-2);padding-left:8px}
+.ux-glos dt{font-weight:600;font-size:13px}
+.ux-glos dd{margin:0;font-size:12.5px;color:var(--ink-2)}
+.ux-tot{margin:0 0 10px}
+.r92-h.e-tarde{color:var(--bad)}
+.cap-tip .tp.e-tarde{background:var(--bad-bg);color:#7A1A12}
+/* en Capturar la guía no ocupa una fila (la grilla tiene que verse en la primera pantalla): el paso va como rótulo en la tarjeta de arriba,
+   junto a "¿Cómo funciona?" y el avance, que ya explican el paso */
+#guia[data-v="capturar"]{display:none}
+.ux-paso{all:unset;box-sizing:border-box;cursor:pointer;font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:1px 8px;white-space:nowrap;line-height:1.5}
+.ux-paso:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){.ux-paso{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media (max-width:1100px){.guia-t small{display:none}.guia-b[aria-current="step"] .guia-t small{display:block;white-space:normal}}
+@media (max-width:760px){
+  .ux-ayuda .ux-at{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  .guia{grid-template-columns:minmax(0,1fr);padding:6px 8px;gap:4px}
+  .guia-p{display:flex;gap:4px}
+  .guia-p>li{flex:none}
+  .guia-p>li:has([aria-current="step"]){flex:1 1 auto;min-width:0}
+  .guia-b{padding:4px 6px;min-width:var(--target);justify-content:center}
+  .guia-b:not([aria-current="step"]) .guia-t{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  .guia-b[aria-current="step"]{justify-content:flex-start}
+  .guia-t b{font-size:12.5px}
+  #guia[data-v="capturar"] .guia-h{display:none}
+  .guia-h{font-size:12px;padding:0 2px}
+  .guia-t small{font-size:11px}
+  .ux-fu-t,.ux-fu-t tbody,.ux-fu-t tr{display:block}
+  .ux-fu-t thead{display:none}
+  .ux-fu-t tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  .ux-fu-t th,.ux-fu-t td{display:block;border:0;padding:2px 0}
+}
+/* UX-1130 fin */
 
 </style>
 <style>
@@ -1253,6 +1322,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
     <div class="ciclo" id="t-ciclo"></div>
     <div class="spacer"></div>
     <button type="button" class="chip solo-admin" id="b-comokam" aria-pressed="false" title="Solo BI: oculta el detalle técnico para ver la página como la ve el KAM">Ver como KAM</button>
+    <button type="button" class="btn ux-ayuda" data-ayuda="todo" aria-haspopup="dialog" title="Qué hacer, de dónde salen los datos y glosario"><span class="ux-q" aria-hidden="true">?</span><span class="ux-at">Ayuda y fuentes</span></button><!-- UX-1130 -->
     <div class="estado" id="estado" role="status"><span class="dot"></span><span>Conectando…</span></div>
     <div class="persona" id="persona"></div>
   </div>
@@ -1264,16 +1334,18 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
     <div class="k94-fv"><!-- 094: en el celular, vista, unidad y moneda en una sola fila desplazable (en escritorio no cambia nada: display:contents) -->
     <div class="seg" id="f-vista" role="group" aria-label="Vista">
       <button type="button" data-v="tendencia" aria-pressed="true">Resumen</button>
+      <button type="button" data-v="distribuidores" aria-pressed="false">Distribuidores</button><!-- UX-1130: en el orden de la guía (revisar, revisar, capturar) -->
       <button type="button" data-v="capturar" aria-pressed="false">Capturar forecast</button>
-      <button type="button" data-v="distribuidores" aria-pressed="false">Distribuidores</button>
       <button type="button" data-v="contenedor" aria-pressed="false" id="tab-c3" hidden>Contenedores</button>
     </div>
     <div class="spacer"></div>
+    <span class="f-ver"><!-- UX-1130: "Ver en" no se separa de su control al pasar a otra línea -->
     <span class="lbl-f" id="lbl-u">Ver en</span>
     <div class="seg" id="f-unidad" role="group" aria-labelledby="lbl-u">
       <button type="button" data-u="form" aria-pressed="true"><span class="k94-lgo">Unidad del formulario</span><span class="k94-cto">Formulario</span></button><!-- 094: texto corto en el celular -->
       <button type="button" data-u="pz" aria-pressed="false"><span class="k94-lgo">Piezas (unidad estándar)</span><span class="k94-cto">Piezas</span></button>
     </div>
+    </span>
     <div class="seg" id="f-mon" role="group" aria-label="Moneda de los montos" hidden><!-- 092-USD -->
       <button type="button" data-mon="CRC" aria-pressed="false" title="Montos en colones">₡</button>
       <button type="button" data-mon="USD" aria-pressed="false" title="Montos en dólares (precio de lista USD de Softland)">US$</button>
@@ -1283,6 +1355,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 </section>
 
 <main class="wrap">
+  <nav class="guia" id="guia" aria-label="Pasos del ciclo" hidden></nav><!-- UX-1130: guía de pasos (app_2 › pintarGuia) -->
   <section class="view" id="v-tendencia">
     <section class="panel hz" id="hz" aria-labelledby="hz-t"></section>
     <p class="kpi-filtro" id="kpi-filtro" role="status" hidden></p>
@@ -1365,7 +1438,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=ee99b2cf"></script>
+<script src="app.js?v=67174930"></script>
 <script src="portal.js?v=f080bc34"></script>
 </body>
 </html>
