@@ -404,6 +404,16 @@ details.cat .item:last-of-type{border-bottom:0}
 .c3-tip span{color:var(--ink-3)}
 .c3-ley{margin:8px 0}
 .c3-plan>summary{cursor:pointer;font-weight:600;min-height:var(--target);margin-top:8px}
+/* O11-3D (0.9.14-CONT): qué cargar en el 3D (la próxima orden primero), qué estás viendo y en qué se diferencia cada fuente (app_2 › fuentesHtml3, queVes3) */
+.c3-fuentes{margin:0 0 8px}
+.c3-fuentes .seg button{white-space:normal;text-align:left;line-height:1.25}
+.c3-fuentes .seg button:disabled{opacity:.5;cursor:help}
+.c3-que{margin:0 0 6px;font-size:13px;color:var(--ink-2)}
+.c3-que b{color:var(--ink)}
+.c3-sin,.c3-sobran{margin:0 0 8px}
+.c3-dif{margin:0 0 10px;font-size:12.5px;color:var(--ink-2)}
+.c3-dif>summary{cursor:pointer;min-height:var(--target);display:flex;align-items:center;color:var(--accent)}
+.c3-dif ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 @media (max-width:900px){.c3-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){
   .c3-filtros-box>summary{display:block}
@@ -1331,6 +1341,8 @@ body.k82-hay #grid-box .cap-wrap.cap-x{max-height:max(340px,calc(100dvh - var(--
 .cap .p2 .avs:has(.ux-avt){overflow:visible}
 .cap .pr.ux-avc .unid-row,.cap .pr.ux-avc .ux-avo{display:none}
 .cap .ux-avo{padding:2px 8px 8px;background:var(--surface);cursor:default}
+.cap .ux-avo>div{position:sticky;left:8px;width:fit-content;max-width:min(900px,calc(100vw - 56px))}
+.cap .ux-avo,.cap .unid-row{scroll-margin-bottom:72px}
 .cap .ux-avo ul{margin:0;padding:6px 10px 6px 26px;list-style:disc;background:var(--surface-2);border-radius:8px;font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:2px;max-width:900px}
 .cap .ux-avo li.bad{color:#7A1A12}.cap .ux-avo li.warn{color:#5E3B00}
 .inp.unid-on{border-color:#E7A49C!important;box-shadow:inset 0 -2px 0 #D9675B!important}
@@ -1378,6 +1390,47 @@ body.k82-hay #grid-box .cap-wrap.cap-x{max-height:max(340px,calc(100dvh - var(--
   .ux-menu{position:fixed;left:12px!important;right:12px!important;top:auto;max-width:none;min-width:0}
 }
 /* UX-1201 fin */
+/* ---------- UX-1201b (1-dic, 0.9.14: "errores visuales, espacio desaprovechado y opciones sin explicación") ----------
+   Ancho hasta 1760 px · la grilla con meses anteriores se desplaza por columnas enteras (scroll-snap): ninguna columna queda cortada bajo la
+   columna fija · meses bloqueados sin caja ni candado por casilla (el candado va en el encabezado) · la "próxima orden por país" va en la fila de
+   filtros · leyenda de los íconos de aviso, plegable. */
+.wrap{max-width:1760px}
+#grid-box .cap-x .c-p{background:var(--bgc,var(--surface));box-shadow:2px 0 0 var(--line)}
+.cap .c-m.k82-td .k82-w>svg.ico{display:none}
+.cap .c-m.k82-td .k82-in{border-color:transparent;background:transparent;padding-left:6px;color:var(--ink-2);cursor:default}
+.cap .c-m.k82-td .k82-in::placeholder{color:var(--line-2)}
+.cap .cab .c-m small svg.ico{width:10px;height:10px;vertical-align:-1px}
+/* próxima orden por país dentro de la fila de filtros */
+.k94-fx .o10-cap{margin:0;padding:0;border:0;background:none;font-size:12.5px;flex:0 1 auto;min-width:0;position:relative}
+.k94-fx .o10-cap>.muted{display:none}
+.k94-fx .o10-capd>summary{min-height:var(--target);display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);border-radius:8px;padding:2px 10px;background:var(--surface);list-style:none;white-space:nowrap}
+.k94-fx .o10-capd>summary::-webkit-details-marker{display:none}
+.k94-fx .o10-capd[open]>summary{border-color:var(--accent);background:var(--accent-soft)}
+.k94-fx .o10-capd .o10-capl{position:absolute;left:0;top:calc(100% + 6px);z-index:44;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 12px 32px rgba(20,35,44,.18);padding:8px;width:max-content;max-width:min(560px,calc(100vw - 24px));display:flex;flex-wrap:wrap;gap:6px}
+.k94-fx .o10-cap .chip{font-size:12.5px}
+/* leyenda de los íconos de aviso */
+.ux-ley{font-size:12.5px;color:var(--ink-2);margin:0 0 6px}
+.ux-ley>summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:var(--target);font-weight:600;color:var(--ink-2);list-style:none}
+.ux-ley[open]>summary{float:left;margin-right:16px}      /* UX-1201b: título y tipos en la misma línea */
+.ux-ley-l{min-height:var(--target)}
+.ux-ley-m{margin:8px 0 0}.ux-ley-m>b{display:block;font-size:12px;color:var(--ink-3);margin-bottom:2px}
+@media (max-width:760px){#ux-ley{display:none}}      /* UX-1201b: en el celular la leyenda está en el menú Mostrar */
+.ux-ley>summary::-webkit-details-marker{display:none}
+.ux-ley>summary::before{content:"▸";color:var(--ink-3)}
+.ux-ley[open]>summary::before{content:"▾"}
+.ux-ley-l{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:2px 0 4px}
+.ux-ley-l>span{display:inline-flex;align-items:center;gap:6px}
+.ux-ley .ux-avt{pointer-events:none}
+@media (max-width:760px){.k94-fx .o10-cap{order:4}.k94-fx .o10-capd .o10-capl{position:fixed;left:12px;right:12px;top:auto;width:auto}}
+/* UX-1201b: los mismos indicadores en la leyenda (fuera de la grilla) y el tipo "producto nuevo" en azul */
+.ux-ley .ux-avt{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 7px 0 4px;min-height:22px;font-size:12px;font-weight:700;line-height:1}
+.ux-ley .ux-avt .ux-avi{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10.5px;color:#fff}
+.ux-ley .ux-avt:not(:has(b)){padding:0 4px}
+.ux-avt.t-bad{background:var(--bad-bg);color:#9B1F15}.ux-avt.t-bad .ux-avi{background:var(--bad)}
+.ux-avt.t-warn{background:var(--warn-bg);color:#6E4300}.ux-avt.t-warn .ux-avi{background:#B87A12}
+.ux-avt.t-nuevo{background:var(--accent-soft);color:#075E8A}.ux-avt.t-nuevo .ux-avi{background:var(--accent)}
+.ux-avt.t-nota{background:var(--neutral-bg);color:var(--ink-2)}.ux-avt.t-nota .ux-avi{background:var(--ink-3)}
+/* UX-1201b fin */
 
 </style>
 <style>
@@ -1435,7 +1488,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
     <div class="spacer"></div>
     <button type="button" class="btn ux-ayuda" data-ayuda="todo" aria-haspopup="dialog" title="Qué hacer, de dónde salen los datos y glosario"><span class="ux-q" aria-hidden="true">?</span><span class="ux-at">Ayuda y fuentes</span></button><!-- UX-1130 -->
     <div class="estado" id="estado" role="status"><span class="dot"></span><span>Conectando…</span></div>
-    <div class="ux-mw solo-admin" id="ux-bi"><button type="button" class="btn ux-mb" id="ux-bi-b" data-uxmenu="ux-bi-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-bi-m">Vista BI <span class="ux-car" aria-hidden="true">▾</span></button>
+    <div class="ux-mw solo-admin" id="ux-bi"><button type="button" class="btn ux-mb" id="ux-bi-b" data-uxmenu="ux-bi-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-bi-m" title="Solo BI: ver como KAM, cambiar de KAM y la fecha de los datos">Herramientas de BI <span class="ux-car" aria-hidden="true">▾</span></button>
       <div class="ux-menu" id="ux-bi-m" hidden role="group" aria-label="Herramientas de BI"><button type="button" class="chip" id="b-comokam" aria-pressed="false" title="Oculta el detalle técnico para ver la página como la ve el KAM">Ver como KAM</button><p class="ux-info" id="ux-bi-info"></p></div></div><!-- UX-1201: Ver como KAM, Todos los KAM y el KAM (portal.js) van aquí -->
     <div class="ux-mw" id="ux-yo"><button type="button" class="ux-yo-b ux-vacio" id="ux-yo-b" data-uxmenu="ux-yo-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-yo-m" aria-label="Tu cuenta"><span class="persona" id="persona"></span><span class="ux-car" aria-hidden="true">▾</span></button>
       <div class="ux-menu" id="ux-yo-m" hidden role="group" aria-label="Tu cuenta"></div></div><!-- UX-1201: Editar, Órdenes de exportación y Salir (portal.js) van aquí -->
@@ -1454,7 +1507,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       <button type="button" data-v="contenedor" aria-pressed="false" id="tab-c3" hidden>Contenedores</button>
     </div>
     <div class="spacer"></div>
-    <div class="ux-mw ux-ver" id="ux-ver"><button type="button" class="btn ux-mb ux-ver-b" id="ux-ver-b" data-uxmenu="ux-ver-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-ver-m" title="Unidades y moneda de las cantidades"><span class="ux-ver-l">Ver en:</span> <b id="ux-ver-t">unidades</b> <span class="ux-car" aria-hidden="true">▾</span></button>
+    <div class="ux-mw ux-ver" id="ux-ver"><button type="button" class="btn ux-mb ux-ver-b" id="ux-ver-b" data-uxmenu="ux-ver-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-ver-m" title="Unidades y moneda de las cantidades"><span class="ux-ver-l">Unidades:</span> <b id="ux-ver-t">del formulario</b> <span class="ux-car" aria-hidden="true">▾</span></button>
     <div class="ux-menu" id="ux-ver-m" hidden role="group" aria-label="Unidades y moneda"><!-- UX-1201: "Ver en ▾" -->
     <span class="f-ver">
     <span class="ux-ml" id="lbl-u">Cantidades en</span>
@@ -1481,7 +1534,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
     <div class="kpis" id="kpis"></div>
     <section class="panel" aria-labelledby="tt-t">
       <div class="panel-h"><h2 id="tt-t">Tendencia del mix</h2><span class="nota" id="nota-total">Colones a precio de lista</span>
-        <span class="der"><button type="button" class="chip" id="b-desde" aria-pressed="false">Desde 2024</button><button type="button" class="chip" data-tabla="ch-total" aria-pressed="false">Ver tabla</button></span></div>
+        <span class="der"><button type="button" class="chip" id="b-desde" aria-pressed="false" title="Mostrar el gráfico desde enero de 2024 (si no, desde enero de 2025)">Desde 2024</button><button type="button" class="chip" data-tabla="ch-total" aria-pressed="false" title="Ver los números del gráfico en una tabla">Ver tabla</button></span></div>
       <div class="gf-bar" id="gf-bar" role="group" aria-label="Filtrar el gráfico por producto"></div>
       <div class="chart" id="ch-total"></div>
       <div class="legend" id="lg-total"></div>
@@ -1530,6 +1583,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
             <span class="ux-ml ux-solo-movil">Avisos</span><div class="ux-avs ux-avs-m ux-solo-movil" id="ux-avs-m"></div><!-- celular: la línea de avisos va aquí -->
           </div></div>
         <span class="ux-avs" id="ux-avs"></span><span class="k94-unid" id="k94-unid"></span>
+        <div class="o10-cap" id="o10-cap" hidden></div><!-- 0.9.10 · UX-1201b: la próxima orden por país, en la fila de filtros (app_3 › o10CapBar) -->
         <button type="button" class="chip k95-cgm" id="b-cg2" aria-controls="cap-graf" hidden>Mostrar gráfico</button><!-- 095: en el celular, con el gráfico plegado, solo este botón -->
       </div>
     </div>
@@ -1538,7 +1592,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
         <span class="der"><button type="button" class="chip" id="b-cgclr" hidden>Quitar filtro</button><button type="button" class="chip" id="b-cg" aria-expanded="true" aria-controls="cg-cuerpo">Ocultar gráfico</button></span></div>
       <div class="cg-cuerpo" id="cg-cuerpo"><div class="chart" id="ch-cap"></div><div class="legend" id="lg-cap"></div></div><!-- 095: gráfico y leyenda como en la 0.9.3 -->
     </section>
-    <div class="o10-cap" id="o10-cap" hidden></div><!-- 0.9.10: la orden del país producto por producto (app_3 › o10CapBar) -->
+<details class="ux-ley" id="ux-ley" open><summary title="Qué significa cada ícono de aviso de la grilla">Qué significan los íconos:</summary><div class="ux-ley-l" id="ux-ley-l"></div></details><!-- UX-1201b: leyenda (app_2 › uxLeyenda) -->
     <div id="grid-box"><div class="cap-wrap" role="region" aria-label="Captura del forecast"><div class="cap" id="grid" role="table" aria-label="Tu forecast por producto y mes"></div></div></div><!-- 094-CAPTURA: grilla con roles de tabla (antes <table>, de 25 en 25) -->
     <div id="grid-mas"></div>
   </section>
@@ -1565,7 +1619,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=7f0c315b"></script>
+<script src="app.js?v=b8866d1b"></script>
 <script src="portal.js?v=f080bc34"></script>
 </body>
 </html>

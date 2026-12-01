@@ -1315,7 +1315,7 @@ function dibujar(el) {
   el.onblur = ocultar;
 }
 function leyenda(series, conBandas) {
-  return series.map(s => `<span><i class="sw ${s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : ''}" style="${(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : (s.tipo === 'ring' || s.tipo === 'esp') ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</span>`).join('')
+  return series.map(s => `<span${s.desc ? ` title="${esc(s.desc)}"` : ''}><i class="sw ${s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : ''}" style="${(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : (s.tipo === 'ring' || s.tipo === 'esp') ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</span>`).join('')
     + (conBandas ? `<span><i class="sw band" style="background:repeating-linear-gradient(135deg,#F1F3F5 0 3px,#E2E7EB 3px 5px)"></i>${esc(ml(MC))} en curso</span><span><i class="sw band" style="background:#E8F5FC;border-color:#149CDC"></i>captura ${esc(rango(MK))}</span>` : '');      // 0.6.0: "última venta real" y "último mes pronosticado" ya están rotulados dentro del gráfico
 }
 function tablaSeries(o) {
@@ -1345,12 +1345,12 @@ function seriesDe(sel, p) {
   const conSI = sel.some(pp => tipoDe(pp.clase) !== 'sell in directo');
   const pas = MH.filter(m => m >= '2025-01'), kamMs = MV.filter(m => MF.includes(m) || m === MC);
   const s = [];
-  if (conSI) s.push({ nombre: 'Sell in (facturado por Brinova)', tipo: 'col', color: COL.si, data: agg((pp, m) => conv(pp.sellIn[m], pp), MH) });
-  s.push({ nombre: realNombre(sel), tipo: 'line', color: COL.real, data: agg((pp, m) => conv(pp.real[m], pp), MH) });
+  if (conSI) s.push({ nombre: 'Sell in', desc: 'Lo que Brinova le facturó al distribuidor (Softland)', tipo: 'col', color: COL.si, data: agg((pp, m) => conv(pp.sellIn[m], pp), MH) });
+  s.push({ nombre: 'Venta real', desc: realNombre(sel) + ': lo que vendió el distribuidor o las tiendas', tipo: 'line', color: COL.real, data: agg((pp, m) => conv(pp.real[m], pp), MH) });
   const kp = agg((pp, m) => conv(pp.kamPasadoPz && pp.kamPasadoPz[m], pp), pas); Object.keys(kp).forEach(k => { if (!kp[k]) delete kp[k]; });
-  s.push({ nombre: 'Forecast registrado (ciclos anteriores)', tipo: 'ring', color: COL.kam, data: kp });
-  s.push({ nombre: p ? lzNombreEst(p) : 'Pronóstico estimado (algoritmo)', tipo: 'dash', color: COL.alg, data: p && sinEst(p) ? {} : agg((pp, m) => conv(pp.alg[m], pp), MF) });      // 100-LANZ      // UX-1130: sin la sigla FCST
-  s.push({ nombre: 'Tu forecast (formulario + tus cambios)', tipo: 'lm', color: COL.kam, data: agg((pp, m) => p ? kamPz(pp, m) / f : kamVal(pp, m), kamMs) });      // UX-1130: antes "Forecast KAM vigente (con ajustes)"
+  s.push({ nombre: 'Forecast pasado', desc: 'El número que quedó en tu formulario oficial de cada mes (ciclos anteriores)', tipo: 'ring', color: COL.kam, data: kp });
+  s.push({ nombre: p && fuenteEst(p) !== 'algoritmo' ? lzNombreEst(p) : 'Pronóstico estimado', desc: 'Propuesta del algoritmo de Brinova: promedio de la venta real de 3, 6 y 12 meses × temporada', tipo: 'dash', color: COL.alg, data: p && sinEst(p) ? {} : agg((pp, m) => conv(pp.alg[m], pp), MF) });      // 100-LANZ      // UX-1130: sin la sigla FCST
+  s.push({ nombre: 'Tu forecast', desc: 'Tu formulario vigente más los cambios que guardes en este portal', tipo: 'lm', color: COL.kam, data: agg((pp, m) => p ? kamPz(pp, m) / f : kamVal(pp, m), kamMs) });      // UX-1130: antes "Forecast KAM vigente (con ajustes)"
   s.forEach(x => { if (!x.key) x.key = SER_KEY[x.tipo] || x.nombre; });      // 070-GRAFICO: clave estable para prender/apagar la serie
   return s;
 }
@@ -1396,13 +1396,13 @@ function pintarEncabezado() {
   $('#f-cat').innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c => `<option${c === S.cat ? ' selected' : ''}>${esc(c)}</option>`).join('');
   const ch = [['todos', 'Todos'], ['alerta', 'Con alerta'], ['invbajo', 'Riesgo de quiebre'], ['invalto', 'Sobrestock o exceso'], ['dif', 'Lejos del pronóstico estimado'], ['cae', 'Venta cayendo'], ['aviso', 'Con aviso de captura']].concat(P.some(p => p.esNuevo) ? [['nuevos', 'Nuevos']] : []);      // 100-LANZ
   $('#chips').innerHTML = ch.map(([k, t]) => `<button type="button" class="chip" data-chip="${k}" aria-pressed="${S.chip === k}">${t}</button>`).join('');
-  const ch2 = [['todos', 'Todos', ''], ['editados', 'Qué cambié', ''], ['dif', 'Lejos del est.', 'Lejos del pronóstico estimado (más de 50 %)'], ['aviso', 'Con aviso', '']];      // 094: textos cortos para que los filtros quepan en una fila
+  const ch2 = [['todos', 'Todos', ''], ['editados', 'Que cambiaste', 'Productos en los que cambiaste algún número en este portal'], ['dif', 'Lejos del estimado', 'Tu forecast queda más de 50 % arriba o abajo del pronóstico estimado'], ['aviso', 'Con aviso', 'Productos con un aviso que pide revisión (⚠, ! o ?)']];      // 094: textos cortos para que los filtros quepan en una fila
   $('#chips2').innerHTML = ch2.map(([k, t, ti]) => `<button type="button" class="chip" data-chip2="${k}" aria-pressed="${S.chip2 === k}"${ti ? ` title="${ti}"` : ''}>${t}<span class="c" data-c2="${k}"></span></button>`).join('');      // UX-1201: conteo dentro del menú "Mostrar"
   { const s = $('#ux-dist-sel'); if (s) s.innerHTML = ['TODOS'].concat(D.clases).map(c => `<option value="${esc(c)}"${S.dist === c ? ' selected' : ''}>${c === 'TODOS' ? 'Todos los distribuidores' : esc(c)} (${n(c)})${claseInactiva(c) ? ' · ' + esc(claseEstTxt(c)) : ''}</option>`).join(''); }      // UX-1201: celular
   $('#f-capv').innerHTML = k82Boton('ant', '', true, true) + k82Boton('sig', '', true, true);      // 082-MESES: meses anteriores / siguientes (bloqueados) en todas las filas
   document.querySelectorAll('#f-unidad button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === S.unidad));
   const fm = $('#f-mon'); if (fm) { fm.hidden = !MON.tc; fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mon === 'USD') === MON.usd)); }      // 092-USD: solo si datos.usd
-  { const lm = $('#lbl-mon'); if (lm) lm.hidden = !MON.tc; const vt = $('#ux-ver-t'); if (vt) vt.textContent = (S.unidad === 'pz' ? 'piezas' : 'formulario') + (MON.tc ? ' · ' + MON.sim : ''); vt.parentNode.title = 'Cantidades en ' + (S.unidad === 'pz' ? 'piezas (unidad estándar)' : 'la unidad de tu formulario') + (MON.tc ? '; montos en ' + monTxt() : ''); }      // UX-1201: "Ver en ▾" dice lo elegido
+  { const lm = $('#lbl-mon'); if (lm) lm.hidden = !MON.tc; const vt = $('#ux-ver-t'); if (vt) vt.textContent = (S.unidad === 'pz' ? 'piezas' : 'del formulario') + (MON.tc ? ' · ' + MON.sim : ''); vt.parentNode.title = 'Cantidades en ' + (S.unidad === 'pz' ? 'piezas (unidad estándar)' : 'la unidad de tu formulario') + (MON.tc ? '; montos en ' + monTxt() : ''); }      // UX-1201: "Ver en ▾" dice lo elegido
   const t3 = $('#tab-c3'); if (t3) t3.hidden = !conExportacion();      // 0.5.0: vista 3D solo para exportación
   const bk = $('#b-comokam'); if (bk) { const on = document.body.classList.contains('como-kam'); bk.setAttribute('aria-pressed', on); }
 }
@@ -1430,7 +1430,7 @@ function tiraHorizonte(desde, hasta) {
   const ref = ms.filter(m => estadoMes(m) === 'ref'), r0 = ref[0];
   return `<div class="tira" role="list" aria-label="Estado de cada mes">${ms.map(m => { const e = estadoMes(m), fin = m === D.corte ? 'última venta real' : '';
     if (e === 'ref') return m !== r0 ? '' : `<div class="mes-e ref ux-ref" role="listitem" style="grid-column:span ${Math.min(3, ref.length)}" title="${esc(rango(ref) + ': el pronóstico estimado sigue como referencia; no se capturan en este ciclo')}"><b>${esc(rango(ref))}</b><span>solo referencia</span></div>`;
-    return `<div class="mes-e ${e}${fin ? ' fin' : ''}${m.slice(5, 7) === '01' && m !== desde ? ' anio' : ''}" role="listitem" title="${esc(mll(m) + ': ' + EST[e] + (fin ? ' · ' + fin : ''))}"><b>${ml(m)}</b><span>${e === 'curso' ? ICO.lock : ''}${fin || EST_C[e]}</span></div>`; }).join('')}</div>`;
+    return `<div class="mes-e ${e}${fin ? ' fin' : ''}${m.slice(5, 7) === '01' && m !== desde ? ' anio' : ''}" role="listitem" title="${esc(mll(m) + ': ' + EST[e] + (fin ? ' · ' + fin : ''))}"><b>${ml(m)}</b><span>${e === 'curso' ? ICO.lock : ''}${fin || ({ real: 'venta real', abierto: 'a capturar' }[e] || EST_C[e])}</span></div>`; }).join('')}</div>`;      // UX-1201b: mismos nombres que la grilla
 }
 function pintarHorizonte() {      // 0.6.0: una línea (mes en curso y avance) + la tira; la captura ya está en el encabezado
   const sel = P.filter(enDist), r = resumen(sel);
@@ -1445,7 +1445,7 @@ function pintarHorizonte() {      // 0.6.0: una línea (mes en curso y avance) +
 
 /* ---------- UX-1130 · guía de pasos del ciclo (30-nov, revisión de la interfaz: "no entiendo la interfaz... debe ser algo intuitivo") ----------
    Arriba de cada vista: los 4 pasos (revisar Resumen, revisar Distribuidores, capturar, marcar como listo), el paso de la vista actual marcado
-   (aria-current="step"), el avance real (productos cerrados, cambios sin guardar, listo o no) y una línea "Ahora:" con qué hacer en esa vista.
+   (aria-current="step"), el avance real (productos listos, cambios sin guardar, listo o no) y una línea "Ahora:" con qué hacer en esa vista.
    Se oculta con "Ocultar guía" (localStorage portal-guia) y vuelve desde "Ayuda". Usa [data-guia], no [data-v]: las pestañas siguen siendo las de siempre. */
 const UX_AHORA = {
   tendencia: 'Mira cómo va la venta real, el inventario y tu precisión. Toca cualquier número subrayado para ver de dónde sale y a qué fecha.',
@@ -1459,7 +1459,7 @@ function pintarGuia() {
   el.hidden = false; el.dataset.v = S.vista;
   const n = k72Cuenta(P.filter(p => p.cap.length)), sg = typeof k82N === 'function' ? k82N() : 0, listo = envio && envio.estado === 'listo';
   const est = {
-    capturar: VENCIDO ? 'la captura cerró' : `${fN(n.cerrado)} de ${fN(n.total)} cerrados${n.progreso ? ' · ' + fN(n.progreso) + ' en progreso' : ''}${sg ? ' · <b class="warn">' + fN(sg) + ' sin guardar</b>' : ''}`,
+    capturar: VENCIDO ? 'la captura cerró' : `${fN(n.cerrado)} de ${fN(n.total)} listos${n.progreso ? ' · ' + fN(n.progreso) + ' en progreso' : ''}${sg ? ' · <b class="warn">' + fN(sg) + ' sin guardar</b>' : ''}`,
     listo: listo ? '<b class="up">✓ listo el ' + esc(new Date(envio.en).toLocaleDateString('es-CR', { day: '2-digit', month: '2-digit' })) + '</b>' : VENCIDO ? 'la captura cerró' : CAP_HASTA ? 'antes del ' + esc(fechaCorta(CAP_HASTA).slice(0, 5)) : 'al terminar',
   };
   const DESC = { tendencia: 'venta, inventario y precisión', distribuidores: 'inventario y pedidos', capturar: esc(rango(MK)), listo: '' };
@@ -1617,7 +1617,7 @@ function seleccionarProd(g, cl, avisar) {
 function leyendaSeries(series) {
   return `<span class="ser-l" role="group" aria-label="Series del gráfico: toca una para mostrarla u ocultarla">${series.map(s => {
     const on = !S.ocultas.includes(s.key), k = s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'ord') ? 'col' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : '';
-    return `<button type="button" class="ser" data-serie="${esc(s.key)}" aria-pressed="${on}" title="${on ? 'Ocultar' : 'Mostrar'} ${esc(s.nombre)}"><span class="ck" aria-hidden="true"></span><i class="sw ${k}" style="${(s.tipo === 'col' || s.tipo === 'ord') ? 'background' : s.tipo === 'ring' ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</button>`;
+    return `<button type="button" class="ser" data-serie="${esc(s.key)}" aria-pressed="${on}" title="${on ? 'Ocultar' : 'Mostrar'} ${esc(s.nombre)}${s.desc ? ': ' + esc(s.desc) : ''}"><span class="ck" aria-hidden="true"></span><i class="sw ${k}" style="${(s.tipo === 'col' || s.tipo === 'ord') ? 'background' : s.tipo === 'ring' ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</button>`;
   }).join('')}</span>`;
 }
 /* selector de producto junto al gráfico: nombre Brinova; con "Todos" arriba, también el distribuidor (todos sumados o uno) */
@@ -1785,7 +1785,7 @@ function pintarDistribuidores() {
   }).join('');
   /* 0.4.0: encabezados en dos líneas y celdas que se parten, para que la tabla quepa a 1366-1400 px sin cortar la última columna */
   r92Dist();      // 092: inventario, tránsito y pedidos por distribuidor
-  $('#tab-dist').innerHTML = `<div class="tw" role="region" tabindex="0" aria-label="Tus distribuidores"><table class="tbl tdist"><colgroup><col style="width:15%"><col><col style="width:8%"><col style="width:13%">${conLocal ? '<col style="width:12%">' : ''}<col style="width:13%"><col style="width:11%"><col style="width:12%"></colgroup><thead><tr><th class="l">Distribuidor</th><th class="l" title="Sell through: venta del distribuidor a sus clientes · Sell out: venta de las tiendas al consumidor · Sell in directo: lo que Brinova factura">Fuente de la demanda</th><th>Productos</th><th class="l" title="Productos cerrados (ya revisados), en progreso (editados sin cerrar) y pendientes (sin tocar)">Avance del forecast</th>${conLocal ? '<th title="Venta real de los últimos 3 meses en la moneda del distribuidor">Venta 3 meses (moneda local)</th>' : ''}<th>Días de inventario</th><th>Tu forecast vs pronóstico estimado</th>${AP ? `<th title="Asertividad del reporte Forecast y PRM (ACC PM), de ${esc(rango(accMeses()))}; se cambia en la tarjeta Precisión del forecast">Precisión del forecast<br><span class="small muted">${esc(rango(accMeses()))}</span></th>` : '<th title="Sesgo: positivo = forecast por encima de las compras del distribuidor">Sesgo del forecast anterior</th>'}</tr></thead><tbody>${filas}</tbody></table></div>${BI('<p class="small muted" style="margin-top:8px">El pronóstico estimado (algoritmo) usa la fuente de cada distribuidor; el sell in (facturado) sirve para comprobar que los datos cuadran.</p>')}`;
+  $('#tab-dist').innerHTML = `<div class="tw" role="region" tabindex="0" aria-label="Tus distribuidores"><table class="tbl tdist"><colgroup><col style="width:15%"><col><col style="width:8%"><col style="width:13%">${conLocal ? '<col style="width:12%">' : ''}<col style="width:13%"><col style="width:11%"><col style="width:12%"></colgroup><thead><tr><th class="l">Distribuidor</th><th class="l" title="Sell through: venta del distribuidor a sus clientes · Sell out: venta de las tiendas al consumidor · Sell in directo: lo que Brinova factura">Fuente de la demanda</th><th>Productos</th><th class="l" title="Productos listos (ya revisados), en progreso (editados sin marcar como listos) y pendientes (sin tocar)">Avance del forecast</th>${conLocal ? '<th title="Venta real de los últimos 3 meses en la moneda del distribuidor">Venta 3 meses (moneda local)</th>' : ''}<th>Días de inventario</th><th>Tu forecast vs pronóstico estimado</th>${AP ? `<th title="Asertividad del reporte Forecast y PRM (ACC PM), de ${esc(rango(accMeses()))}; se cambia en la tarjeta Precisión del forecast">Precisión del forecast<br><span class="small muted">${esc(rango(accMeses()))}</span></th>` : '<th title="Sesgo: positivo = forecast por encima de las compras del distribuidor">Sesgo del forecast anterior</th>'}</tr></thead><tbody>${filas}</tbody></table></div>${BI('<p class="small muted" style="margin-top:8px">El pronóstico estimado (algoritmo) usa la fuente de cada distribuidor; el sell in (facturado) sirve para comprobar que los datos cuadran.</p>')}`;
 }
 
 /* ---------- lista (de 60 en 60) ---------- */
@@ -1912,10 +1912,10 @@ function itemDesglose(p, u) {
 /* ---------- captura (formato formulario; 094-CAPTURA: lista completa en una grilla, ver más abajo) ---------- */
 let filasGrid = [], prodGrid = [];
 /* 082-MESES · además de la captura, cada código muestra (bloqueados) los meses anteriores —los 12 antes del mes en curso y el mes en curso— y los
-   siguientes —después de la captura hasta el último mes pronosticado—. Por defecto cerrados; un mismo estado para la grilla y el detalle, todas
+   siguientes —después de la captura hasta el último mes pronosticado—. Por defecto listos; un mismo estado para la grilla y el detalle, todas
    las filas a la vez, recordado en localStorage. Solo se pintan cuando se despliegan (el DOM por defecto no crece).
    Casilla bloqueada: forecast registrado en su momento (codigos[].kamPasado = productos[].kamPasadoPz del gráfico, «Forecast registrado») en los
-   meses cerrados; el formulario vigente (codigos[].kam = «Forecast KAM vigente» del gráfico) en el mes en curso y después de la captura.
+   meses listos; el formulario vigente (codigos[].kam = «Forecast KAM vigente» del gráfico) en el mes en curso y después de la captura.
    Es un <input readonly> SIN la clase .inp ni data-line: los manejadores de captura (input, Enter, sincronizarInputs, k72Bloquear) no lo tocan. */
 const k82Rango = (a, b) => { const o = []; for (let m = a; m <= b; m = addM(m, 1)) o.push(m); return o; };
 const K82_ANT = k82Rango(addM(MC, -12), addM(MK[0], -1));
@@ -1975,8 +1975,23 @@ function k82Ir(caja, modo) {
   else if (modo === 'ant') d = ri.left - cr.left - (caja.clientWidth - 2 * ri.width);
   else if (modo === 'sig') d = rf.left - cr.left - fw;
   caja.scrollLeft = Math.max(0, caja.scrollLeft + d);
+  uxAlinear(caja);      // UX-1201b
 }
 /* al pintar (abrir la página, la pestaña o el detalle): si los anteriores están desplegados, se arranca en el primer mes de captura */
+/* UX-1201b: después de desplazar la grilla (con el mouse, el teclado o k82Ir), ninguna columna queda a medias bajo la columna fija del producto:
+   se corre a la columna entera más cercana. */
+function uxAlinear(caja) {
+  if (!caja || !caja.classList.contains('cap-x')) return;
+  const fija = caja.querySelector('.cab .c-p'); if (!fija || getComputedStyle(fija).position !== 'sticky') return;
+  const fr = fija.getBoundingClientRect().right;
+  const c = [...caja.querySelectorAll('.cab .c-l, .cab .c-m')].find(x => { const r = x.getBoundingClientRect(); return r.width && r.left < fr - 1 && r.right > fr + 1; });
+  if (!c) return;
+  const r = c.getBoundingClientRect(), max = caja.scrollWidth - caja.clientWidth;
+  const d = (caja.scrollLeft >= max - 1 || (fr - r.left) > r.width / 2) ? r.right - fr : r.left - fr;      // al final siempre hacia la derecha: si no, se esconde la última columna
+  if (caja.scrollLeft + d > max + 0.5) caja.style.paddingRight = Math.ceil((parseFloat(caja.style.paddingRight) || 0) + caja.scrollLeft + d - max) + 'px';      // al final de la grilla: un margen para poder correrla y que la última columna ("Marcar listo") quede entera
+  caja.scrollLeft = Math.max(0, caja.scrollLeft + d);
+}
+document.addEventListener('scrollend', ev => { const t = ev.target; if (t && t.matches && t.matches('#grid-box .cap-wrap.cap-x')) uxAlinear(t); }, true);
 function k82Inicio(cajas) { if (!K82.ant) return; cajas.forEach(c => { if (c && c.scrollLeft < 8) k82Ir(c, 'mk'); }); }      // < 8: el ajuste del scroll-snap puede dejarla en 2 px
 function k82Det(modo) {
   if (!S.abierto) return;
@@ -2002,8 +2017,8 @@ document.addEventListener('click', ev => {
 });
 function listaCaptura() {
   const q = S.q2.trim().toLowerCase();
-  const L = P.filter(p => enDist(p) && p.cap.length && (!q || p.txt.includes(q)) && pasaChip(p, S.chip2) && k72Pasa(p))      // 072-CIERRE: filtro Pendientes / En progreso / Cerrados
-    .sort((a, b) => k72Orden(a) - k72Orden(b) || pv(b, algPz6(b)) - pv(a, algPz6(a)));      // 072-CIERRE: cerrados al final (si se eligió) · por valor del estimado, como Resumen
+  const L = P.filter(p => enDist(p) && p.cap.length && (!q || p.txt.includes(q)) && pasaChip(p, S.chip2) && k72Pasa(p))      // 072-CIERRE: filtro Pendientes / En progreso / Listos
+    .sort((a, b) => k72Orden(a) - k72Orden(b) || pv(b, algPz6(b)) - pv(a, algPz6(a)));      // 072-CIERRE: listos al final (si se eligió) · por valor del estimado, como Resumen
   return k95Grupos(L).flatMap(g => g[1]);      // 095: en el orden de la grilla, por categoría
 }
 function celdaInput(p, c, m, pref) {
@@ -2018,7 +2033,7 @@ function celdaInput(p, c, m, pref) {
    - LISTA COMPLETA: todos los productos del filtro (S.capLim = CAP_LIM). Cada producto es un bloque .pr con content-visibility: auto
      (el navegador no pinta lo que está fuera de la pantalla) y, al escribir, solo se refresca el producto tocado (K94SUC + GEL).
    - DENSA: un producto con un código = una fila (nombre Brinova = descripción del sell in del código, la unidad "cajas de 144 pz", código y
-     distribuidor); con varios códigos, una fila de título y una por código. Estado (Pendiente / En progreso / Cerrado) como ícono con texto
+     distribuidor); con varios códigos, una fila de título y una por código. Estado (Pendiente / En progreso / Listo) como ícono con texto
      accesible; avisos como insignias cortas (.bd) con el texto completo en el title y para el lector de pantalla.
    - ALINEADA: encabezado, filas y pie usan las mismas columnas (--cols, anchos fijos), así que cada mes del encabezado cae exacto sobre su casilla.
      La página hace scroll natural: el encabezado de meses queda pegado debajo del gráfico compacto y el pie de totales abajo. Si no cabe a lo ancho
@@ -2043,7 +2058,7 @@ document.addEventListener('fcst:captura', ev => { const x = ev.detail || {}, L =
    decremento no tienen colores; 'ver gráfico' no tiene sentido; las filas deben estar por categoría y aprovechar mejor los espacios") ----------
    - Por CATEGORÍA (productos[].cat, la misma de Resumen y en el mismo orden: datos.categorias o más pronóstico estimado arriba). Encabezado
      plegable con cuántos productos tiene y el subtotal de cada mes en la moneda elegida (precio de lista, igual que el pie). Dentro, los
-     productos por valor del pronóstico estimado, como "Productos del mix"; con "Cerrados al final", los cerrados al final de su categoría.
+     productos por valor del pronóstico estimado, como "Productos del mix"; con "Listos al final", los listos al final de su categoría.
    - La MISMA pista bajo todas las casillas: "est. N" = pronóstico estimado de ESE código (codigos[].calc.fc en su unidad; la suma de los códigos
      da productos[].alg). Sin pronóstico, "—". Forecast anterior, venta del año pasado, sell in y pedido sugerido van al tooltip y al detalle.
    - Total: siempre el total y "vs est." con la flecha de color de 0.9.2 (verde sube, rojo baja, gris 0 % o sin dato; flecha y signo se quedan).
@@ -2082,51 +2097,72 @@ function k95VsProd(p) { let k = 0, e = 0, hay = false; p.cap.forEach(c => { cons
 /* columnas: producto 300 px | (anteriores) | meses repartidos en el resto | (siguientes) | total | valor | cerrar */
 function k94Cols(ms) {
   const a = K82_ANT.length > 0, s = K82_SIG.length > 0;
-  return { cols: ['300px', a ? '32px' : '', `repeat(${ms.length},minmax(86px,1fr))`, s ? '32px' : '', '104px', '104px', '76px'].filter(Boolean).join(' '),
-    min: 300 + (a ? 32 : 0) + (s ? 32 : 0) + ms.length * 86 + 104 + 104 + 76 };
+  return { cols: ['300px', a ? '32px' : '', `repeat(${ms.length},minmax(86px,1fr))`, s ? '32px' : '', '104px', '104px', '108px'].filter(Boolean).join(' '),      // UX-1201b: "Marcar listo" cabe en su columna
+    min: 300 + (a ? 32 : 0) + (s ? 32 : 0) + ms.length * 86 + 104 + 104 + 108 };
 }
-/* estado: solo se dibuja En progreso y Cerrado (Pendiente es lo normal: sin ícono); el texto va para el lector. Leyenda: filtros de estado de arriba */
+/* estado: solo se dibuja En progreso y Listo (Pendiente es lo normal: sin ícono); el texto va para el lector. Leyenda: filtros de estado de arriba */
 const k94Pill = e => `<span class="k72-est k72-${e} k94-mini" title="${K72_EST[e]}">${e === 'pendiente' ? '' : K72_ICO[e]}<span class="vh">${K72_EST[e]}</span></span>`;
 const k94Estado = p => `<span class="k72-g" data-k72-g="${esc(p.id)}">${k94Pill(k72Estado(p))}</span>`;
 /* avisos en texto corto: el primero a la vista (en su color) y "+N"; todos en el title y para el lector de pantalla */
 const K95_CORTO = [[/^Riesgo de quiebre/, 'Riesgo de quiebre'], [/^Sobrestock/, 'Sobrestock'], [/^Exceso/, 'Exceso de inventario'], [/muy arriba/, 'Muy arriba del est.'], [/muy abajo/, 'Muy abajo del est.'], [/^Sin precio/, 'Sin precio'], [/dato viejo/, 'Inventario viejo']];
 const k95Corto = x => { for (const [r, t] of K95_CORTO) if (r.test(x)) return t; return x; };
+/* UX-1201b: 4 tipos de aviso con nombre (leyenda arriba de la grilla): ⚠ posible error de unidades · ! para revisar · ? producto nuevo o sin
+   compras · i nota. El indicador junto al nombre lleva el ícono del tipo más importante y el conteo de todos; el title dice el tipo y el texto.
+   "OC tarde" (motor 0911) entra aquí como un aviso más: antes era una píldora que se salía de la columna del producto. */
+const UXT = {
+  unid: ['t-bad', '⚠', 'Posible error de unidades', 'Tu forecast es varias veces lo que el distribuidor compra: revisa si la unidad (caja, pack o pieza) es la correcta.'],
+  revisar: ['t-warn', '!', 'Para revisar', 'Algo pide tu atención: inventario, fechas de la orden, precio, distribuidor o distancia contra el estimado.'],
+  nuevo: ['t-nuevo', '?', 'Producto nuevo o sin compras', 'No hay compras en 12 meses o es un lanzamiento: confirma tu número.'],
+  nota: ['t-nota', 'i', 'Nota', 'Solo información: no pide nada.'],
+};
+function uxAvLista(p) {      // [tipo, texto corto, texto completo]
+  const a = [], up = unidPend(p);
+  if (up.some(x => x.tipo !== 'sin')) a.push(['unid', 'Posible error de unidades', 'posible error de unidades: el detalle va debajo del producto']);
+  if (up.some(x => x.tipo === 'sin')) a.push(['nuevo', p.esNuevo ? 'Producto nuevo' : 'Sin compras en 12 meses', p.esNuevo ? 'producto nuevo: ¿es un lanzamiento?' : 'sin compras en 12 meses: ¿es un lanzamiento?']);
+  if (typeof r92TardeTxt === 'function') { const t = r92TardeTxt(p); if (t) a.push(['revisar', 'OC tarde', t]); }
+  alertas(p).forEach(([c, x]) => a.push([c === 'bad' || c === 'warn' ? 'revisar' : 'nota', k95Corto(x), x]));
+  avisosCaptura(p).forEach(([c, x, , et]) => a.push([c === 'nota' ? 'nota' : /^Producto nuevo|lanzamiento/i.test(x) ? 'nuevo' : 'revisar', et || (c === 'nota' ? 'Nota' : /no vende|sin venta/i.test(x) ? 'Sin venta reciente' : 'Revisar forecast'), x]));
+  const ord = { unid: 0, revisar: 1, nuevo: 2, nota: 3 };
+  return a.sort((x, y) => ord[x[0]] - ord[y[0]]);
+}
+const uxAvIco = (k, n) => { const t = UXT[k]; return `<span class="av ux-avt ${t[0]}" title="${esc(t[2] + ': ' + t[3])}"><span class="ux-avi" aria-hidden="true">${t[1]}</span>${n != null ? '<b>' + n + '</b>' : ''}</span>`; };
+const uxLeyItems = () => Object.keys(UXT).map(k => `<span title="${esc(UXT[k][3])}">${uxAvIco(k)}${esc(UXT[k][2])}</span>`).join('') + '<span class="muted">El número es cuántos avisos tiene; toca el ícono para leerlos.</span>';
+function uxLeyenda() {
+  const el = $('#ux-ley-l'); if (!el || el.dataset.ok) return; el.dataset.ok = '1';
+  el.innerHTML = uxLeyItems();
+  const d = $('#ux-ley'); let g = null; try { g = localStorage.getItem('portal-ux-ley'); } catch (e) { }
+  if (g === '0' || (g == null && matchMedia('(max-width:760px)').matches)) d.open = false;      // en el celular empieza plegada (deja lugar a los productos)
+  d.addEventListener('toggle', () => { try { localStorage.setItem('portal-ux-ley', d.open ? '1' : '0'); } catch (e) { } });
+}
 function k95Avisos(p) {
-  const a = [];
-  if (unidPend(p).length) a.push(['bad', 'Revisar unidades', 'posible error de unidades: revisa el aviso debajo del producto']);
-  alertas(p).forEach(([c, x]) => a.push([c, k95Corto(x), x]));
-  avisosCaptura(p).forEach(([c, x, , et]) => a.push([c === 'nota' ? '' : c, et || (c === 'nota' ? 'Nota' : /no vende|sin venta/i.test(x) ? 'Sin venta reciente' : 'Revisar forecast'), x]));      // UX-1130: etiqueta propia del aviso si la trae
-  if (!a.length) return '';
-  a.sort((x, y) => ({ bad: 0, warn: 1 }[x[0]] ?? 2) - ({ bad: 0, warn: 1 }[y[0]] ?? 2));
-  const todo = a.map(([, t, x]) => t === x ? t : t + ': ' + x).join(' · ');
-  /* UX-1201: plegado por defecto; junto al nombre queda un indicador (ícono por tipo y conteo) que abre o cierra los avisos de este producto */
-  const up = unidPend(p), tipo = up.length ? (up.some(x => x.tipo !== 'sin') ? ['bad', '⚠'] : ['warn', '?']) : a[0][0] === 'bad' ? ['bad', '!'] : a[0][0] === 'warn' ? ['warn', '!'] : ['nota', 'i'];
+  const a = uxAvLista(p); if (!a.length) return '';
+  const t = UXT[a[0][0]], todo = a.map(([, c, x]) => c === x ? c : c + ': ' + x).join(' · ');
   const ab = typeof uxAvAbierto === 'function' && uxAvAbierto(p.id), ids = `uxau-${sid(p.id)} uxav-${sid(p.id)}`;
-  return `<button type="button" class="av ux-avt t-${tipo[0]}" data-uxav="${esc(p.id)}" aria-expanded="${ab}" aria-controls="${ids}" title="${esc(todo)}"><span class="ux-avi" aria-hidden="true">${tipo[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'}: ${esc(todo)}. Toca para ${ab ? 'plegarlos' : 'verlos'}.</span></button>`;
+  return `<button type="button" class="av ux-avt ${t[0]}" data-uxav="${esc(p.id)}" aria-expanded="${ab}" aria-controls="${ids}" title="${esc(t[2] + (a.length > 1 ? ' y ' + (a.length - 1) + ' aviso' + (a.length > 2 ? 's' : '') + ' más' : '') + ' · ' + todo + '. Toca para ' + (ab ? 'cerrar' : 'ver') + ' las explicaciones.')}"><span class="ux-avi" aria-hidden="true">${t[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'} (${esc(t[2])}): ${esc(todo)}. Toca para ${ab ? 'cerrar' : 'ver'} las explicaciones.</span></button>`;
 }
 /* detalle (ⓘ, junto al nombre) y cerrar / reabrir (discreto, a la derecha) */
 const k94Det = p => `<button type="button" class="ib" data-p="${esc(p.id)}" aria-label="${esc('Detalle de ' + nomVis(p) + ' (' + p.clase + ')')}" title="Ver el detalle del producto">${ICO_INFO}</button>`;
 function k94Acc(p) {
   const on = k72Cerrado(p), nm = nomVis(p) + ' (' + p.clase + ')', dis = k72Puede() ? '' : ` disabled title="${esc(k72PorQue())}"`;
-  return `<button type="button" class="k72-btn k95-cerrar${on ? ' on' : ''}" data-k72="${esc(p.id)}" aria-label="${esc((on ? 'Reabrir ' : 'Cerrar producto ') + nm)}"${dis || ` title="${on ? 'Reabrir para cambiar sus números' : 'Cerrar producto: sus casillas quedan bloqueadas hasta reabrirlo'}"`}>${on ? 'Reabrir' : '<span aria-hidden="true">✓</span> Cerrar'}</button>`;
+  return `<button type="button" class="k72-btn k95-cerrar${on ? ' on' : ''}" data-k72="${esc(p.id)}" aria-label="${esc((on ? 'Reabrir ' : 'Marcar listo ') + nm)}"${dis || ` title="${on ? 'Reabrir para cambiar sus números' : 'Marcar este producto como revisado y listo: sus casillas quedan bloqueadas hasta que lo reabras'}"`}>${on ? 'Reabrir' : '<span aria-hidden="true">✓</span> Marcar listo'}</button>`;
 }
 /* celda del producto: el nombre es el botón que filtra el gráfico; segunda línea: unidad, código, distribuidor y avisos */
 function k94CeldaProd(p, c) {      // c = null: fila del producto de varios códigos
   const on = S.capProd === p.id, nm = nomCap(p);
   const meta = c ? `${k94UPill(c)}<span class="p2t">${esc(c.cod)}${k94Clase(p)}</span>` : `<span class="upill ${p.uPz > 1 && S.unidad !== 'pz' ? 'emp' : 'pz'}">${esc(uNom(p))}</span><span class="p2t k95-n">${p.cap.length} códigos${k94Clase(p)}</span>`;
-  return `<div class="c-p" role="rowheader"><div class="p1">${k94Estado(p)}<button type="button" class="pr-sel" data-capsel="${esc(p.id)}" aria-pressed="${on}" title="${esc(nm + ' · ' + p.clase + ' · ' + fuenteProd(p) + '. Tócalo para verlo solo en el gráfico')}">${k95Nombre(p)}</button>${pillNuevo(p)}${k94Det(p)}</div><div class="p2">${meta}<span class="avs" data-ga="${esc(p.id)}">${k95Avisos(p)}</span>${r92TardePill(p)}</div></div>`;
+  return `<div class="c-p" role="rowheader"><div class="p1">${k94Estado(p)}<button type="button" class="pr-sel" data-capsel="${esc(p.id)}" aria-pressed="${on}" title="${esc(nm + ' · ' + p.clase + ' · ' + fuenteProd(p) + '. Tócalo para verlo solo en el gráfico')}">${k95Nombre(p)}</button>${pillNuevo(p)}${k94Det(p)}</div><div class="p2">${meta}<span class="avs" data-ga="${esc(p.id)}">${k95Avisos(p)}</span></div></div>`;
 }
 function k94Celda(p, c, m) {
   const iid = 'g-' + sid(c.id) + '-' + m, hid = iid + '-h';
   return `<div class="c-m st-abierto" role="cell" data-c="${esc(c.id)}" data-m="${m}"><span class="mlab" aria-hidden="true">${ml(m)}</span>`
     + `<input class="inp${editado(c, m) ? ' ed' : ''}${k82SinGuardar(c, m) ? ' k82-sg' : ''}${unidCelda(p, c, m)}" id="${iid}" data-line="${esc(c.id)}" data-mes="${m}" inputmode="numeric" enterkeyhint="next" autocomplete="off"${editable(m) ? '' : ' readonly'} value="${kamU(c, m)}" aria-label="${esc(c.cod + ' ' + mll(m))}" aria-describedby="${hid}">`
-    + `<span class="hint" id="${hid}">${k95Pista(p, c, m)}</span></div>`;
+    + `<span class="hint" id="${hid}" title="Pronóstico estimado de este código en este mes">${k95Pista(p, c, m)}</span></div>`;
 }
 /* 082-MESES en la grilla: mes fuera de la captura, bloqueado, con la misma pista */
 function k94Fuera(p, c, m) {
   const e = estadoMes(m), v = k82Valor(c, m), iid = 'g-' + sid(c.id) + '-' + m + '-b';
   const que = m < MC ? 'forecast registrado en su momento' : e === 'curso' ? 'forecast ' + (OFICIAL_CURSO ? 'oficial' : 'vigente') + ' del mes en curso' : 'formulario vigente';
-  return `<div class="c-m st-${e} k82-td" role="cell" data-c="${esc(c.id)}" data-m="${m}"><span class="mlab" aria-hidden="true">${ml(m)} ${ICO.lock}</span><span class="k82-w" title="${esc('Bloqueado: ' + que)}">${ICO.lock}<input class="k82-in" readonly tabindex="-1" value="${v == null ? '' : esc(v)}" placeholder="—" aria-label="${esc(c.cod + ' ' + mll(m) + ': ' + que + ', bloqueado')}" aria-describedby="${iid}-h"></span><span class="hint" id="${iid}-h">${k95Pista(p, c, m)}</span></div>`;
+  return `<div class="c-m st-${e} k82-td" role="cell" data-c="${esc(c.id)}" data-m="${m}"><span class="mlab" aria-hidden="true">${ml(m)} ${ICO.lock}</span><span class="k82-w" title="${esc('Bloqueado: ' + que)}">${ICO.lock}<input class="k82-in" readonly tabindex="-1" value="${v == null ? '' : esc(v)}" placeholder="—" aria-label="${esc(c.cod + ' ' + mll(m) + ': ' + que + ', bloqueado')}" aria-describedby="${iid}-h"></span><span class="hint" id="${iid}-h">${(x => x === '—' ? '' : x)(k95Pista(p, c, m))}</span></div>`;      // UX-1201b: sin "—" suelto en los meses bloqueados
 }
 const k95Lad = k => k82Ms(k).length ? '<div class="c-l" aria-hidden="true"></div>' : '';
 function k94Celdas(p, c, ms) { return `${k95Lad('ant')}<div class="ms">${ms.map(m => MK.includes(m) ? k94Celda(p, c, m) : k94Fuera(p, c, m)).join('')}</div>${k95Lad('sig')}`; }
@@ -2136,7 +2172,7 @@ function k94Titulo(p, ms, pl) {
   const medio = pl ? `<div class="c-sum" role="cell" style="grid-column:span ${ms.length + (K82_ANT.length ? 1 : 0) + (K82_SIG.length ? 1 : 0)}"><span class="muted">${esc(k72CerradoTxt(p))} · ${p.cap.length === 1 ? 'código oculto' : 'códigos ocultos'}: toca Reabrir para cambiarlo</span></div>`
     : `${k95Lad('ant')}<div class="ms">${ms.map(m => `<div class="c-m k95-sum" role="cell"><span class="k95-r" data-gm="${m}">${MK.includes(m) ? fN1(k95PzMes(p, m) / f) : ''}</span></div>`).join('')}</div>${k95Lad('sig')}`;
   return `<div class="cr tit" role="row">${k94CeldaProd(p, pl && p.cap.length === 1 ? p.cap[0] : null)}${medio}`
-    + `<div class="c-t" role="cell"><b data-gt="${esc(p.id)}">${fN1(k95PzProd(p) / f)}</b><small>vs est. <span data-gd="${esc(p.id)}">${difHtml(k95VsProd(p), p)}</span></small></div>`
+    + `<div class="c-t" role="cell"><b data-gt="${esc(p.id)}">${fN1(k95PzProd(p) / f)}</b><small><abbr title="contra el pronóstico estimado del mismo periodo">vs est.</abbr> <span data-gd="${esc(p.id)}">${difHtml(k95VsProd(p), p)}</span></small></div>`
     + `<div class="c-v" role="cell"><b data-gv="${esc(p.id)}">${fC(k95ValProd(p))}</b></div><div class="c-a" role="cell">${k94Acc(p)}</div></div>`;
 }
 /* fila de un código: producto de un código (fila completa) o código de un producto de varios (una línea: código y unidad) */
@@ -2152,6 +2188,7 @@ function k94Prod(p, ms) {
   p.cap.forEach(c => filasGrid.push(c.id));      // los plegados siguen sumando en el pie y en su categoría
   let h = `<div class="pr${S.capProd === p.id ? ' sel' : ''}${pl ? ' plegado' : ''}${typeof uxAvAbierto === 'function' && uxAvAbierto(p.id) ? '' : ' ux-avc'}" data-g="${esc(p.id)}" role="rowgroup">`;      // UX-1201: avisos plegados
   if (pl || multi) h += k94Titulo(p, ms, pl);
+  if (typeof uxLeyenda === 'function') uxLeyenda();
   if (!pl) p.cap.slice().sort((a, b) => (b.cod === p.principal) - (a.cod === p.principal)).forEach(c => { h += k94Fila(p, c, ms, multi); });      // el código principal primero (en el celular va pegado al nombre)
   h += `<div class="unid-row" role="row" id="uxau-${sid(p.id)}" data-gu-tr="${esc(p.id)}"${u ? '' : ' hidden'}><div class="unid-g" role="cell" data-gu="${esc(p.id)}">${u}</div></div>`;      // 090-UNIDADES
   { const o = typeof uxAvOtros === 'function' ? uxAvOtros(p) : ''; h += `<div class="ux-avo" role="row" id="uxav-${sid(p.id)}" data-gao="${esc(p.id)}"${o ? '' : ' hidden'}><div role="cell">${o}</div></div>`; }      // UX-1201: los demás avisos, con su texto
@@ -2192,10 +2229,13 @@ function pintarGrid() {
   const L = listaCaptura(), ms = mesesCaptura(), lim = L.slice(0, S.capLim), cc = k94Cols(ms), g = $('#grid');
   filasGrid = []; prodGrid = lim; k94Min = cc.min; tipOcultar(0);
   g.style.setProperty('--cols', cc.cols); g.style.setProperty('--minw', cc.min + 'px');
+  { const cw = $('#grid-box .cap-wrap'); if (cw) cw.style.paddingRight = ''; }      // UX-1201b: el margen del final lo vuelve a calcular uxAlinear
   const lad = (k, x) => k82Ms(k).length ? x : '';
   let h = `<div class="cr cab" role="row"><div class="c-p" role="columnheader"><span class="k94-cpt">Producto <span class="muted">· ${L.length}</span></span><span class="k94-cgx" id="k94-cgx"></span></div>${lad('ant', `<div class="c-l" role="columnheader">${k82BotonTh('ant')}</div>`)}<div class="ms">`
-    + ms.map(m => { const e = estadoMes(m), k = MK.includes(m); return `<div class="c-m st-${e}" role="columnheader"${m === MK[0] ? ' data-k82-ini' : ''}${m === MK[MK.length - 1] ? ' data-k82-fin' : ''}>${ml(m)}<small>${k ? '' : ICO.lock + ' '}${EST_C[e]}</small></div>`; }).join('')
-    + `</div>${lad('sig', `<div class="c-l" role="columnheader">${k82BotonTh('sig')}</div>`)}<div class="c-t" role="columnheader">Total</div><div class="c-v" role="columnheader">Valor</div><div class="c-a" role="columnheader"><span class="vh">Cerrar</span></div></div>`;
+    + ms.map(m => { const e = estadoMes(m), k = MK.includes(m), et = k ? 'a capturar' : e === 'real' ? 'venta real' : e === 'curso' ? 'en curso' : e === 'ref' ? 'referencia' : EST_C[e];      // UX-1201b: qué es cada columna
+      return `<div class="c-m st-${e}" role="columnheader" title="${esc(mll(m) + ': ' + (k ? 'mes abierto para tu forecast' : e === 'real' ? 'mes cerrado, ya con venta real; tu forecast de ese mes, solo lectura' : e === 'curso' ? 'mes en curso, no se cambia; se ve tu forecast oficial' : 'mes de referencia, no se captura en este ciclo'))}"${m === MK[0] ? ' data-k82-ini' : ''}${m === MK[MK.length - 1] ? ' data-k82-fin' : ''}>${ml(m)}<small>${k ? '' : ICO.lock + ' '}${et}</small></div>`; }).join('')
+    + `</div>${lad('sig', `<div class="c-l" role="columnheader">${k82BotonTh('sig')}</div>`)}<div class="c-t" role="columnheader" title="Tu total de los meses de captura y, debajo, la diferencia contra el pronóstico estimado (vs est.)">Total</div><div class="c-v" role="columnheader" title="Valor de tu forecast a precio de lista">Valor</div><div class="c-a" role="columnheader"><span class="vh">Marcar listo</span></div></div>`;
+  S._nLista = L.length;      // UX-1201b: el botón "Mostrar" dice cuántos productos muestra
   k95Grupos(lim).forEach(([k, ps]) => {
     h += `<div class="k95-cat" data-cat="${esc(k)}">${k95CatCab(k, ps, ms)}<div class="k95-cps"${K95CAT[k] ? ' hidden' : ''}>`;
     ps.forEach(p => { h += k94Prod(p, ms); });
@@ -2210,6 +2250,7 @@ function pintarGrid() {
   filasGrid.forEach(totFila); pieGrid(); pintarResumenCap();
   k94Modo();
   k82Inicio([$('#grid-box .cap-wrap')]);      // 082-MESES: con los anteriores desplegados, se arranca en el primer mes de captura
+  requestAnimationFrame(() => uxAlinear($('#grid-box .cap-wrap')));      // UX-1201b
 }
 /* ¿cabe a lo ancho? Si no, panel del alto disponible con scroll propio y columna de producto fija (.cap-x); en celular, tarjetas */
 function k94Modo() {
@@ -2220,7 +2261,7 @@ function k94Modo() {
 }
 (() => {
   const box = document.getElementById('grid-box'), g = document.getElementById('grid'); if (!box || !g) return;
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (S.vista === 'capturar') k94Modo(); }).observe(box);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (S.vista === 'capturar') { k94Modo(); requestAnimationFrame(() => uxAlinear($('#grid-box .cap-wrap'))); } }).observe(box);      // UX-1201b: un cambio de ancho también realinea
   /* celular con los meses anteriores desplegados: cada franja arranca en el primer mes de captura cuando su tarjeta entra a la pantalla */
   g.addEventListener('contentvisibilityautostatechange', ev => {
     if (ev.skipped || !K82.ant || !matchMedia('(max-width:760px)').matches) return;
@@ -2270,10 +2311,12 @@ function k94Refrescar(p) {
 }
 /* UX-1201 · "Mostrar ▾": el botón dice el filtro elegido; dentro del menú, cada opción con su conteo. "Avisos: N por revisar · ver todos ·
    ocultar todos" arriba de la grilla (el filtro "Con aviso" y el plegado de los avisos de cada producto). */
-const UX_K72L = { todos: '', pendiente: 'pendientes', progreso: 'en progreso', cerrado: 'cerrados' }, UX_C2L = { todos: '', editados: 'qué cambié', dif: 'lejos del estimado', aviso: 'con aviso' };
+const UX_K72L = { todos: '', pendiente: 'pendientes', progreso: 'en progreso', cerrado: 'listos' }, UX_C2L = { todos: '', editados: 'que cambiaste', dif: 'lejos del estimado', aviso: 'con aviso' };
 function uxCapCab() {
   const t = $('#ux-mos-t'); if (!t) return;
-  const x = [UX_K72L[K72.filtro], UX_C2L[S.chip2]].filter(Boolean); t.textContent = x.length ? x.join(' · ') : 'todos';
+  const x = [UX_K72L[K72.filtro], UX_C2L[S.chip2]].filter(Boolean), n = S._nLista != null ? ' (' + fN(S._nLista) + ')' : '';
+  const largo = x.length ? 'solo productos ' + x.join(' y ') + n : 'todos los productos' + n, cel = matchMedia('(max-width:760px)').matches;
+  t.textContent = cel ? (x.length ? x.join(' y ') : 'todos') + n : largo; t.parentElement.title = 'Mostrar: ' + largo;      // UX-1201b: en el celular, corto (cabe junto al buscador)
 }
 function uxCapConteos() {
   const q = S.q2.trim().toLowerCase(), base = P.filter(p => enDist(p) && p.cap.length && (!q || p.txt.includes(q)) && k72Pasa(p));
@@ -2281,8 +2324,9 @@ function uxCapConteos() {
   Object.entries(nk).forEach(([k, n]) => { const e = document.querySelector(`[data-c2="${k}"]`); if (e) e.textContent = n; });
   const el = $('#ux-avs'), elm = $('#ux-avs-m'); if (!el) return;
   const conAlgo = base.some(p => alertas(p).length || avisosCaptura(p).length || unidPend(p).length), on = S.chip2 === 'aviso';
-  el.innerHTML = nk.aviso || conAlgo ? `<span>Avisos:</span><button type="button" class="lnk" data-chip2="${on ? 'todos' : 'aviso'}" aria-pressed="${on}" title="${on ? 'Volver a todos los productos' : 'Mostrar solo los productos con avisos que piden revisión'}">${on ? 'ver todos los productos' : nk.aviso + ' por revisar'}</button><span aria-hidden="true">·</span><button type="button" class="lnk" data-uxav-todos="1">abrir todos</button><span aria-hidden="true">·</span><button type="button" class="lnk" data-uxav-todos="0">plegar todos</button>` : '';
-  if (elm) elm.innerHTML = el.innerHTML.replace('<span>Avisos:</span>', '') + (unidProdsKam().some(p => unidPend(p).length) ? '<span aria-hidden="true">·</span><button type="button" class="lnk" data-unid-ir-m>unidades: ir al primero</button>' : '');      // celular
+  el.innerHTML = nk.aviso || conAlgo ? `<span>Avisos:</span><button type="button" class="lnk" data-chip2="${on ? 'todos' : 'aviso'}" aria-pressed="${on}" title="${on ? 'Volver a la lista completa' : 'Muestra solo los productos con un aviso que pide revisión (⚠, ! o ?); las notas (i) no cuentan'}">${on ? 'Ver todos los productos' : 'Ver solo los ' + fN(nk.aviso) + ' productos con aviso'}</button><span aria-hidden="true">·</span>${uxAvTodos() ? '<button type="button" class="lnk" data-uxav-todos="0" title="Deja solo el ícono junto al nombre">Cerrar las explicaciones</button>' : '<button type="button" class="lnk" data-uxav-todos="1" title="Abre, debajo de cada producto, el texto de sus avisos">Abrir las explicaciones</button>'}` : '';      // UX-1201b: un solo enlace que alterna
+  if (elm) elm.innerHTML = el.innerHTML.replace('<span>Avisos:</span>', '') + (unidProdsKam().some(p => unidPend(p).length) ? '<span aria-hidden="true">·</span><button type="button" class="lnk" data-unid-ir-m>Ir al primer posible error de unidades</button>' : '')
+    + `<div class="ux-ley ux-ley-m"><b>Qué significan los íconos</b><div class="ux-ley-l">${uxLeyItems()}</div></div>`;      // celular (la leyenda va aquí, no arriba de la grilla)
 }
 function pintarResumenCap() {
   const sel = P.filter(enDist), r = resumen(sel);
@@ -2294,11 +2338,11 @@ function pintarResumenCap() {
     <li>Bajo cada casilla: <b>est.</b> = pronóstico estimado de ese código en ese mes ("—" si no tiene). En Total, tu total y la diferencia contra el estimado (▲ verde arriba, ▼ rojo abajo).</li>
     <li>Pasa el mouse o entra a una casilla para ver tu forecast anterior, el año pasado, el sell in y el pedido sugerido; Alt+Enter: ¿de dónde sale?</li>
     <li>Los avisos (riesgo de quiebre, sobrestock, revisar unidades…) van en texto junto al código; el detalle sale al pasar el mouse. Íconos: <span aria-hidden="true">◑</span> en progreso, <span aria-hidden="true">✓</span> cerrado.</li>
-    <li>Cuando termines un producto, <b>Cerrar</b>: sus casillas quedan bloqueadas hasta reabrirlo.</li></ul>`; }
-  $('#cap-res').innerHTML = `${uxGuiaOculta() ? '' : '<button type="button" class="ux-paso" data-guia="listo" title="Paso 3 de 4 de la guía: captura y cierra cada producto; al final, Marcar forecast como listo">Paso 3 de 4</button>'}<b>Tu forecast</b><span>${nb('k_kam', '<b>' + fC(r.kam) + '</b>')}</span><span class="muted k94-sec">· estimado ${nb('k_alg', fC(r.alg))}</span><span class="k94-sec">(${difHtml(r.difK)})</span><span class="vh">${nEd} ${nEd === 1 ? 'código cambiado' : 'códigos cambiados'}</span>${VENCIDO ? `<span class="pill bad">Captura cerrada el ${esc(fechaCorta(CAP_HASTA))}: solo lectura</span>` : ''}`;
+    <li>Cuando termines un producto, <b>Marcar listo</b>: sus casillas quedan bloqueadas hasta reabrirlo.</li></ul>`; }
+  $('#cap-res').innerHTML = `${uxGuiaOculta() ? '' : '<button type="button" class="ux-paso" data-guia="listo" title="Paso 3 de 4 de la guía: captura y marca listo cada producto; al final, Marcar forecast como listo. Toca para ir al paso 4">Paso 3 de 4: capturar</button>'}<b>Tu forecast</b><span>${nb('k_kam', '<b>' + fC(r.kam) + '</b>')}</span><span class="muted k94-sec">· estimado ${nb('k_alg', fC(r.alg))}</span><span class="k94-sec">(${difHtml(r.difK)})</span><span class="vh">${nEd} ${nEd === 1 ? 'código cambiado' : 'códigos cambiados'}</span>${VENCIDO ? `<span class="pill bad">Captura cerrada el ${esc(fechaCorta(CAP_HASTA))}: solo lectura</span>` : ''}`;
   const ku = $('#k94-unid'); if (ku) ku.innerHTML = unidContador();      // 094: contador de avisos fuera de la línea de resumen (en el celular va junto a "¿Cómo funciona?")
   pintarCapGraf();      // 070-GRAFICO: gráfico del producto que se captura (pintarGrid y refrescarResumen pasan por aquí)
-  k72PintarAvance();      // 072-CIERRE: avance por distribuidor, estados y bloqueo de casillas de productos cerrados
+  k72PintarAvance();      // 072-CIERRE: avance por distribuidor, estados y bloqueo de casillas de productos listos
   uxCapConteos();      // UX-1201
 }
 /* se conservan: r92Cod (tooltip) y k94SugTxt (detalle, r92Refrescar) */
@@ -2507,8 +2551,9 @@ const mesOrden = o => { const n = normOrden(o); return n.mes || String(n.eta).sl
 const esFuenteOrden = f => f === 'transito' || f === 'programados';
 const hayOrdenes = f => P.some(p => ordenesFuente(p, f).length);
 const hayTransito = () => hayOrdenes('transito');
-const FUENTES3 = [['kam', 'Forecast KAM'], ['alg', 'Pronóstico estimado'], ['programados', 'Pedidos programados'], ['transito', 'En tránsito']];
+const FUENTES3 = [['kam', 'Tu forecast (lo que capturaste)'], ['alg', 'Pronóstico del algoritmo'], ['programados', 'Pedidos ya hechos, sin facturar'], ['transito', 'Facturado, en camino']];      // O11-3D: nombres claros (el selector usa fuentes3() y FUENTES3_TXT)
 function mesesFuente(f) {
+  if (esFuentePedido(f)) return P3D() ? P3D().meses3D(C3.clase, f) : [];      // O11-3D
   if (f === 'kam') return MV.slice();
   if (f === 'alg') return MF.slice();
   const s = new Set(); P.forEach(p => ordenesFuente(p, f).forEach(o => { const m = mesOrden(o); if (/^\d{4}-\d{2}$/.test(m)) s.add(m); }));
@@ -2522,10 +2567,8 @@ function ordenesClase(f, cl, ms) {
 }
 const PAL3 = ['#149CDC', '#D9661A', '#1A7F37', '#6250D6', '#C5281C', '#B07A00', '#2E8B8B', '#D35D8A', '#5D6A73', '#7A9A01', '#8E44AD', '#0A5E8A'];      // tonos bien separados entre vecinos
 function colorDe(p) {
-  const k = C3.color === 'cat' ? (p.cat || 'Sin categoría') : p.id;
-  const ord = C3.color === 'cat' ? (ordenCategorias() || [...new Set(P.map(x => x.cat))].sort()) : null;
-  const i = ord && ord.indexOf(k) >= 0 ? ord.indexOf(k) : hashTxt(k);
-  return PAL3[i % PAL3.length];
+  if (C3.color === 'cat') return colorCatC3(p.cat || 'Sin categoría');      // O11-3D: la misma paleta que el dibujo de la barra y de la orden
+  return PAL3[hashTxt(p.id) % PAL3.length];
 }
 
 /* cajas a cargar con los filtros vigentes */
@@ -2551,13 +2594,135 @@ function itemsCarga() {
 /* plan de carga: núcleo 3D con el factor de llenado de BI (T_PARAMETROS_EXPORTACION) */
 const N3 = nucleo3D();
 function empacar(items, k) { return N3.empacar(items, k, factorLlenado()); }
+/* ---------- O11-3D (0.9.14-CONT, 1-dic-2026) · la próxima orden y "Mi pedido" dentro del 3D ----------
+   Pedido del usuario (captura de HONDURAS en Contenedores): "¿por qué no puedo ver la próxima orden dentro del contenedor? ¿Qué es 'pronóstico
+   estimado' entonces? Creo que no hay cohesión entre estas dos secciones".
+   - Fuentes nuevas: "Próxima orden (propuesta)" (primera y elegida sola si el país tiene orden) y "Mi pedido (simulación)" (si el KAM guardó una
+     en "Armar mi pedido"). Los datos los da app_4 (window.O11.pedido3D: cajas por producto de la orden y la combinación de contenedores).
+   - Se cuenta como el motor: cada contenedor de la combinación (pueden ser de tipos distintos) recibe cajas por su m³ hasta su capacidad útil
+     (volumen × factor de llenado) y el más chico va al final; el acomodo físico usa ese mismo volumen + la tolerancia del 3 %. Si los cubos
+     estimados no entran en el dibujo, se avisa cuántas cajas sobran: nunca se abre un contenedor que la orden no tiene.
+   - Sin app_4 (portal de revisión) o sin propuesta en los datos, el 3D queda como antes. */
+const P3D = () => (window.O11 && window.O11.pedido3D) ? window.O11 : null;
+const esFuentePedido = f => f === 'orden' || f === 'mipedido';
+const FUENTES3_TXT = {
+  orden: ['Próxima orden (propuesta)', 'Las cajas de la próxima orden del país según el cálculo de pedido sugerido: cuándo pedir (cobertura y punto de reorden), cuánto (lo que falta para el objetivo) y en qué contenedores (contenedor óptimo). Propuesta sin validar.'],
+  mipedido: ['Mi pedido (simulación)', 'Lo que armaste en "Armar mi pedido": tus contenedores y su carga. Se guarda solo en este navegador.'],
+  kam: ['Tu forecast (lo que capturaste)', 'Lo que capturaste en "Capturar forecast" para los meses elegidos, pasado a cajas. No es una orden: sirve para ver cuánto espacio ocupa tu forecast.'],
+  alg: ['Pronóstico del algoritmo', 'Lo que el modelo estadístico proyecta con la venta de 3, 6 y 12 meses y la temporada, sin el ajuste del KAM. Sirve para comparar con tu forecast.'],
+  programados: ['Pedidos ya hechos, sin facturar', 'Pedidos abiertos que todavía no se facturan (Softland y el libro de validación de órdenes).'],
+  transito: ['Facturado, en camino', 'Facturas que ya salieron y todavía no llegan al distribuidor.'] };
+function fuentes3() {      // [valor, deshabilitada, motivo]
+  const o = P3D(), cl = C3.clase, prop = o && o.tienePropuesta(cl), ord = o ? o.meses3D(cl, 'orden') : [], mio = o ? o.meses3D(cl, 'mipedido') : [];
+  return [...(prop ? [['orden', !ord.length, ord.length ? '' : (o.sinOrden3D(cl) || 'sin orden en estos meses')]] : []), ...(mio.length ? [['mipedido', false, '']] : []),
+    ['kam', false, ''], ['alg', false, ''], ['programados', !hayOrdenes('programados'), 'Sin órdenes de esta fuente en los datos'], ['transito', !hayOrdenes('transito'), 'Sin órdenes de esta fuente en los datos']];
+}
+function fuenteAutoC3() {      // sin elección del KAM, la próxima orden; si el país no tiene, su forecast
+  const o = P3D(), cl = C3.clase, ord = o ? o.meses3D(cl, 'orden') : [], mio = o ? o.meses3D(cl, 'mipedido') : [];
+  if (C3.fuenteAuto === undefined || C3.fuente === C3.fuenteAuto) { C3.fuente = ord.length ? 'orden' : 'kam'; C3.fuenteAuto = C3.fuente; }
+  if (C3.fuente === 'orden' && !ord.length) { C3.fuente = 'kam'; C3.fuenteAuto = 'kam'; }
+  if (C3.fuente === 'mipedido' && !mio.length) { C3.fuente = ord.length ? 'orden' : 'kam'; C3.fuenteAuto = C3.fuente; }
+}
+function colorCatC3(cat) { const ord = ordenCategorias() || [...new Set(P.map(x => x.cat))].sort(), i = ord.indexOf(cat); return PAL3[(i >= 0 ? i : hashTxt(cat)) % PAL3.length]; }
+/* desde la barra O11, la orden o "Armar mi pedido": el 3D con esa fuente, país y mes */
+function c3Ver(cl, m, f) {
+  C3.clase = cl; C3.fuente = f; C3.fuenteAuto = f === 'orden' ? 'orden' : null; C3.desde = C3.hasta = m; C3.idx = 0; C3.prod = ''; C3.pres = ''; C3.orden = '';
+  const d = document.getElementById('o11'); if (d && d.open) d.close();
+  vista('contenedor'); requestAnimationFrame(() => { const s = document.querySelector('#v-contenedor .c3'); if (s) s.scrollIntoView({ block: 'start' }); });
+}
+/* plan de carga de una orden: el reparto por m³ del motor entre los contenedores de la combinación y el acomodo físico de cada uno */
+function planPedido3D(ped, lista) {
+  const nh = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(), tol = ped.tolerancia ?? 0.03;
+  const kDe = (t, cap) => lista.find(x => nh(x.id) === nh(t) || nh(x.nombre) === nh(t)) || lista.slice().sort((a, b) => Math.abs(a.largo * a.ancho * a.alto / 1e9 * (factorLlenado() || 0.85) - cap) - Math.abs(b.largo * b.ancho * b.alto / 1e9 * (factorLlenado() || 0.85) - cap))[0];
+  const items = ped.items.map(x => { const p = PID[x.id]; if (!p || !(x.cajas > 0)) return null;
+    const cod = (p.caja && p.caja.cod) || p.principal, c = p.codigos.find(cc => cc.cod === cod) || p.codigos[0] || { cod, pzPorU: p.uPz };
+    let e = empaque(p, c); const lado = Math.cbrt(x.m3Caja) * 1000;
+    if (e.cubo || e.estimada || e.ejemplo) e = Object.assign({}, e, { largo: lado, ancho: lado, alto: lado, cubo: true, estimada: false, ejemplo: false });      // el mismo m³ por caja que usó el motor
+    return Object.assign({}, e, { p, c, cajas: x.cajas, piezas: x.pz, pzCaja: x.pz / x.cajas, m3Caja: x.m3Caja, color: colorDe(p) }); }).filter(Boolean);
+  const resto = items.map(it => it.cajas), n = ped.tipos.length;
+  const unidades = ped.tipos.map((t, j) => {
+    const cap = ped.caps[j], k = kDe(t, cap), ult = j === n - 1, asig = new Map(); let m3 = 0;
+    items.forEach((it, i) => { if (!resto[i]) return; const cabe = ult ? resto[i] : Math.max(0, Math.floor((cap - m3) / it.m3Caja + 1e-9)), t2 = Math.min(resto[i], cabe); if (t2 > 0) { asig.set(it, t2); resto[i] -= t2; m3 += t2 * it.m3Caja; } });
+    const sub = [...asig.entries()].map(([it, cj]) => Object.assign({}, it, { cajas: cj, piezas: Math.round(cj * it.pzCaja) })).sort((a, b) => b.alto - a.alto || b.largo * b.ancho - a.largo * a.ancho);
+    const volK = k.largo * k.ancho * k.alto, pl = N3.empacar(sub, k, cap * 1e9 * (1 + tol) / volK);      // el volumen útil del motor + la tolerancia, no un contenedor nuevo
+    const cont = pl.conts[0] || { cajas: [], peso: 0, vol: 0, porItem: new Map() }, cajas = sub.reduce((a, it) => a + it.cajas, 0);
+    return { tipo: t, k, cap, m3, cajas, piezas: sub.reduce((a, it) => a + it.piezas, 0), sobran: cajas - cont.cajas.length, sub: { conts: [cont], noCaben: pl.noCaben, vol: cap * 1e9, k } };
+  });
+  return { pedido: true, unidades, conts: unidades.map(u => u.sub.conts[0]), k: unidades.length ? unidades[0].k : lista[0], vol: unidades.length ? unidades[0].sub.vol : 1, noCaben: [], items };
+}
+function leyendaPedido(plan) {
+  const g = new Map();
+  plan.items.forEach(it => { const k = C3.color === 'cat' ? (it.p.cat || 'Sin categoría') : it.p.nombre; const o = g.get(k) || { color: it.color, cajas: 0 }; o.cajas += it.cajas; g.set(k, o); });
+  return [...g.entries()].sort((a, b) => b[1].cajas - a[1].cajas).map(([k, o]) => `<span><i class="sw col" style="background:${o.color}"></i>${esc(C3.color === 'cat' ? nombreCat(k) : k)} · ${fN(o.cajas)} cajas</span>`).join('');
+}
+function fuentesHtml3() {
+  const fs = fuentes3();
+  return `<div class="c3-f c3-fuentes"><span id="c3-fuente-l">Qué cargar</span><div class="seg" role="group" aria-labelledby="c3-fuente-l">${fs.map(([v, dis, mot]) => `<button type="button" data-c3fuente="${esc(v)}" aria-pressed="${v === C3.fuente}"${dis ? ' disabled' : ''} title="${esc(FUENTES3_TXT[v][1] + (dis && mot ? ' · ' + mot : ''))}">${esc(FUENTES3_TXT[v][0])}</button>`).join('')}</div></div>`;
+}
+function queVes3(ped) {
+  const f = C3.fuente, t = FUENTES3_TXT[f], o = P3D(), sin = o && o.tienePropuesta(C3.clase) && !o.meses3D(C3.clase, 'orden').length ? o.sinOrden3D(C3.clase) : '';
+  return `<p class="c3-que"><b>Estás viendo: ${esc(t[0])}${ped ? ' · ' + esc(ml(ped.mes)) : ''}.</b> ${esc(t[1])}</p>
+    ${sin ? `<p class="aviso info c3-sin"><b>${esc(C3.clase)} no tiene orden en estos meses:</b> ${esc(sin)}.</p>` : ''}
+    <details class="c3-dif"><summary>¿En qué se diferencia cada fuente?</summary><ul>${fuentes3().map(([v]) => `<li><b>${esc(FUENTES3_TXT[v][0])}:</b> ${esc(FUENTES3_TXT[v][1])}</li>`).join('')}</ul></details>`;
+}
+function pintarPedido3D(box, ms, lista, ejemplo) {
+  const ped = P3D().pedido3D(C3.clase, C3.desde, C3.fuente);
+  if (!ped) { box.innerHTML = `<section class="panel c3" aria-labelledby="c3-t"><div class="panel-h"><h2 id="c3-t">Contenedores</h2></div>${fuentesHtml3()}${queVes3(null)}<p class="c3-msg">Sin orden para ${esc(C3.clase)} en ${esc(ml(C3.desde))}.</p></section>`; return; }
+  const plan = planPedido3D(ped, lista); C3.plan = plan; if (C3.idx >= plan.unidades.length) C3.idx = 0;
+  const u = plan.unidades[C3.idx], n = plan.unidades.length, pct = x => nf.format(Math.round(x * 100)) + ' %', capT = ped.caps.reduce((a, b) => a + b, 0), sob = plan.unidades.reduce((a, x) => a + x.sobran, 0);
+  const sel = (id, lbl, opts, val) => `<label class="c3-f"><span>${lbl}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const pesoT = plan.items.reduce((a, it) => a + it.cajas * it.peso, 0), sinPeso = plan.items.every(it => it.sinPeso);
+  box.innerHTML = `<section class="panel c3" aria-labelledby="c3-t" data-c3pedido="${esc(C3.fuente)}" data-cajas="${ped.cajas}" data-pz="${ped.pz}" data-m3="${ped.m3}" data-combo="${esc(ped.combo)}" data-tipos="${esc(plan.unidades.map(x => x.tipo).join('|'))}" data-ucajas="${plan.unidades.reduce((a, x) => a + x.cajas, 0)}" data-um3="${plan.unidades.reduce((a, x) => a + x.m3, 0)}" data-ull="${plan.unidades.map(x => (x.m3 / x.cap).toFixed(4)).join('|')}" data-sobran="${sob}" data-dibujadas="${plan.unidades.reduce((a, x) => a + x.sub.conts[0].cajas.length, 0)}">
+    <div class="panel-h"><h2 id="c3-t">Contenedores</h2><span class="nota">${esc(ped.combo)} · capacidad útil ${nf1.format(capT)} m³ (volumen × factor de llenado ${factorLlenado() ? nf.format(factorLlenado() * 100) + ' %' : ''}); hasta 3 % más cuenta como lleno</span></div>
+    ${fuentesHtml3()}
+    ${queVes3(ped)}
+    ${sob > 0 ? `<p class="aviso c3-sobran" data-sobran="${sob}"><b>En el dibujo sobran ${fN(sob)} cajas</b> porque las medidas por caja son estimadas (cubo del m³ por caja). Por m³, la ${C3.fuente === 'orden' ? 'orden' : 'carga'} entra en ${esc(ped.combo)}: no hace falta otro contenedor. Melissa confirma las medidas reales.</p>` : ''}
+    <div class="c3-filtros">
+      ${sel('c3-desde', C3.fuente === 'orden' ? 'Mes de la orden' : 'Mes', ms.map(m => [m, ml(m)]), C3.desde)}
+      ${sel('c3-clase', 'Distribuidor', D.clases.map(c => [c, c]), C3.clase)}
+      ${sel('c3-color', 'Color por', [['cat', 'Categoría'], ['prod', 'Producto']], C3.color)}
+      ${C3.fuente === 'orden' ? `<div class="c3-f"><span>&nbsp;</span><button type="button" class="btn" data-c3verorden="${esc(C3.clase)}" data-mes="${esc(C3.desde)}">Ver la orden completa</button></div>` : ''}
+    </div>
+    <div class="c3-kpis">
+      <div><span>Cajas a cargar</span><b data-c3k="cajas">${fN(ped.cajas)}</b><small>${fN(ped.pz)} pz · ${nf1.format(ped.m3)} m³ · ${sinPeso ? 'peso sin dato' : fN(pesoT) + ' kg'}</small></div>
+      <div><span>Contenedores ${C3.fuente === 'orden' ? 'de la orden' : 'de tu pedido'}</span><b data-c3k="n">${fN(n)}</b><small>${esc(ped.combo)}</small></div>
+      <div><span>Contenedor ${C3.idx + 1} de ${n}</span><b>${fN(u.cajas)} cajas</b><small>${esc(u.tipo)} · ${nf1.format(u.m3)} de ${nf1.format(u.cap)} m³</small></div>
+      <div><span>Ocupación de este contenedor</span><b data-c3k="ll">${pct(u.m3 / u.cap)}</b><small>de la capacidad útil, como el cálculo de la orden</small><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, u.m3 / u.cap * 100).toFixed(1)}%"></i></span></div>
+    </div>
+    ${n > 1 ? `<nav class="c3-nav" aria-label="Contenedores">${plan.unidades.map((x, i) => `<button type="button" class="c3-mini" data-c3idx="${i}" aria-pressed="${i === C3.idx}" aria-label="Contenedor ${i + 1}, ${esc(x.tipo)}: ${fN(x.cajas)} cajas, ${pct(x.m3 / x.cap)} de la capacidad útil"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, x.m3 / x.cap * 100).toFixed(0)}%"></i></span><small>${esc(x.tipo)} · ${pct(x.m3 / x.cap)}</small></button>`).join('')}</nav>` : ''}
+    <div class="c3-escena-box">
+      ${N3.barraHtml()}
+      <div id="c3-escena" class="c3-escena" role="img" aria-label="${esc(`${u.tipo}, contenedor ${C3.idx + 1} de ${n}: ${u.cajas} cajas, ${pct(u.m3 / u.cap)} de la capacidad útil. El detalle está en la tabla Plan de carga.`)}"><p class="c3-msg">Cargando…</p></div>
+      <div class="c3-tip" id="c3-tip" hidden></div>
+      <div class="c3-ctrl">
+        <button type="button" class="btn" data-c3cam="34">Vista 3/4</button><button type="button" class="btn" data-c3cam="puerta">Desde la puerta</button><button type="button" class="btn" data-c3cam="planta">Planta</button>
+        <button type="button" class="btn" id="c3-anim" data-c3anim>Repetir carga</button>
+        ${n > 1 ? `<button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button>` : ''}
+      </div>
+    </div>
+    <div class="legend c3-ley">${leyendaPedido(plan)}</div>
+    <p class="small muted">Los colores son los mismos del dibujo de la barra de arriba. <span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span>Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.</p>
+    <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${tablaPlanPedido(plan)}</details>
+  </section>`;
+  dibujar3D(plan);
+}
+function tablaPlanPedido(plan) {
+  const filas = []; plan.unidades.forEach((u, i) => (u.sub.conts[0].porItem || new Map()).forEach((nC, it) => filas.push([i + 1, u.tipo, it, nC])));
+  if (!filas.length) return '<p class="small muted">Sin carga.</p>';
+  return `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Tipo</th><th class="l">Producto</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th></tr></thead><tbody>
+    ${filas.map(([i, t, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(t)}</td><td class="l" style="white-space:normal">${esc(descB(it.c))}</td><td>${fN(nC)}</td><td>${fN(Math.round(nC * it.pzCaja))}</td><td class="l">${nf.format(it.largo / 10)} × ${nf.format(it.ancho / 10)} × ${nf.format(it.alto / 10)}${etiquetaMedida(it)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest("[data-c3verorden]"); if (b) o10Abrir(b.dataset.c3verorden, b.dataset.mes); });      // O11-3D: del 3D a la orden completa
+/* ---------- fin O11-3D ---------- */
 
 /* ---------- pantalla ---------- */
 function opcionesC3() {
+  if (!C3.clase || !D.clases.includes(C3.clase)) C3.clase = S.dist !== 'TODOS' ? S.dist : D.clases[0];      // O11-3D: el país primero (las fuentes dependen de él)
+  fuenteAutoC3();
   const ms = mesesFuente(C3.fuente);
-  if (!C3.clase || !D.clases.includes(C3.clase)) C3.clase = S.dist !== 'TODOS' ? S.dist : D.clases[0];
   if (!ms.includes(C3.desde)) C3.desde = ms.includes(MK[0]) ? MK[0] : ms[0];
-  if (!ms.includes(C3.hasta) || C3.hasta < C3.desde) C3.hasta = C3.desde;
+  if (!ms.includes(C3.hasta) || C3.hasta < C3.desde || esFuentePedido(C3.fuente)) C3.hasta = C3.desde;
   if (C3.prod && !P.some(p => p.id === C3.prod && p.clase === C3.clase)) C3.prod = '';
   return ms;
 }
@@ -2566,6 +2731,7 @@ const factorLlenado = () => { const x = EXPO || {}, pr = x.parametros || {}, f =
 function pintarContenedor() {
   const box = $('#v-contenedor'); if (!box) return;
   const ms = opcionesC3(), { lista, ejemplo } = contenedores(), k = lista.find(x => x.id === C3.tipo) || tipoInicial(lista); C3.tipo = k.id;
+  if (esFuentePedido(C3.fuente) && P3D()) return pintarPedido3D(box, ms, lista, ejemplo);      // O11-3D: la orden (o mi pedido) en sus contenedores
   const prods = P.filter(p => p.clase === C3.clase).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const pres = [...new Set(prods.flatMap(p => p.codigos.map(c => presDe(c).toLowerCase())))].filter(Boolean).sort();
   const items = itemsCarga(), plan = empacar(items, k); C3.plan = plan; if (C3.idx >= plan.conts.length) C3.idx = 0;
@@ -2577,11 +2743,11 @@ function pintarContenedor() {
   box.innerHTML = `<section class="panel c3" aria-labelledby="c3-t">
     <div class="panel-h"><h2 id="c3-t">Contenedores</h2><span class="nota">${esc(k.nombre)} · interior ${nf2.format(k.largo / 1000)} × ${nf2.format(k.ancho / 1000)} × ${nf2.format(k.alto / 1000)} m · ${nf1.format(k.largo * k.ancho * k.alto / 1e9)} m³${k.pesoMax ? ' · carga máxima ' + fN(k.pesoMax) + ' kg' : ''}</span></div>
     ${typeof o10Dist === 'function' ? o10Dist(C3.clase) : ''}
+    ${fuentesHtml3() + queVes3(null)}
     ${ejemplo || ejEmp ? `<p class="aviso info c3-ej"><b>Ejemplo.</b> ${ejemplo ? 'Contenedores con medidas ISO estándar. ' : ''}${ejEmp ? 'Las cajas usan medidas de empaque estimadas. ' : ''}Los datos reales de contenedores y empaques llegan con la próxima carga.</p>` : ''}
     ${items.some(i => i.cubo || i.estimada) ? `<p class="small muted c3-ej">${items.some(i => i.cubo) ? 'Medidas estimadas desde m³: las cajas sin largo, ancho y alto se dibujan como el cubo equivalente de su m³ por caja (T_EMPAQUES · M3_CAJA). ' : ''}${items.some(i => i.estimada) ? 'Algunas cajas no tienen medidas ni m³ en T_EMPAQUES: se dibujan con un tamaño estimado. ' : ''}${factorLlenado() ? 'Se llena hasta el ' + nf.format(factorLlenado() * 100) + ' % del volumen interior (factor de llenado de BI).' : ''}</p>` : (factorLlenado() ? `<p class="small muted c3-ej">Se llena hasta el ${nf.format(factorLlenado() * 100)} % del volumen interior (factor de llenado de BI).</p>` : '')}
     <details class="c3-filtros-box"${C3.filtros ?? !matchMedia('(max-width: 620px)').matches ? ' open' : ''}><summary>Filtros</summary><div class="c3-filtros">
       <div class="c3-f"><span>Contenedor</span>${seg('c3tipo', lista.map(x => [x.id, x.nombre]), C3.tipo)}</div>
-      <div class="c3-f"><span>Fuente</span>${seg('c3fuente', FUENTES3.map(([v, t]) => [v, t, esFuenteOrden(v) && !hayOrdenes(v)]), C3.fuente)}</div>
       ${sel('c3-desde', 'Desde', ms.map(m => [m, ml(m)]), C3.desde)}${sel('c3-hasta', 'Hasta', ms.filter(m => m >= C3.desde).map(m => [m, ml(m)]), C3.hasta)}
       ${sel('c3-clase', 'Distribuidor', D.clases.map(c => [c, c]), C3.clase)}
       ${sel('c3-prod', 'Producto', [['', 'Todos los productos']].concat(prods.map(p => [p.id, p.nombre])), C3.prod)}
@@ -2632,7 +2798,8 @@ function tablaPlan(plan) {
 async function dibujar3D(plan) {
   const el = $('#c3-escena'); if (!el) return;
   if (C3.escena) { C3.escena.destruir(); C3.escena = null; }
-  const h = await N3.pintarVista(el, plan, plan.conts[C3.idx], { btn: $('#c3-anim'), tip: $('#c3-tip'), redibujar: () => dibujar3D(C3.plan), vigente: () => C3.plan === plan && $('#c3-escena') === el,
+  const pv = plan.pedido ? plan.unidades[C3.idx].sub : plan;      // O11-3D: cada contenedor de la orden con su tipo y su volumen útil
+  const h = await N3.pintarVista(el, pv, pv.conts[plan.pedido ? 0 : C3.idx], { btn: $('#c3-anim'), tip: $('#c3-tip'), redibujar: () => dibujar3D(C3.plan), vigente: () => C3.plan === plan && $('#c3-escena') === el,
     tipHtml: (it, nC, k) => `<b>${esc(descB(it.c))}</b><span>${esc(cNom(it.c))}</span>${N3.lineasCaja(it, nC)}${capacidadBI(it.c.cod, k.id) ? `<span>Capacidad BI: ${fN(capacidadBI(it.c.cod, k.id).cajas)} cajas de este producto por contenedor</span>` : ''}` });
   if (h) C3.escena = h;
 }
@@ -3140,8 +3307,8 @@ function bloqueCaptura(p, c) {
     ${K82_ANT.length || K82_SIG.length ? `<div class="k82-nav">${k82Boton('ant', 'chip')}${k82Boton('sig', 'chip')}</div>` : ''}
     <div class="meses${k82Tira() ? ' k82-tira' : ''}" data-k82-c="${esc(c.id)}">${k82MesesDet(p, c)}`;      // 082-MESES: anteriores + captura + siguientes
   h += `</div><div style="display:flex;gap:8px;flex-wrap:wrap">
-    ${c.cod === p.principal && c.pzPorU && puedeCopiarEst(p) ? `<button type="button" class="btn" data-usar-alg="${esc(c.id)}"${VENCIDO ? ' disabled' : ''}>${estLanz(p) ? 'Copiar el estimado de lanzamiento' : 'Copiar el pronóstico estimado'}</button>` : ''}
-    <button type="button" class="btn" data-volver="${esc(c.id)}"${VENCIDO ? ' disabled' : ''}>Volver a mi formulario</button></div></div>`;
+    ${c.cod === p.principal && c.pzPorU && puedeCopiarEst(p) ? `<button type="button" class="btn" data-usar-alg="${esc(c.id)}"${VENCIDO ? ' disabled' : ''} title="Pone en las casillas de este código el pronóstico estimado de cada mes (lo puedes deshacer con «Volver a mi formulario»)">${estLanz(p) ? 'Copiar el estimado de lanzamiento' : 'Copiar el pronóstico estimado'}</button>` : ''}
+    <button type="button" class="btn" data-volver="${esc(c.id)}"${VENCIDO ? ' disabled' : ''} title="Deshace tus cambios de este código: vuelve a los números de tu formulario vigente">Volver a mi formulario</button></div></div>`;
   return h;
 }
 function textoCierre(p) {
@@ -3273,7 +3440,7 @@ function pintarDetalle(p) {
   </div>
   <p class="lectura" id="det-lectura">${lecturaProducto(p)}</p>
   <section class="panel"><div class="panel-h"><h2>Mes a mes</h2><span class="nota">${esc(uNom(p))}</span>
-    <span class="der"><button type="button" class="chip" id="b-desde2" aria-pressed="${S.desde === '2024-01'}">Desde 2024</button><button type="button" class="chip" data-tabla="ch-prod" aria-pressed="false">Ver tabla</button></span></div>
+    <span class="der"><button type="button" class="chip" id="b-desde2" aria-pressed="${S.desde === '2024-01'}" title="Mostrar el gráfico desde enero de 2024 (si no, desde enero de 2025)">Desde 2024</button><button type="button" class="chip" data-tabla="ch-prod" aria-pressed="false" title="Ver los números del gráfico en una tabla">Ver tabla</button></span></div>
     <div class="chart" id="ch-prod"></div><div class="legend" id="lg-prod"></div><div id="ch-prod-tb"></div></section>
   ${o10Prod(p)}
   ${r92Html(p)}
@@ -3630,7 +3797,7 @@ function unidRepintar(p) {
 const unidProdsKam = () => P.filter(p => enDist(p) && p.cap.length);
 function unidContador() {
   const n = unidProdsKam().filter(p => unidPend(p).length).length;
-  return `<span id="unid-cont-w">${n ? `<button type="button" class="chip unid-cont" data-unid-ir title="Ir al primer producto con un posible error de unidades">${n} ${n === 1 ? 'aviso' : 'avisos'} de unidades: ir al primero</button>` : ''}</span>`;
+  return `<span id="unid-cont-w">${n ? `<button type="button" class="chip unid-cont" data-unid-ir title="Ir al primer producto con un posible error de unidades">Ir al primer posible error de unidades (${n} ${n === 1 ? 'producto' : 'productos'})</button>` : ''}</span>`;
 }
 function unidConfirmar(p, ctx) {
   const mot = (($(`#unid-mot-${sid(p.id)}-${ctx}`) || {}).value || '').trim().slice(0, 140), en = new Date().toISOString(), pend = unidPend(p);
@@ -3849,8 +4016,8 @@ if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElemen
    Un producto (productos[] con casillas, p.cap) se cierra cuando el KAM ya lo revisó: sus casillas, botones y comentario quedan bloqueados
    hasta reabrirlo. Se guarda en la captura, en CADA línea de captura del producto (lineas[CLASE__COD]): listo (true/false), listoEn (ISO) y
    listoPor (correo), junto con los valores (guardar › k72Cuerpo), así que se sincroniza como el resto (portal.js › almacen guarda el cuerpo tal cual).
-   Estados (k72Estado): cerrado · progreso (editado o con comentario, sin cerrar) · pendiente (sin tocar). Ícono + texto, nunca solo color.
-   Cierre total (#b-listo): muestra "N de M productos cerrados"; con productos sin cerrar abre #k72-dlg (pendientes por distribuidor,
+   Estados (k72Estado): cerrado · progreso (editado o con comentario, sin marcar como listos) · pendiente (sin tocar). Ícono + texto, nunca solo color.
+   Cierre total (#b-listo): muestra "N de M productos listos"; con productos sin marcar como listos abre #k72-dlg (pendientes por distribuidor,
    "Cerrar igual" o "Ir al primero pendiente"). Captura vencida (VENCIDO) o solo lectura de BI (body.solo-lectura): se ve todo, no se cierra.
    Ganchos en código ajeno: setKam, guardar, pintarEnvio, pintarDetalle (app_3); listaCaptura, grupoCap, pintarGrid, pintarResumenCap,
    pintarDistribuidores (app_2). Evento propio: fcst:cierre {clase, id, listo}. */
@@ -3859,7 +4026,7 @@ const LS_K72 = 'portal-k72-' + CID;
 K72.avPl = true;      // UX-1201: avance plegado (el detalle por distribuidor se abre con "Avance"); se recuerda lo que el KAM elija
 try { const g = JSON.parse(localStorage.getItem(LS_K72) || 'null'); if (g && typeof g.plegar === 'boolean') K72.plegar = g.plegar; if (g && typeof g.avPl === 'boolean') K72.avPl = g.avPl; } catch (e) { }
 function k72GuardarPref() { try { localStorage.setItem(LS_K72, JSON.stringify({ plegar: K72.plegar, avPl: K72.avPl })); } catch (e) { } }
-const K72_EST = { pendiente: 'Pendiente', progreso: 'En progreso', cerrado: 'Cerrado' };
+const K72_EST = { pendiente: 'Pendiente', progreso: 'En progreso', cerrado: 'Listo' };
 const K72_ICO = {
   pendiente: '<svg class="k72-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 1.9"/></svg>',
   progreso: '<svg class="k72-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg>',
@@ -3882,10 +4049,10 @@ const k72Plegado = p => K72.plegar && K72.filtro !== 'cerrado' && k72Cerrado(p);
 const k72Pill = e => `<span class="k72-est k72-${e}">${K72_ICO[e]}<span>${K72_EST[e]}</span></span>`;
 function k72Quien(por) { if (!por) return ''; const yo = $('#persona span'); return por === uid && yo && yo.textContent ? yo.textContent : por; }
 function k72Cuando(iso) { const f = new Date(iso); return isNaN(f) ? '' : f.toLocaleDateString('es-CR', { day: 'numeric', month: 'short' }) + ' ' + f.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' }); }
-function k72CerradoTxt(p) { const x = k72Linea(p.cap[0].id); return 'Cerrado' + (x.en ? ' el ' + k72Cuando(x.en) : '') + (x.por ? ' · ' + k72Quien(x.por) : ''); }
+function k72CerradoTxt(p) { const x = k72Linea(p.cap[0].id); return 'Listo' + (x.en ? ' el ' + k72Cuando(x.en) : '') + (x.por ? ' · ' + k72Quien(x.por) : ''); }
 function k72Boton(p) {
   const on = k72Cerrado(p), dis = k72Puede() ? '' : ` disabled title="${esc(k72PorQue())}"`;
-  return `<button type="button" class="btn k72-btn${on ? '' : ' k72-cerrar'}" data-k72="${esc(p.id)}" aria-label="${esc((on ? 'Reabrir ' : 'Cerrar ') + p.nombre + ' de ' + p.clase)}"${dis}>${on ? 'Reabrir' : 'Cerrar producto'}</button>`;
+  return `<button type="button" class="btn k72-btn${on ? '' : ' k72-cerrar'}" data-k72="${esc(p.id)}" aria-label="${esc((on ? 'Reabrir ' : 'Marcar listo ') + p.nombre + ' de ' + p.clase)}"${dis}>${on ? 'Reabrir' : 'Marcar listo'}</button>`;
 }
 /* fila de título del producto en la grilla de Capturar */
 function k72Grupo(p) { const pl = k72Plegado(p); return `<span class="k72-g" data-k72-g="${esc(p.id)}">${k72Pill(k72Estado(p))}${k72Boton(p)}${pl ? `<span class="small muted">${esc(k72Cuando(k72Linea(p.cap[0].id).en))}${k72Cuando(k72Linea(p.cap[0].id).en) ? ' · ' : ''}códigos ocultos</span>` : ''}</span>`; }
@@ -3894,7 +4061,7 @@ const k72PillDet = p => p.cap.length ? `<span class="k72-g" data-k72-g="${esc(p.
 function k72BarraDet(p) {
   if (!p.cap.length) return '';
   const on = k72Cerrado(p);
-  return `<div class="k72-det"><span class="small ${on ? '' : 'muted'}">${on ? esc(k72CerradoTxt(p)) + '. Para cambiar algo, reábrelo.' : 'Cuando termines de revisarlo, ciérralo: las casillas quedan bloqueadas hasta que lo reabras.'}</span>
+  return `<div class="k72-det"><span class="small ${on ? '' : 'muted'}">${on ? esc(k72CerradoTxt(p)) + '. Para cambiar algo, reábrelo.' : 'Cuando termines de revisarlo, márcalo como listo: las casillas quedan bloqueadas hasta que lo reabras.'}</span>
     <span class="k72-det-b">${k72Boton(p)}<button type="button" class="btn" data-k72-sig>Siguiente pendiente</button></span></div>`;
 }
 function k72Barra(n) { const w = k => n.total ? (n[k] * 100 / n.total).toFixed(1) + '%' : '0%'; return `<span class="k72-bar" aria-hidden="true"><i class="c" style="width:${w('cerrado')}"></i><i class="p" style="width:${w('progreso')}"></i></span>`; }
@@ -3902,24 +4069,24 @@ const k72Resto = n => `${n.progreso} en progreso · ${n.pendiente} ${n.pendiente
 /* columna de la pestaña Distribuidores */
 function k72CeldaDist(cl) {
   const n = k72Cuenta(k72Prods(cl)); if (!n.total) return '—';
-  return `<span class="k72-dc">${n.cerrado === n.total ? K72_ICO.cerrado : ''}${n.cerrado} de ${n.total} cerrados</span>${k72Barra(n)}<small class="muted" style="display:block">${k72Resto(n)}</small>`;
+  return `<span class="k72-dc">${n.cerrado === n.total ? K72_ICO.cerrado : ''}${n.cerrado} de ${n.total} listos</span>${k72Barra(n)}<small class="muted" style="display:block">${k72Resto(n)}</small>`;
 }
 /* franja de avance de la pestaña Capturar (también repinta estados, bloqueo de casillas y el botón de cierre total) */
 function k72PintarAvance(ligero) {      // 094: ligero = mientras se escribe (sin recorrer estados y casillas de toda la grilla)
   const box = $('#k72-avance');
   if (box) {
     const tot = k72Cuenta(k72Prods()), sel = k72Cuenta(k72Prods(S.dist)), cls = D.clases.filter(cl => k72Prods(cl).length);
-    const fil = [['todos', 'Todos', sel.total], ['pendiente', 'Pendientes', sel.pendiente], ['progreso', 'En progreso', sel.progreso], ['cerrado', 'Cerrados', sel.cerrado]];
+    const fil = [['todos', 'Todos', sel.total], ['pendiente', 'Pendientes', sel.pendiente], ['progreso', 'En progreso', sel.progreso], ['cerrado', 'Listos', sel.cerrado]];
     const listo = envio && envio.estado === 'listo';
-    /* 094 (revisión): una sola fila: plegar · barra total y "x de y cerrados" · chips por distribuidor con su x/y (desplazables) · Siguiente pendiente.
-       Los filtros Pendientes / En progreso / Cerrados pasan a la fila de búsqueda (#k72-fil). */
+    /* 094 (revisión): una sola fila: plegar · barra total y "x de y listos" · chips por distribuidor con su x/y (desplazables) · Siguiente pendiente.
+       Los filtros Pendientes / En progreso / Listos pasan a la fila de búsqueda (#k72-fil). */
     const fb = document.activeElement && document.activeElement.closest && document.activeElement.closest('#k72-avance') ? document.activeElement.dataset : null;
     box.innerHTML = `<button type="button" class="k94-avt" data-k94-av aria-label="Avance por distribuidor" aria-expanded="${!K72.avPl}" aria-controls="k94-avc" title="${K72.avPl ? 'Ver el avance por distribuidor' : 'Ocultar el avance por distribuidor'}"><span aria-hidden="true">${K72.avPl ? '▸' : '▾'}</span> <span id="k72-t">Avance</span></button>
-      <span class="k94-avb">${k72Barra(tot)}<span class="k94-avn"><b>${tot.cerrado} de ${tot.total}</b><span class="k94-lgo"> cerrados</span>${tot.progreso ? `<span class="muted"> · ${tot.progreso} en progreso</span>` : ''}</span></span>
+      <span class="k94-avb">${k72Barra(tot)}<span class="k94-avn"><b>${tot.cerrado} de ${tot.total}</b><span class="k94-lgo"> listos</span>${tot.progreso ? `<span class="muted"> · ${tot.progreso} en progreso</span>` : ''}</span></span>
       ${listo ? `<span class="pill good k94-listo" title="${esc('Forecast marcado como listo' + (envio.en ? ' el ' + k72Cuando(envio.en) : '') + (envio.por ? ' · ' + k72Quien(envio.por) : ''))}">${K72_ICO.cerrado} Listo</span>` : ''}
       <span class="k94-avc scrollx" id="k94-avc"${K72.avPl ? ' hidden' : ''} role="group" aria-label="Avance por distribuidor; toca uno para ver solo ese">${cls.length > 1 ? cls.map(cl => { const n = k72Cuenta(k72Prods(cl)), on = S.dist === cl;
-        return `<button type="button" class="k72-d k94-d${n.cerrado === n.total ? ' completo' : ''}" data-d="${esc(on ? 'TODOS' : cl)}" data-k72-cl="${esc(cl)}" aria-pressed="${on}" title="${esc(cl + ': ' + n.cerrado + ' de ' + n.total + ' cerrados · ' + k72Resto(n))}">${n.cerrado === n.total ? K72_ICO.cerrado : ''}${esc(cl)} <b>${n.cerrado}/${n.total}</b>${k72Barra(n)}</button>`; }).join('') : ''}<button type="button" class="chip k94-pl" data-k72-plegar aria-pressed="${K72.plegar}" title="Los productos cerrados pasan al final de la lista y se ve solo su título">Cerrados al final</button></span>
-      <button type="button" class="btn pri k94-sig" data-k72-sig>Siguiente pendiente</button>`;
+        return `<button type="button" class="k72-d k94-d${n.cerrado === n.total ? ' completo' : ''}" data-d="${esc(on ? 'TODOS' : cl)}" data-k72-cl="${esc(cl)}" aria-pressed="${on}" title="${esc(cl + ': ' + n.cerrado + ' de ' + n.total + ' listos · ' + k72Resto(n))}">${n.cerrado === n.total ? K72_ICO.cerrado : ''}${esc(cl)} <b>${n.cerrado}/${n.total}</b>${k72Barra(n)}</button>`; }).join('') : ''}<button type="button" class="chip k94-pl" data-k72-plegar aria-pressed="${K72.plegar}" title="Los productos listos pasan al final de la lista y se ve solo su título">Listos al final</button></span>
+      <button type="button" class="btn pri k94-sig" data-k72-sig title="Te lleva al próximo producto que todavía no marcaste como listo">Siguiente pendiente</button>`;
     if (fb) { const sel2 = fb.k72Cl ? `[data-k72-cl="${CSS.escape(fb.k72Cl)}"]` : 'k94Av' in fb ? '[data-k94-av]' : 'k72Plegar' in fb ? '[data-k72-plegar]' : 'k72Sig' in fb ? '[data-k72-sig]' : null; const e2 = sel2 && box.querySelector(sel2); if (e2) e2.focus({ preventScroll: true }); }
     const ff = $('#k72-fil');
     if (ff) { const fa = document.activeElement && document.activeElement.closest && document.activeElement.closest('#k72-fil') ? document.activeElement.dataset.k72F : null;
@@ -3946,7 +4113,7 @@ function k72PintarListo() {
   const b = $('#b-listo'); if (!b) return;
   const n = k72Cuenta(k72Prods()), listo = envio && envio.estado === 'listo';
   b.classList.add('k72-listo');
-  b.innerHTML = `<span>${listo ? 'Volver a marcar como listo' : 'Marcar <span class="k94-lgo">forecast </span>como listo'}</span><small class="k72-av">${n.cerrado} de ${n.total} productos cerrados</small>`;
+  b.innerHTML = `<span>${listo ? 'Volver a marcar como listo' : 'Marcar <span class="k94-lgo">forecast </span>como listo'}</span><small class="k72-av">${n.cerrado} de ${n.total} productos listos</small>`;
   if (!k72Puede()) b.disabled = true;
 }
 /* cerrar (on) o reabrir un producto: todas sus líneas de captura, con fecha y persona */
@@ -3976,18 +4143,18 @@ function k72Despues(p, on, btn) {
     if (sig) { S.capProd = sig.id; pintarCapGraf(); }
   }
 }
-/* siguiente producto sin cerrar, en el orden de la captura (distribuidor y valor); si el distribuidor elegido ya está todo cerrado, el siguiente distribuidor */
+/* siguiente producto sin marcar como listos, en el orden de la captura (distribuidor y valor); si el distribuidor elegido ya está todo listo, el siguiente distribuidor */
 function k72Base() { return P.filter(p => enDist(p) && p.cap.length).sort((a, b) => a.clase.localeCompare(b.clase) || pv(b, algPz6(b)) - pv(a, algPz6(a))); }
 function k72Siguiente(desde) {
   let L = k72Base();
   if (!L.some(p => !k72Cerrado(p)) && S.dist !== 'TODOS') {
     const otro = P.filter(p => p.cap.length && !k72Cerrado(p)).sort((a, b) => a.clase.localeCompare(b.clase))[0];
-    if (otro) { toast(`${S.dist}: todo cerrado. Sigue ${otro.clase}`); S.dist = otro.clase; S.capLim = CAP_LIM; pintarEncabezado(); L = k72Base(); desde = null; }
+    if (otro) { toast(`${S.dist}: todo listo. Sigue ${otro.clase}`); S.dist = otro.clase; S.capLim = CAP_LIM; pintarEncabezado(); L = k72Base(); desde = null; }
   }
   const i = desde ? L.findIndex(p => p.id === desde) : -1;
   const orden = i >= 0 ? L.slice(i + 1).concat(L.slice(0, i)) : L;      // después del actual y, al final, vuelve al principio
   const sig = orden.find(p => !k72Cerrado(p)) || L.find(p => !k72Cerrado(p));
-  if (!sig) toast('No quedan productos sin cerrar');
+  if (!sig) toast('No quedan productos sin marcar como listos');
   return sig || null;
 }
 function k72IrA(p) {
@@ -4003,14 +4170,14 @@ function k72IrA(p) {
   const inp = [...fila.querySelectorAll('.inp')].find(e => !e.readOnly);
   if (inp) inp.focus({ preventScroll: true }); else { const b = fila.querySelector('[data-k72]'); if (b) b.focus({ preventScroll: true }); }
 }
-/* diálogo del cierre total con productos sin cerrar */
+/* diálogo del cierre total con productos sin marcar como listos */
 function k72Dialogo() {
   const d = $('#k72-dlg'); if (!d) return false;
   const n = k72Cuenta(k72Prods()), falta = n.total - n.cerrado;
   const filas = D.clases.map(cl => { const ps = k72Prods(cl).filter(p => !k72Cerrado(p)); return ps.length ? [cl, k72Cuenta(ps), ps.length] : null; }).filter(Boolean);
-  d.innerHTML = `<div class="dx-h"><div><span class="eyebrow">Marcar forecast como listo</span><h1 id="k72-dlg-t">Quedan ${falta} ${falta === 1 ? 'producto' : 'productos'} sin cerrar</h1></div></div>
-    <div class="dx-b"><p>Llevas ${n.cerrado} de ${n.total} productos cerrados. Puedes ir al primero pendiente o marcar el forecast como listo igual: lo que no cerraste queda con los números que tiene hoy.</p>
-    <ul class="k72-pl" aria-label="Productos sin cerrar por distribuidor">${filas.map(([cl, c, k]) => `<li><span><b>${esc(cl)}</b> <span class="muted">${k} sin cerrar${c.progreso ? ' · ' + c.progreso + ' en progreso' : ''}</span></span><button type="button" class="chip" data-k72-ir="${esc(cl)}" aria-label="Ir al primero pendiente de ${esc(cl)}">Ir</button></li>`).join('')}</ul>
+  d.innerHTML = `<div class="dx-h"><div><span class="eyebrow">Marcar forecast como listo</span><h1 id="k72-dlg-t">Quedan ${falta} ${falta === 1 ? 'producto sin marcar como listo' : 'productos sin marcar como listos'}</h1></div></div>
+    <div class="dx-b"><p>Llevas ${n.cerrado} de ${n.total} productos listos. Puedes ir al primero pendiente o marcar el forecast como listo igual: lo que no cerraste queda con los números que tiene hoy.</p>
+    <ul class="k72-pl" aria-label="Productos sin marcar como listos por distribuidor">${filas.map(([cl, c, k]) => `<li><span><b>${esc(cl)}</b> <span class="muted">${k} sin marcar como listos${c.progreso ? ' · ' + c.progreso + ' en progreso' : ''}</span></span><button type="button" class="chip" data-k72-ir="${esc(cl)}" aria-label="Ir al primero pendiente de ${esc(cl)}">Ir</button></li>`).join('')}</ul>
     <form method="dialog" class="k72-acc"><button class="btn" value="">Cancelar</button><button class="btn" value="cerrar">Cerrar igual</button><button class="btn pri" value="ir" autofocus>Ir al primero pendiente</button></form></div>`;
   d.returnValue = ''; d.showModal(); return true;
 }
@@ -4020,7 +4187,7 @@ function k72Dialogo() {
     if (v === 'ir') { const p = k72Siguiente(null); if (p) k72IrA(p); }
     if (v === 'cerrar') { K72.forzar = true; const b = $('#b-listo'); if (b) b.click(); }
   }); }
-/* el cierre total pasa por aquí antes que el manejador de siempre (fase de captura): con productos sin cerrar, primero el diálogo */
+/* el cierre total pasa por aquí antes que el manejador de siempre (fase de captura): con productos sin marcar como listos, primero el diálogo */
 document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('#b-listo'); if (!b) return;
   if (K72.forzar) { K72.forzar = false; return; }
@@ -4031,7 +4198,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('click', ev => {
   const t = ev.target.closest && ev.target.closest('[data-k72],[data-k72-f],[data-k72-sig],[data-k72-plegar],[data-k72-ir],[data-k94-av],.k72-d'); if (!t) return;
   const ds = t.dataset;
-  if (ds.k72) { const p = PID[ds.k72]; if (!p) return; const on = !k72Cerrado(p); if (!k72Poner(p, on)) return; toast(on ? (K72.guardados ? `Se ${K72.guardados === 1 ? 'guardó 1 cambio' : 'guardaron ' + K72.guardados + ' cambios'} y se cerró el producto` : 'Producto cerrado: sus casillas quedan bloqueadas') : 'Producto reabierto'); k72Despues(p, on, t); return; }
+  if (ds.k72) { const p = PID[ds.k72]; if (!p) return; const on = !k72Cerrado(p); if (!k72Poner(p, on)) return; toast(on ? (K72.guardados ? `Se ${K72.guardados === 1 ? 'guardó 1 cambio' : 'guardaron ' + K72.guardados + ' cambios'} y se cerró el producto` : 'Producto listo: sus casillas quedan bloqueadas') : 'Producto reabierto'); k72Despues(p, on, t); return; }
   if (ds.k72F) { K72.filtro = ds.k72F; S.capLim = CAP_LIM; pintarGrid(); const b = document.querySelector(`[data-k72-f="${ds.k72F}"]`); if (b) b.focus(); return; }
   if ('k72Plegar' in ds) { K72.plegar = !K72.plegar; k72GuardarPref(); pintarGrid(); const b = document.querySelector('[data-k72-plegar]'); if (b) b.focus(); return; }
   if ('k94Av' in ds) { K72.avPl = !K72.avPl; k72GuardarPref(); k72PintarAvance(true); const b = document.querySelector('[data-k94-av]'); if (b) b.focus(); return; }
@@ -4179,6 +4346,11 @@ function r92Resumen(p) {
 }
 /* PF-0911 (2.ª vuelta): r92Resumen ya no se pinta en la grilla de la 094, así que su píldora "tarde" no se veía. La misma píldora va en la
    línea de cada producto de Capturar (app_2 › fila de la grilla). "Tarde" no depende de lo que escribe el KAM: no hace falta refrescarla. */
+function r92TardeTxt(p) {      // UX-1201b: el porqué de la "OC tarde", para el indicador de avisos y sus explicaciones
+  if (!r92(p)) return '';
+  const ta = MK.filter(m => r92Estado(p, m) === 'tarde'); if (!ta.length) return '';
+  return 'OC tarde en ' + ta.map(m => ml(m)).join(', ') + ': la orden para que llegue en ese mes ya tenía que estar hecha (' + ta.map(m => fechaCorta((r92Mes(p, m) || {}).ocLimite || '')).join(', ') + '); lo que falta pasa al mes siguiente.';
+}
 function r92TardePill(p) {
   if (!r92(p)) return '';
   const ta = MK.filter(m => r92Estado(p, m) === 'tarde'); if (!ta.length) return '';
@@ -4438,7 +4610,7 @@ function o10CapBar() {
   if (items.length === 1) { const [c, pc] = items[0];
     el.innerHTML = `<span><b>Próxima orden de ${esc(c)}:</b></span>${o10Btn(c, pc.proximaOrden.mes, null, `${esc(ml(pc.proximaOrden.mes))} · ${esc(cont097(pc, pc.proximaOrden))} · Ver la orden`)}<span class="muted">propuesta de compra, sin validar · producto por producto</span>`; return; }
   /* con "Todos", plegada en una línea: la grilla sigue arriba en la primera pantalla del celular (qa094) */
-  el.innerHTML = `<details class="o10-capd"><summary><b>Próxima orden por país</b> <span class="muted">· ${items.length} países · toca para ver la orden producto por producto</span></summary><div class="o10-capl">${items.map(([c, pc]) => o10Btn(c, pc.proximaOrden.mes, null, esc(c) + ' · ' + esc(ml(pc.proximaOrden.mes)))).join('')}<span class="muted">propuesta de compra, sin validar</span></div></details>`;
+  el.innerHTML = `<details class="o10-capd"><summary title="Propuesta de compra por país (sin validar): toca para elegir un país y ver su orden producto por producto"><b>Próxima orden por país</b> <span class="muted">(${items.length})</span> <span aria-hidden="true">▾</span></summary><div class="o10-capl">${items.map(([c, pc]) => o10Btn(c, pc.proximaOrden.mes, null, esc(c) + ' · ' + esc(ml(pc.proximaOrden.mes)))).join('')}<span class="muted">propuesta de compra, sin validar</span></div></details>`;
 }
 /* Distribuidores: la próxima orden del país con su botón */
 function o10Dist(cl) {
@@ -4526,17 +4698,20 @@ const LS_UXAV = 'portal-uxav-' + CID;
 const UXAV = (() => { try { const g = JSON.parse(sessionStorage.getItem(LS_UXAV) || 'null'); if (g && typeof g === 'object') return { todos: !!g.todos, ab: g.ab || {} }; } catch (e) { } return { todos: false, ab: {} }; })();
 function uxAvGuardar() { try { sessionStorage.setItem(LS_UXAV, JSON.stringify(UXAV)); } catch (e) { } }
 const uxAvAbierto = id => UXAV.ab[id] != null ? !!UXAV.ab[id] : UXAV.todos;
+function uxAvTodos() { return UXAV.todos; }      // UX-1201b: el enlace de la fila de filtros dice lo que va a hacer
 function uxAvPoner(id, abrir) {
   UXAV.ab[id] = !!abrir; uxAvGuardar();
   const pr = document.querySelector(`#grid .pr[data-g="${CSS.escape(id)}"]`); if (!pr) return;
   pr.classList.toggle('ux-avc', !abrir);
   pr.querySelectorAll('[data-uxav]').forEach(b => b.setAttribute('aria-expanded', String(!!abrir)));
+  if (abrir) { const pn = [...pr.querySelectorAll('.ux-avo:not([hidden]),.unid-row:not([hidden])')].pop(), cj = pr.closest('.cap-wrap'), sl = cj ? cj.scrollLeft : 0;      // UX-1201b: la explicación a la vista (no bajo los totales)
+    if (pn) { pn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (cj) cj.scrollLeft = sl; } }
 }
 document.addEventListener('click', ev => {
   const t = ev.target; if (!t.closest) return;
   const b = t.closest('[data-uxav]'); if (b) { const id = b.dataset.uxav; uxAvPoner(id, !uxAvAbierto(id)); return; }
   const td = t.closest('[data-uxav-todos]');
-  if (td) { UXAV.todos = td.dataset.uxavTodos === '1'; UXAV.ab = {}; uxAvGuardar(); $$('#grid .pr').forEach(pr => { pr.classList.toggle('ux-avc', !UXAV.todos); pr.querySelectorAll('[data-uxav]').forEach(x => x.setAttribute('aria-expanded', String(UXAV.todos))); }); toast(UXAV.todos ? 'Avisos abiertos debajo de cada producto' : 'Avisos plegados: toca el indicador junto al nombre para ver uno'); }
+  if (td) { UXAV.todos = td.dataset.uxavTodos === '1'; UXAV.ab = {}; uxAvGuardar(); $$('#grid .pr').forEach(pr => { pr.classList.toggle('ux-avc', !UXAV.todos); pr.querySelectorAll('[data-uxav]').forEach(x => x.setAttribute('aria-expanded', String(UXAV.todos))); }); toast(UXAV.todos ? 'Avisos abiertos debajo de cada producto' : 'Avisos plegados: toca el indicador junto al nombre para ver uno'); uxCapConteos(); }
 });
 /* tocar "Es correcto", "Corregir", "Confirmar" o "Cancelar" abre los avisos de ese producto antes de que se repinte (el foco tiene adónde ir) */
 document.addEventListener('click', ev => {
@@ -4545,12 +4720,13 @@ document.addEventListener('click', ev => {
 }, true);
 /* fila de los avisos que no son de unidades (riesgo de quiebre, sobrestock, dato a revisar, sin venta, forecast anterior…), con su texto completo */
 function uxAvOtros(p) {
-  const a = alertas(p).map(([c, x]) => [c, x]).concat(avisosCaptura(p).map(([c, x]) => [c === 'nota' ? 'nota' : c, x]));
+  const tt = r92TardeTxt(p), a = (tt ? [['bad', tt]] : []).concat(alertas(p).map(([c, x]) => [c, x]), avisosCaptura(p).map(([c, x]) => [c === 'nota' ? 'nota' : c, x]));      // UX-1201b: con la OC tarde
   return a.length ? `<ul>${a.map(([c, x]) => `<li class="${esc(c || 'nota')}">${esc(x)}</li>`).join('')}</ul>` : '';
 }
 
 pintarEncabezado(); pintarMetodo(); vista('tendencia');
-if (window.O11) window.O11.montar({ D, S, PID, nomVis: typeof nomVis === 'function' ? nomVis : null, claseC3: () => C3.clase });      // O11: barra "Próximas órdenes" y diálogo (app_4)
+if (window.O11) window.O11.montar({ D, S, PID, nomVis: typeof nomVis === 'function' ? nomVis : null, claseC3: () => C3.clase,      // O11: barra "Próximas órdenes" y diálogo (app_4)
+  ver3D: c3Ver, colorDe: id => (PID[id] ? colorDe(PID[id]) : null), colorCat: colorCatC3 });      // O11-3D: "Ver en 3D" y la misma paleta que el 3D (app_2)
 /* 25-nov · órdenes de exportación en vivo: si la cuenta puede leer ordenes.json (rol EXPORTACION), reemplaza el tránsito y los pedidos
    programados del generador (app_1_base.js › aplicarOrdenesVivo). Si no, queda lo de datos.json. Solo en la web (portal.js › portalOrdenes). */
 if (typeof window.portalOrdenes === 'function' && conExportacion()) {
@@ -5663,13 +5839,14 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   };
   const elegidaDe = o => opcionesDe(o).find(x => x.elegida) || null;
   const catDe = id => { const p = prod(id); return (p && p.cat) || 'Sin categoría'; };
-  const colorCat = (() => { const m = new Map(); return c => { if (!m.has(c)) m.set(c, PAL[m.size % PAL.length]); return m.get(c); }; })();
+  const colorCat0 = (() => { const m = new Map(); return c => { if (!m.has(c)) m.set(c, PAL[m.size % PAL.length]); return m.get(c); }; })();
+  const colorCat = c => (C && C.colorCat ? C.colorCat(c) : colorCat0(c));      // O11-3D: la paleta del 3D (app_2 › colorCatC3), por categoría
 
   /* ---------- dibujo de contenedores (SVG, a escala de m³) ----------
      Cada contenedor = un rectángulo de ancho proporcional a su capacidad útil (m³ = volumen × factor de llenado). Los productos van en bloques
      proporcionales a su m³, de mayor a menor, llenando primero los contenedores grandes y el más chico al final (así mide el motor el llenado
      mínimo). Línea punteada: llenado mínimo de la unidad más chica. Lo que pasa la capacidad útil (hasta 3 %) se dibuja rayado afuera. */
-  function svgCont(o, pc, op, { escala, ancho = 640, alto = 46, mini = false, sel = null, items = null } = {}) {
+  function svgCont(o, pc, op, { escala, ancho = 640, alto = 46, mini = false, sel = null, items = null, colorPor = null } = {}) {
     const us = unidades(op, pc, o); if (!us.length) return '';
     const fs = items || filas(o), m3T = ok(op && op.m3) ? op.m3 : (o.m3 || 0), gap = mini ? 6 : 10, capT = us.reduce((a, u) => a + u.cap, 0) || 1;      // items (O11-ARMAR): [{id, m3, cajas}] de mi pedido
     const k = escala || ((ancho - gap * (us.length - 1) - (mini ? 4 : 30)) / capT), y0 = mini ? 2 : 22, H = alto;
@@ -5683,7 +5860,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         if (tomar > 1e-9) {
           const bx = x + dentro * k, vis = Math.max(0, Math.min(dentro + tomar, u.cap) - dentro), cat = catDe(r.id), es = sel && r.id === sel;
           const tt = `${nomP(r.id)} · ${fN((fs.find(f => f.id === r.id) || {}).cajas)} cajas · ${nf2.format(r.m3)} m³ · ${pct(r.m3 / u.cap)} de este contenedor`;
-          bloques += `<rect class="o11-pb${es ? ' o11-bsel' : ''}" data-o11t="${esc(tt)}" data-o11id="${esc(r.id)}" data-m3="${tomar.toFixed(4)}" x="${bx.toFixed(2)}" y="${y0}" width="${Math.max(vis > 0 ? 0.6 : 0, vis * k).toFixed(2)}" height="${H}" fill="${colorCat(cat)}"><title>${esc(tt)}</title></rect>`;
+          bloques += `<rect class="o11-pb${es ? ' o11-bsel' : ''}" data-o11t="${esc(tt)}" data-o11id="${esc(r.id)}" data-m3="${tomar.toFixed(4)}" x="${bx.toFixed(2)}" y="${y0}" width="${Math.max(vis > 0 ? 0.6 : 0, vis * k).toFixed(2)}" height="${H}" fill="${(colorPor && colorPor(r.id)) || colorCat(cat)}"><title>${esc(tt)}</title></rect>`;
         }
         dentro += tomar; r.m3 -= tomar; if (r.m3 <= 1e-9) i++;
       }
@@ -5897,7 +6074,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const armarListo = o => !!(o && o.recalculo && (o.recalculo.filas || []).length && ((X7() || {}).contenedores || []).length);
   const catalogo = () => ((X7() || {}).contenedores || []).slice().sort((a, b) => (a.m3Util || 0) - (b.m3Util || 0));
   const permitidos = pc => new Set(((pc && pc.opciones) || []).map(x => x.tipo));
-  const tiposSug = o => { const el = elegidaDe(o); return el ? unidades(el, pcDe(st.cl) || {}, o).map(u => u.tipo) : []; };
+  const tiposSug = o => { const el = elegidaDe(o); return el ? unidades(el, pcDe(AR.cl || st.cl) || {}, o).map(u => u.tipo) : []; };
   const conteo = ts => ts.reduce((a, t) => { a[t] = (a[t] || 0) + 1; return a; }, {});
   const mismaSel = (a, b) => { const ka = Object.keys(a).filter(k => a[k] > 0), kb = Object.keys(b).filter(k => b[k] > 0); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
   const regla = () => (X7() || {}).reglaContenedor || {};
@@ -5984,7 +6161,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
           <label class="o11-ar-r"><input type="radio" name="o11-ar-modo" value="ajustar"${AR.modo === 'ajustar' ? ' checked' : ''}> <span><b>Ajustar la carga a mis contenedores</b><small>Reparte sumando o restando los mismos días de venta a cada producto, como el motor.</small></span></label>
           <label class="o11-ar-c"><input type="checkbox" id="o11-ar-llenar"${AR.llenar ? ' checked' : ''}${AR.modo === 'ajustar' ? '' : ' disabled'}> <span>Llenar los contenedores <small>(sin marcar: pide lo que falta y recorta si no entra)${llenarDef(pc) ? ' · la regla de ' + esc(cl) + ' es llenar' : ' · la regla de ' + esc(cl) + ' es pedir lo que falta'}</small></span></label>
           <label class="o11-ar-r"><input type="radio" name="o11-ar-modo" value="mantener"${AR.modo === 'mantener' ? ' checked' : ''}> <span><b>Mantener lo sugerido</b><small>La misma carga de la sugerencia: muestra si entra o cuánto espacio sobra.</small></span></label>
-          <button type="button" class="btn" id="o11-ar-reset" data-o11reset>Volver a la sugerencia</button>
+          <span class="o11-bb"><button type="button" class="btn" id="o11-ar-reset" data-o11reset>Volver a la sugerencia</button>${C.ver3D ? '<button type="button" class="btn pri" data-o11v3dmi>Ver mi pedido en 3D</button>' : ''}</span>
         </fieldset>
       </div>
       <div id="o11-ar-res" class="o11-ar-res"></div>`;
@@ -6046,6 +6223,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     }
     if (t.dataset.o11inc) { AR.sel[t.dataset.o11inc] = Math.min(12, (AR.sel[t.dataset.o11inc] || 0) + 1); guardarAR(); pintarArmar(); return true; }
     if (t.dataset.o11dec) { AR.sel[t.dataset.o11dec] = Math.max(0, (AR.sel[t.dataset.o11dec] || 0) - 1); guardarAR(); pintarArmar(); if (t.disabled) { const inc = t.parentNode.querySelector('[data-o11inc]'); if (inc) inc.focus(); } return true; }
+    if (t.dataset.o11v3dmi != null && C.ver3D) { guardarAR(); C.ver3D(AR.cl, AR.mes, 'mipedido'); return true; }      // O11-3D
     if (t.dataset.o11reset != null) {
       const o = ordDe(AR.cl, AR.mes), pc = pcDe(AR.cl); borrarAR(AR.cl, AR.mes); AR.sel = conteo(tiposSug(o)); AR.modo = 'ajustar'; AR.llenar = llenarDef(pc);
       pintarArmar('todo'); const r = $('#o11-ar-reset'); if (r) r.focus(); const s = $('#o11-ar-st'); if (s) s.textContent = 'Volviste a la sugerencia.'; return true;
@@ -6149,7 +6327,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         <nav class="o11-ir" aria-label="Secciones de la orden">${secs.map(([h, t]) => `<button type="button" class="chip" data-o11ir="${h}">${t}</button>`).join('')}</nav>
         ${avisoHonesto(pc, unida(cl))}
         <section id="o11-s-ped" aria-labelledby="o11-s-ped-t"><h2 id="o11-s-ped-t">Ya pedido o en camino <span class="muted">· antes de esta orden</span></h2>${yaPedidoHtml(cl, false)}</section>
-        <section id="o11-s-cont" aria-labelledby="o11-s-cont-t"><div class="o11-ar-hd"><h2 id="o11-s-cont-t">Así va en los contenedores <span class="muted">· sugerida, a escala de m³</span></h2>${arm ? '<button type="button" class="btn" data-o11armar>Armar mi pedido con otros contenedores</button>' : ''}</div>
+        <section id="o11-s-cont" aria-labelledby="o11-s-cont-t"><div class="o11-ar-hd"><h2 id="o11-s-cont-t">Así va en los contenedores <span class="muted">· sugerida, a escala de m³</span></h2><span class="o11-bb">${C.ver3D ? '<button type="button" class="btn" data-o11v3d>Ver en 3D</button>' : ''}${arm ? '<button type="button" class="btn" data-o11armar>Armar mi pedido con otros contenedores</button>' : ''}</span></div>
           <div class="o11-dib">${svgCont(o, pc, el || { combinacion: o.combinacion, m3: o.m3 }, { sel: id, ancho: anchoDisp() })}</div>${leyendaCats(o)}${avisosCont(o, pc)}
           <p class="small muted">Cada bloque es un producto, del tamaño de su m³ (pasa el mouse o toca para ver cuál). Se llenan primero los contenedores grandes y el más chico va al final: ese tiene que llegar al menos al ${pct(pc.llenadoMin)} (línea punteada). El acomodo real de las cajas lo define logística.</p></section>
         ${seccionArmar(cl, o, pc)}
@@ -6166,6 +6344,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   function clicDlg(ev) {
     const t = ev.target.closest && ev.target.closest('button,[data-o11pais]'); if (!t) return;
     if (t.tagName === 'BUTTON' && eventoArmar(t)) return;      // O11-ARMAR
+    if (t.dataset.o11v3d != null && C.ver3D) { C.ver3D(st.cl, st.mes, 'orden'); return; }      // O11-3D
     if ('o11tablero' in t.dataset) { tablero(); return; }
     if (t.dataset.o11abre) { abrir(t.dataset.o11abre, t.dataset.o11mes, null); return; }
     if (t.dataset.o11ir) { const s = document.getElementById(t.dataset.o11ir); if (s) s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
@@ -6199,8 +6378,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       const fx = fechasDe(o), al = alertas(o, pc).filter(a => a[0] === 'bad'), el = elegidaDe(o);
       b.className = 'o11-barra' + (v === 'contenedor' ? ' grande' : '');
       b.innerHTML = `<div class="o11-bt">${ICONO}<p><b>Próxima orden de ${esc(cl)}:</b> crear la OC ~${fCorta(fx.oc)} <span class="muted">(${cuando(fx.oc)})</span> · ${esc(o.combinacion || '')} ${pct(o.llenado)} · ${fN(o.pz)} pz · ${crcC(o.crc)}${al.map(a => ` <span class="pill bad">${esc(a[1])}</span>`).join('')} <span class="muted">· propuesta sin validar</span></p>
-        <span class="o11-bb"><button type="button" class="btn pri" data-o11b-abre="${esc(cl)}" data-o11b-mes="${o.mes}">${v === 'contenedor' ? 'Ver el pedido simulado en los contenedores' : 'Ver la orden'}</button><button type="button" class="btn" data-o11b-tab>Todos los países</button></span></div>`
-        + (v === 'contenedor' ? `<div class="o11-bd">${svgCont(o, pc, el || { combinacion: o.combinacion }, { ancho: 640, alto: 30, mini: true })}<p class="small muted">El pedido simulado de ${esc(cl)} (${ml(o.mes)}) va dibujado aquí, por m³. El 3D de abajo es otra cosa: carga el forecast, los pedidos programados o el tránsito con las medidas de las cajas.</p></div>` : '');
+        <span class="o11-bb">${v === 'contenedor' && C.ver3D ? `<button type="button" class="btn pri" data-o11b-ver3d="${esc(cl)}" data-o11b-mes="${o.mes}">Ver la próxima orden en el 3D</button><button type="button" class="btn" data-o11b-abre="${esc(cl)}" data-o11b-mes="${o.mes}">Ver la orden completa</button>` : `<button type="button" class="btn pri" data-o11b-abre="${esc(cl)}" data-o11b-mes="${o.mes}">Ver la orden</button>`}<button type="button" class="btn" data-o11b-tab>Todos los países</button></span></div>`
+        + (v === 'contenedor' ? `<div class="o11-bd">${svgCont(o, pc, el || { combinacion: o.combinacion }, { ancho: 640, alto: 30, mini: true, colorPor: C.colorDe })}<p class="small muted">Dibujo por m³ de la próxima orden de ${esc(cl)} (${ml(o.mes)}). ${C.ver3D ? 'Abajo, el 3D la carga caja por caja con la fuente «Próxima orden»: los mismos contenedores, las mismas cajas y los mismos colores.' : ''}</p></div>` : '');      // O11-3D
       return;
     }
     b.className = 'o11-barra';
@@ -6408,6 +6587,7 @@ body.o11-on .o10-dl{display:none}
       b.addEventListener('click', ev => {
         const t = ev.target.closest('button'); if (!t) return;
         if ('o11bTab' in t.dataset) tablero();
+        else if (t.dataset.o11bVer3d && C.ver3D) C.ver3D(t.dataset.o11bVer3d, t.dataset.o11bMes, 'orden');      // O11-3D
         else if (t.dataset.o11bAbre) irA(t.dataset.o11bAbre, t.dataset.o11bMes, C.S.vista === 'contenedor' ? 'o11-s-cont' : null);
       });
     }
@@ -6417,6 +6597,34 @@ body.o11-on .o10-dl{display:none}
     const vc = $('#v-contenedor'); if (vc) mo.observe(vc, { childList: true });
     barra();
   }
-  window.O11 = { montar, abrir, tablero, barra, _fechasDe: fechasDe, _yaPedido: yaPedido };
+  /* O11-3D (0.9.14-CONT): la orden y "Mi pedido" para el 3D de la pestaña Contenedores (app_2 › pintarPedido3D). Cajas por producto con el
+     m³ por caja del motor (recalculo; si no, m³ ÷ cajas del detalle) y los contenedores de la combinación, de mayor a menor capacidad. */
+  const tienePropuesta = cl => !!(C && pcDe(cl));
+  function meses3D(cl, f) {
+    const pc = C && pcDe(cl); if (!pc) return [];
+    const ms = (pc.ordenes || []).map(o => o.mes);
+    return f === 'mipedido' ? ms.filter(m => leerAR(cl, m) && armarListo(ordDe(cl, m))) : ms;
+  }
+  function sinOrden3D(cl) { const pc = C && pcDe(cl); if (!pc || (pc.ordenes || []).length) return null; const es = pc.esperas || [], e = es.find(x => x.regla !== 'tarde') || es[0]; return e ? e.motivo : 'no le hace falta pedir en estos meses'; }
+  function pedido3D(cl, m, f) {
+    const pc = C && pcDe(cl), o = pc && ordDe(cl, m); if (!o) return null;
+    const v = (o.contenedor || {}).ventana || {}, tol = ok(v.toleranciaCapacidad) ? v.toleranciaCapacidad : ok(regla().toleranciaCapacidad) ? regla().toleranciaCapacidad : 0.03;
+    if (f === 'mipedido') {
+      const g = leerAR(cl, m); if (!g || !armarListo(o)) return null;
+      const bak = Object.assign({}, AR), bcl = st.cl; let A;
+      try { Object.assign(AR, { cl, mes: m, sel: g.sel, modo: g.modo === 'mantener' ? 'mantener' : 'ajustar', llenar: typeof g.llenar === 'boolean' ? g.llenar : llenarDef(pc) }); st.cl = cl; A = calcularAR(o, pc); }
+      finally { Object.assign(AR, bak); st.cl = bcl; }
+      if (!A || !A.us.length) return null;
+      return { cl, mes: m, combo: A.combo, tipos: A.us.map(u => u.tipo), caps: A.us.map(u => u.cap), tolerancia: A.tcap,
+        items: A.items.filter(x => x.cajas > 0).sort((a, b) => b.m3 - a.m3).map(x => ({ id: x.id, cajas: x.cajas, pz: x.pz, m3Caja: x.m3 / x.cajas })),
+        cajas: A.tot.cajas, pz: A.tot.pz, m3: A.tot.m3, crc: A.tot.crc };
+    }
+    const R = o.recalculo, m3c = new Map();
+    if (R) R.filas.forEach(fl => { const i = R.cols.indexOf('id'), j = R.cols.indexOf('m3Caja'); m3c.set(fl[i], fl[j] || R.med); });
+    const el = elegidaDe(o), us = unidades(el || { combinacion: o.combinacion }, pc, o);
+    return { cl, mes: m, combo: o.combinacion, tipos: us.map(u => u.tipo), caps: us.map(u => u.cap), tolerancia: tol,
+      items: filas(o).map(r => ({ id: r.id, cajas: r.cajas, pz: r.pz, m3Caja: m3c.get(r.id) || (r.cajas ? (r.m3 || 0) / r.cajas : 0) })), cajas: o.cajas, pz: o.pz, m3: o.m3, crc: o.crc };
+  }
+  window.O11 = { montar, abrir, tablero, barra, pedido3D, meses3D, sinOrden3D, tienePropuesta, _fechasDe: fechasDe, _yaPedido: yaPedido };
 })();
 
