@@ -5537,7 +5537,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const corto = s => String(s || '').replace(/^PED-0+/, 'PED-').replace(/^0{3,}(\d+)$/, '…$1').replace(/^(\d{6})\d+(\d{4})$/, '…$2');
   /* unidades de la combinación (de mayor a menor capacidad): tipos del generador o la combinación "1×40' DRY + 1×20' DRY" */
   function unidades(op, pc, o) {
-    const cap = new Map(((pc && pc.opciones) || []).map(x => [x.tipo, x.m3Util]));
+    const cap = new Map((((X7() || {}).contenedores) || []).concat((pc && pc.opciones) || []).map(x => [x.tipo, x.m3Util]));      // O11-ARMAR: también los tipos no permitidos
     let tipos = (op && op.tipos && op.tipos.length) ? op.tipos.slice() : [];
     if (!tipos.length && op && op.combinacion) String(op.combinacion).split('+').forEach(t => { const m = t.trim().match(/^(\d+)×(.+)$/); if (m) for (let i = 0; i < +m[1]; i++) tipos.push(m[2].trim()); });
     if (!tipos.length && o && o.contenedores) for (let i = 0; i < o.contenedores; i++) tipos.push(pc.contenedor || 'contenedor');
@@ -5560,11 +5560,11 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
      Cada contenedor = un rectángulo de ancho proporcional a su capacidad útil (m³ = volumen × factor de llenado). Los productos van en bloques
      proporcionales a su m³, de mayor a menor, llenando primero los contenedores grandes y el más chico al final (así mide el motor el llenado
      mínimo). Línea punteada: llenado mínimo de la unidad más chica. Lo que pasa la capacidad útil (hasta 3 %) se dibuja rayado afuera. */
-  function svgCont(o, pc, op, { escala, ancho = 640, alto = 46, mini = false, sel = null } = {}) {
+  function svgCont(o, pc, op, { escala, ancho = 640, alto = 46, mini = false, sel = null, items = null } = {}) {
     const us = unidades(op, pc, o); if (!us.length) return '';
-    const fs = filas(o), m3T = ok(op && op.m3) ? op.m3 : (o.m3 || 0), gap = mini ? 6 : 10, capT = us.reduce((a, u) => a + u.cap, 0) || 1;
+    const fs = items || filas(o), m3T = ok(op && op.m3) ? op.m3 : (o.m3 || 0), gap = mini ? 6 : 10, capT = us.reduce((a, u) => a + u.cap, 0) || 1;      // items (O11-ARMAR): [{id, m3, cajas}] de mi pedido
     const k = escala || ((ancho - gap * (us.length - 1) - (mini ? 4 : 30)) / capT), y0 = mini ? 2 : 22, H = alto;
-    let x = 0, out = '', resto = fs.map(r => ({ id: r.id, m3: (r.m3 || 0) * (m3T && op && !op.elegida && fs.length ? m3T / (o.m3 || m3T) : 1) })), i = 0, usado = 0;
+    let x = 0, out = '', resto = fs.map(r => ({ id: r.id, m3: (r.m3 || 0) * (!items && m3T && op && !op.elegida && fs.length ? m3T / (o.m3 || m3T) : 1) })), i = 0, usado = 0;
     const llMin = pc.llenadoMin || 0, sobra = Math.max(0, m3T - capT);
     us.forEach((u, j) => {
       const w = u.cap * k, ult = j === us.length - 1;
@@ -5772,6 +5772,192 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       <p class="small muted">Ya cuentan en el cálculo: suman como "ya viene en camino" o llegan en su mes. La orden nueva es aparte.</p>`;
   }
 
+  /* ---------- O11-ARMAR (0.9.12, 1-dic-2026) · "Armar mi pedido": el KAM elige sus contenedores; la sugerencia no es obligatoria ----------
+     Pedido del usuario: "además de la sugerencia en el contenedor, poder jugar con el pedido de manera que pueda seleccionar el contenedor que yo
+     quiera y visualizarlo, que el tema de la sugerencia no sea mandatorio".
+     - Contenedores: cualquier tipo de T_CONTENEDORES (propuesta097.contenedores), con +/− por tipo. Se marcan los permitidos para el país
+       (porClase.opciones) y el sugerido; un tipo no permitido lleva un aviso, nunca un bloqueo.
+     - "Ajustar la carga a mis contenedores": la misma regla que restriccion.repartir_carga (mismos días de venta a cada producto, bisección de
+       60 pasos, redondeo a cajas), con ordenes[].recalculo del generador. Meta: con "Llenar los contenedores", la capacidad útil elegida; sin
+       llenar, lo que falta (sin bajar del mínimo en m³) recortado a la capacidad + tolerancia. Con la combinación sugerida y el llenado de la
+       regla del país, la meta es la del motor: da exactamente la orden sugerida (más ajusteCajas, la caja que suma el redondeo del motor).
+     - "Mantener lo sugerido": la carga sugerida tal cual, en mis contenedores: dice si entra o cuánto sobra.
+     - Simulación: se guarda solo en este navegador (localStorage, por KAM, país y mes); no cambia el pedido sugerido ni el forecast.
+     Sin recalculo o sin catálogo en datos.json, el botón no aparece. */
+  const AR = { abierto: false, cl: null, mes: null, sel: {}, modo: 'ajustar', llenar: null };
+  const armarListo = o => !!(o && o.recalculo && (o.recalculo.filas || []).length && ((X7() || {}).contenedores || []).length);
+  const catalogo = () => ((X7() || {}).contenedores || []).slice().sort((a, b) => (a.m3Util || 0) - (b.m3Util || 0));
+  const permitidos = pc => new Set(((pc && pc.opciones) || []).map(x => x.tipo));
+  const tiposSug = o => { const el = elegidaDe(o); return el ? unidades(el, pcDe(st.cl) || {}, o).map(u => u.tipo) : []; };
+  const conteo = ts => ts.reduce((a, t) => { a[t] = (a[t] || 0) + 1; return a; }, {});
+  const mismaSel = (a, b) => { const ka = Object.keys(a).filter(k => a[k] > 0), kb = Object.keys(b).filter(k => b[k] > 0); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
+  const regla = () => (X7() || {}).reglaContenedor || {};
+  const llenarDef = pc => esLote(pc) ? !pc.lotePz && regla().completarLote !== false : regla().completarMensual === true;
+  const claveAR = (cl, m) => `o11-armar|${(C && C.D && C.D.kam) || ''}|${cl}|${m}`;
+  function guardarAR() { try { localStorage.setItem(claveAR(AR.cl, AR.mes), JSON.stringify({ sel: AR.sel, modo: AR.modo, llenar: AR.llenar })); } catch (e) { } }
+  function leerAR(cl, m) { try { const x = JSON.parse(localStorage.getItem(claveAR(cl, m)) || 'null'); return x && x.sel ? x : null; } catch (e) { return null; } }
+  function borrarAR(cl, m) { try { localStorage.removeItem(claveAR(cl, m)); } catch (e) { } }
+  function iniciarAR(cl, m, o, pc) {
+    const g = leerAR(cl, m);
+    AR.cl = cl; AR.mes = m;
+    AR.sel = g ? g.sel : conteo(tiposSug(o));
+    AR.modo = g && g.modo === 'mantener' ? 'mantener' : 'ajustar';
+    AR.llenar = g && typeof g.llenar === 'boolean' ? g.llenar : llenarDef(pc);
+    return !!g;
+  }
+  /* repartir_carga en JS (misma aritmética que restriccion.py: los mismos números de punto flotante dan las mismas cajas) */
+  function repartirJS(rs, diasObj, meta, med) {
+    const q = rs.map(r => { const vd = Math.max(r.vd || 0, 0); return { vd, raw: (r.falta || 0) > 0 ? r.falta : vd * diasObj - (r.pos || 0), ppc: r.ppc, m3: r.m3Caja || med || 0 }; });
+    const m3De = d => { let s = 0; for (const x of q) if (x.ppc) s += Math.ceil(Math.max(0, x.raw + d * x.vd) / x.ppc - 1e-9) * x.m3; return s; };
+    let lo = -Math.max(diasObj, 1) * 2, hi = 400, delta;
+    if (m3De(hi) <= meta) delta = hi;
+    else { for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (m3De(mid) <= meta + 1e-9) lo = mid; else hi = mid; } delta = lo; }
+    return { delta, cajas: q.map(x => x.ppc ? Math.ceil(Math.max(0, x.raw + delta * x.vd) / x.ppc - 1e-9) : 0) };
+  }
+  /* mi pedido: {us (contenedores), cap, items por producto, totales, meta, delta, esSug} */
+  function calcularAR(o, pc) {
+    const R = o.recalculo, cs = R.cols, rows = R.filas.map(f => { const r = {}; cs.forEach((k, i) => { r[k] = f[i]; }); return r; });
+    const tipos = []; Object.keys(AR.sel).forEach(t => { for (let i = 0; i < (AR.sel[t] || 0); i++) tipos.push(t); });
+    const combo = Object.entries(conteo(tipos)).sort((a, b) => (unidades({ tipos: [b[0]] }, pc, o)[0] || {}).cap - (unidades({ tipos: [a[0]] }, pc, o)[0] || {}).cap).map(([t, n]) => `${n}×${t}`).join(' + ');
+    const us = unidades({ tipos }, pc, o), cap = us.reduce((a, u) => a + u.cap, 0);
+    const sugSel = conteo(tiposSug(o)), esSug = mismaSel(AR.sel, sugSel), v = (o.contenedor || {}).ventana || {}, tcap = ok(v.toleranciaCapacidad) ? v.toleranciaCapacidad : ok(regla().toleranciaCapacidad) ? regla().toleranciaCapacidad : 0.03;
+    const sugPorId = new Map(filas(o).map(f => [f.id, f]));
+    let meta = null, delta = null, cajas;
+    const igualSug = AR.modo === 'mantener' || (esSug && AR.llenar === llenarDef(pc) && R.loteFijo);
+    if (igualSug) cajas = rows.map(r => ((sugPorId.get(r.id) || {}).cajas) || 0);
+    else {
+      const qObj = ok(v.m3Objetivo) ? v.m3Objetivo : o.m3, qMin = ok(v.m3MinDoh) ? v.m3MinDoh : 0;
+      meta = esSug && AR.llenar === llenarDef(pc) ? R.meta : AR.llenar ? cap : Math.min(Math.max(qObj, qMin), cap * (1 + tcap));
+      const rp = repartirJS(rows, R.diasObj, meta, R.med); delta = rp.delta;
+      cajas = rp.cajas.map((c, i) => Math.max(0, c + (rows[i].ajusteCajas || 0)));
+    }
+    const items = rows.map((r, i) => { const cj = cap > 0 || igualSug ? cajas[i] : 0, pz = cj * r.ppc, m3 = cj * (r.m3Caja || R.med || 0), vd = Math.max(r.vd || 0, 0), s = sugPorId.get(r.id);
+      return { id: r.id, vd, pos: r.pos, ppc: r.ppc, cajas: cj, pz, m3, crc: pz * (r.precioPz || 0), dias: vd > 0 ? (r.pos + pz) / vd : null, sinPrecio: pz > 0 && !r.precioPz,
+        porDefecto: !r.m3Caja, sugCajas: s ? s.cajas : 0, sugPz: s ? s.pz : 0, sugDias: vd > 0 ? (r.pos + (s ? s.pz : 0)) / vd : null }; });
+    const t = k => items.reduce((a, x) => a + (+x[k] || 0), 0), vdT = t('vd'), posT = t('pos');
+    const tot = { pz: t('pz'), cajas: t('cajas'), m3: t('m3'), crc: t('crc') };
+    return { us, cap, combo, items, tot, meta, delta, esSug, igualSug, tcap, cobertura: vdT > 0 ? (posT + tot.pz) / vdT : null, coberturaSug: vdT > 0 ? (posT + o.pz) / vdT : null };
+  }
+  /* llenado de cada contenedor con la carga (grandes primero, el más chico al final, como el dibujo) */
+  function llenados(us, m3) { let r = m3; return us.map((u, j) => { const d = j === us.length - 1 ? r : Math.min(r, u.cap); r -= d; return { tipo: u.tipo, cap: u.cap, m3: d, ll: u.cap ? d / u.cap : 0 }; }); }
+  function avisosAR(o, pc, cl, A) {
+    const L = [], per = permitidos(pc), dMin = diasMas(pc, pc.dohMin), dMax = ok(pc.dohMax) ? diasMas(pc, pc.dohMax) : null;
+    if (!A.us.length) return [['bad', 'Elige al menos un contenedor con los botones +.']];
+    const noPer = [...new Set(A.us.map(u => u.tipo))].filter(t => per.size && !per.has(t));
+    noPer.forEach(t => L.push(['warn', `El ${t} no está permitido para ${cl} (T_CONTENEDORES_PERMITIDOS): confírmalo con logística antes de usarlo.`]));
+    const sobre = A.tot.m3 - A.cap * (1 + A.tcap);
+    if (sobre > 1e-6) L.push(['bad', `No entra: la carga (${f1(A.tot.m3)} m³) pasa la capacidad útil de tus contenedores (${f1(A.cap)} m³) en ${f1(A.tot.m3 - A.cap)} m³. Agrega un contenedor o usa "Ajustar la carga".`]);
+    else if (A.tot.m3 > A.cap * 1.005) L.push(['info', `Va ${pct(A.tot.m3 / A.cap - 1)} sobre la capacidad útil: hasta ${pct(A.tcap)} cuenta como lleno (el m³ por caja es estimado).`]);
+    else if (A.cap - A.tot.m3 > 0.02 * A.cap) L.push(['info', `Sobra espacio: quedan ${f1(A.cap - A.tot.m3)} m³ libres (${pct(1 - A.tot.m3 / A.cap)} de la capacidad útil).`]);
+    const ll = llenados(A.us, A.tot.m3), ult = ll[ll.length - 1];
+    if (A.us.length && pc.llenadoMin && ult && ult.ll < pc.llenadoMin - 1e-6 && A.tot.m3 > 0) L.push(['warn', `El ${A.us.length > 1 ? 'último contenedor' : 'contenedor'} (${ult.tipo}) va al ${pct(ult.ll)}: el mínimo para ${cl} es ${pct(pc.llenadoMin)}.`]);
+    if (ok(A.delta) && Math.abs(A.delta) >= 0.5 && !A.igualSug) L.push(['info', A.delta > 0 ? `Para llenarlos se suman ${fN(A.delta)} días de venta a cada producto.` : `Para que entre se restan ${fN(-A.delta)} días de venta a cada producto.`]);
+    const bajo = A.items.filter(x => ok(x.dias) && x.dias < dMin - 1e-6 && x.vd > 0), bajoS = A.items.filter(x => ok(x.sugDias) && x.sugDias < dMin - 1e-6 && x.vd > 0);
+    const alto = dMax ? A.items.filter(x => ok(x.dias) && x.dias > dMax + 1e-6 && x.pz > 0) : [], altoS = dMax ? A.items.filter(x => ok(x.sugDias) && x.sugDias > dMax + 1e-6 && x.sugPz > 0) : [];
+    if (bajo.length) L.push([bajo.length > bajoS.length ? 'warn' : 'info', `Queda bajo el mínimo (${fN(dMin)} días) en ${bajo.length} producto${bajo.length === 1 ? '' : 's'}${bajoS.length ? ` (con la sugerida, ${bajoS.length})` : ''}.`]);
+    if (alto.length) L.push([alto.length > altoS.length ? 'warn' : 'info', `Pasa el máximo (${fN(dMax)} días) en ${alto.length} producto${alto.length === 1 ? '' : 's'}${altoS.length ? ` (con la sugerida, ${altoS.length})` : ''}.`]);
+    if (ok(A.cobertura) && A.cobertura < dMin) L.push(['warn', `El país queda en ${fN(A.cobertura)} días, bajo su mínimo de ${fN(dMin)}.`]);
+    if (ok(A.cobertura) && dMax && A.cobertura > dMax) L.push(['warn', `El país queda en ${fN(A.cobertura)} días, sobre su máximo de ${fN(dMax)}.`]);
+    const sp = A.items.filter(x => x.sinPrecio).length; if (sp) L.push(['info', `${sp} producto${sp === 1 ? '' : 's'} sin precio de lista: el monto queda corto.`]);
+    return L;
+  }
+  function armarControles(o, pc, cl) {
+    const per = permitidos(pc), sug = conteo(tiposSug(o));
+    const fila = c => { const n = AR.sel[c.tipo] || 0, p = !per.size || per.has(c.tipo), id = 'o11-ar-n-' + c.tipo.replace(/[^\w]/g, '');
+      return `<li class="o11-ar-t${n ? ' on' : ''}${p ? '' : ' np'}"><div class="o11-ar-nm"><b>${esc(c.tipo)}</b><small>${f1(c.m3Util)} m³ útiles${c.cargaMaxKg ? ' · ' + fN(c.cargaMaxKg) + ' kg' : ''}</small>
+        <span>${sug[c.tipo] ? `<span class="pill good">sugerido${sug[c.tipo] > 1 ? ' ×' + sug[c.tipo] : ''}</span>` : ''}${p ? '<span class="pill">permitido</span>' : `<span class="pill warn" title="No está en T_CONTENEDORES_PERMITIDOS para ${esc(cl)}">no permitido para ${esc(cl)}</span>`}</span></div>
+        <div class="o11-ar-st" role="group" aria-label="${esc('Cantidad de ' + c.tipo)}"><button type="button" class="btn" data-o11dec="${esc(c.tipo)}" aria-label="${esc('Quitar un ' + c.tipo)}"${n ? '' : ' disabled'}>−</button>
+        <output id="${id}" aria-live="polite" data-o11n="${esc(c.tipo)}">${n}</output><button type="button" class="btn" data-o11inc="${esc(c.tipo)}" aria-label="${esc('Agregar un ' + c.tipo)}">+</button></div></li>`; };
+    return `<p class="aviso info o11-ar-sim"><b>Simulación.</b> No cambia el pedido sugerido ni tu forecast. Se guarda solo en este navegador, para ${esc(cl)} ${ml(o.mes)}.</p>
+      <div class="o11-ar-g">
+        <fieldset class="o11-ar-f"><legend>1 · Tus contenedores</legend><ul class="o11-ar-l">${catalogo().map(fila).join('')}</ul></fieldset>
+        <fieldset class="o11-ar-f"><legend>2 · Cómo cargarlos</legend>
+          <label class="o11-ar-r"><input type="radio" name="o11-ar-modo" value="ajustar"${AR.modo === 'ajustar' ? ' checked' : ''}> <span><b>Ajustar la carga a mis contenedores</b><small>Reparte sumando o restando los mismos días de venta a cada producto, como el motor.</small></span></label>
+          <label class="o11-ar-c"><input type="checkbox" id="o11-ar-llenar"${AR.llenar ? ' checked' : ''}${AR.modo === 'ajustar' ? '' : ' disabled'}> <span>Llenar los contenedores <small>(sin marcar: pide lo que falta y recorta si no entra)${llenarDef(pc) ? ' · la regla de ' + esc(cl) + ' es llenar' : ' · la regla de ' + esc(cl) + ' es pedir lo que falta'}</small></span></label>
+          <label class="o11-ar-r"><input type="radio" name="o11-ar-modo" value="mantener"${AR.modo === 'mantener' ? ' checked' : ''}> <span><b>Mantener lo sugerido</b><small>La misma carga de la sugerencia: muestra si entra o cuánto espacio sobra.</small></span></label>
+          <button type="button" class="btn" id="o11-ar-reset" data-o11reset>Volver a la sugerencia</button>
+        </fieldset>
+      </div>
+      <div id="o11-ar-res" class="o11-ar-res"></div>`;
+  }
+  function armarResultado(o, pc, cl) {
+    const A = calcularAR(o, pc), el = elegidaDe(o), capS = unidades(el || { combinacion: o.combinacion }, pc, o).reduce((a, u) => a + u.cap, 0), usdT = tcDe(o) ? A.tot.crc / tcDe(o) : null;
+    const dMin = diasMas(pc, pc.dohMin), dMax = ok(pc.dohMax) ? diasMas(pc, pc.dohMax) : null, av = avisosAR(o, pc, cl, A);
+    const bajo = xs => xs.filter(x => ok(x) && x < dMin - 1e-6).length;
+    const fila = (t, s, m, d, extra = '') => `<tr${extra}><th scope="row">${t}</th><td data-l="Sugerida">${s}</td><td data-l="Mi pedido">${m}</td><td data-l="Diferencia">${d}</td></tr>`;
+    const dif = (a, b, f = fN) => { const x = a - b; return Math.abs(x) < 0.5 && f === fN ? '0' : (x > 0 ? '+' : x < 0 ? '−' : '') + f(Math.abs(x)); };
+    const lls = llenados(A.us, A.tot.m3), llT = A.cap ? A.tot.m3 / A.cap : null;
+    const its = A.items.filter(x => x.pz > 0 || x.sugPz > 0).sort((a, b) => b.m3 - a.m3 || b.sugCajas - a.sugCajas);
+    const tab = `<div class="o11-tw" role="region" tabindex="0" aria-labelledby="o11-ar-tcap"><table class="tbl o11-t o11-ar-tab"><caption id="o11-ar-tcap">Producto por producto con mi pedido (${its.length} productos), en cajas y piezas</caption>
+      <thead><tr><th scope="col" class="l">Producto</th><th scope="col">Vende por día</th><th scope="col">Sugerida (cajas)</th><th scope="col">Mi pedido (cajas)</th><th scope="col">Diferencia (cajas)</th><th scope="col">Piezas</th><th scope="col">m³</th><th scope="col">Monto ₡</th><th scope="col">Días con mi pedido</th></tr></thead>
+      <tbody>${its.map(x => `<tr data-o11ar="${esc(x.id)}" data-pz="${x.pz}" data-cajas="${x.cajas}" data-crc="${x.crc}" data-m3="${x.m3}"><th scope="row">${esc(nomP(x.id))}${x.porDefecto ? ' <small class="muted">· m³ por defecto</small>' : ''}</th>
+        <td data-l="Vende por día">${x.vd < 10 ? f1(x.vd) : fN(x.vd)}</td><td data-l="Sugerida (cajas)">${fN(x.sugCajas)}</td><td data-l="Mi pedido (cajas)"><b>${fN(x.cajas)}</b></td>
+        <td data-l="Diferencia (cajas)" class="${x.cajas > x.sugCajas ? 'up' : x.cajas < x.sugCajas ? 'down' : ''}">${dif(x.cajas, x.sugCajas)}</td><td data-l="Piezas">${fN(x.pz)}</td><td data-l="m³">${nf2.format(x.m3)}</td><td data-l="Monto ₡">${crcC(x.crc)}</td>
+        <td data-l="Días con mi pedido" class="${ok(x.dias) && x.dias < dMin - 1e-6 ? 'down' : dMax && ok(x.dias) && x.dias > dMax + 1e-6 ? 'warn' : ''}">${ok(x.dias) ? fN(x.dias) + ' d' : '—'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row">Total</th><td data-l=""></td><td data-l="Sugerida (cajas)">${fN(o.cajas)}</td><td data-l="Mi pedido (cajas)"><b data-o11ar-cajas="${A.tot.cajas}">${fN(A.tot.cajas)}</b></td><td data-l="Diferencia (cajas)">${dif(A.tot.cajas, o.cajas)}</td>
+        <td data-l="Piezas"><b data-o11ar-pz="${A.tot.pz}">${fN(A.tot.pz)}</b></td><td data-l="m³" data-o11ar-m3="${A.tot.m3}">${nf2.format(A.tot.m3)}</td><td data-l="Monto ₡" data-o11ar-crc="${A.tot.crc}">${crcC(A.tot.crc)}</td><td data-l=""></td></tr></tfoot></table></div>`;
+    return `<h3 class="o11-ar-h">Así queda: ${A.us.length ? esc(A.combo) : 'sin contenedores'} ${A.esSug ? '<span class="pill good">igual a la sugerida</span>' : ''}</h3>
+      ${A.us.length ? `<div class="o11-dib">${svgCont(o, pc, { tipos: A.us.map(u => u.tipo), m3: A.tot.m3, combinacion: A.combo }, { items: A.items.filter(x => x.m3 > 0).sort((a, b) => b.m3 - a.m3), ancho: anchoDisp() })}</div>
+        <p class="small o11-ar-ll">${lls.map((x, i) => `Contenedor ${i + 1} (${esc(x.tipo)}): <b>${pct(x.ll)}</b>`).join(' · ')}</p>` : ''}
+      ${av.length ? `<ul class="o11-ar-av" aria-label="Avisos de mi pedido">${av.map(([t, s]) => `<li class="${t}">${s}</li>`).join('')}</ul>` : '<p class="small up">Sin avisos: respeta la capacidad, el llenado mínimo y los días mínimo y máximo.</p>'}
+      <div class="o11-tw sm" role="region" tabindex="0" aria-label="Mi pedido contra la sugerida"><table class="tbl o11-ar-cmp"><thead><tr><th scope="col" class="l">Contra la sugerida</th><th scope="col">Sugerida</th><th scope="col">Mi pedido</th><th scope="col">Diferencia</th></tr></thead><tbody>
+        ${fila('Contenedores', esc(o.combinacion || '—'), esc(A.combo || '—'), dif(A.us.length, (el && el.unidades) || o.contenedores || 0))}
+        ${fila('Capacidad útil', f1(capS) + ' m³', f1(A.cap) + ' m³', dif(A.cap, capS, f1) + ' m³')}
+        ${fila('m³ cargados', f1(o.m3) + ' m³', f1(A.tot.m3) + ' m³', dif(A.tot.m3, o.m3, f1) + ' m³')}
+        ${fila('Llenado', pct(o.llenado), pct(llT), ok(llT) && ok(o.llenado) ? dif(Math.round(llT * 100), Math.round(o.llenado * 100)) + ' pts' : '—')}
+        ${fila('Piezas', fN(o.pz), fN(A.tot.pz), dif(A.tot.pz, o.pz))}
+        ${fila('Cajas', fN(o.cajas), fN(A.tot.cajas), dif(A.tot.cajas, o.cajas))}
+        ${fila('Monto ₡', crcC(o.crc), crcC(A.tot.crc), (A.tot.crc >= o.crc ? '+' : '−') + crcC(Math.abs(A.tot.crc - o.crc)))}
+        ${fila('Monto US$', usdC(usdDe(o)), usdC(usdT), ok(usdT) && ok(usdDe(o)) ? (usdT >= usdDe(o) ? '+' : '−') + usdC(Math.abs(usdT - usdDe(o))) : '—')}
+        ${fila(`Días del país (mín. ${fN(dMin)}${dMax ? ', máx. ' + fN(dMax) : ''})`, ok(A.coberturaSug) ? fN(A.coberturaSug) + ' d' : '—', ok(A.cobertura) ? fN(A.cobertura) + ' d' : '—', ok(A.cobertura) && ok(A.coberturaSug) ? dif(A.cobertura, A.coberturaSug) + ' d' : '—')}
+        ${fila('Productos bajo el mínimo', fN(bajo(A.items.filter(x => x.vd > 0).map(x => x.sugDias))), fN(bajo(A.items.filter(x => x.vd > 0).map(x => x.dias))), dif(bajo(A.items.filter(x => x.vd > 0).map(x => x.dias)), bajo(A.items.filter(x => x.vd > 0).map(x => x.sugDias))))}
+      </tbody></table></div>
+      ${tab}
+      <p class="small muted">${A.igualSug ? 'Carga: la de la sugerencia, sin cambios.' : `Carga: ${A.esSug && AR.llenar === llenarDef(pc) ? 'la meta del motor para la combinación sugerida' : AR.llenar ? 'llenar la capacidad útil elegida' : 'lo que falta, recortado a la capacidad'} (${f1(A.meta)} m³), repartida con los mismos días de venta para cada producto y redondeada a cajas.`} Días con mi pedido = (lo que le queda + lo que viene en camino + mi pedido) ÷ venta diaria.</p>`;
+  }
+  function pintarArmar(foco) {
+    const sec = $('#o11-s-armar'), o = ordDe(AR.cl, AR.mes), pc = pcDe(AR.cl); if (!sec || !o || !pc) return;
+    const cuerpo = sec.querySelector('#o11-ar-cuerpo'), bt = $('#o11-ar-abrir');
+    if (bt) { bt.setAttribute('aria-expanded', AR.abierto); bt.textContent = AR.abierto ? 'Cerrar mi pedido' : 'Armar mi pedido'; }
+    const gd = $('#o11-ar-g'); if (gd) gd.hidden = !leerAR(AR.cl, AR.mes);
+    cuerpo.hidden = !AR.abierto;
+    if (!AR.abierto) return;
+    if (!cuerpo.querySelector('#o11-ar-res') || foco === 'todo') cuerpo.innerHTML = armarControles(o, pc, AR.cl);
+    else {      // solo números y estados: los botones no se vuelven a crear (el foco del teclado queda donde estaba)
+      cuerpo.querySelectorAll('[data-o11n]').forEach(e => { const n = AR.sel[e.dataset.o11n] || 0; e.textContent = n; const li = e.closest('li'); li.classList.toggle('on', n > 0); li.querySelector('[data-o11dec]').disabled = !n; });
+      const ll = $('#o11-ar-llenar'); if (ll) { ll.disabled = AR.modo !== 'ajustar'; ll.checked = !!AR.llenar; }
+    }
+    $('#o11-ar-res').innerHTML = armarResultado(o, pc, AR.cl);
+  }
+  function eventoArmar(t) {
+    if (t.id === 'o11-ar-abrir' || t.dataset.o11armar != null) {
+      AR.abierto = !AR.abierto || t.dataset.o11armar != null; pintarArmar('todo');
+      if (AR.abierto) { const s = $('#o11-s-armar'); if (s) s.scrollIntoView({ block: 'start' }); if (t.dataset.o11armar != null) { const b = $('#o11-ar-abrir'); if (b) b.focus({ preventScroll: true }); } }
+      return true;
+    }
+    if (t.dataset.o11inc) { AR.sel[t.dataset.o11inc] = Math.min(12, (AR.sel[t.dataset.o11inc] || 0) + 1); guardarAR(); pintarArmar(); return true; }
+    if (t.dataset.o11dec) { AR.sel[t.dataset.o11dec] = Math.max(0, (AR.sel[t.dataset.o11dec] || 0) - 1); guardarAR(); pintarArmar(); if (t.disabled) { const inc = t.parentNode.querySelector('[data-o11inc]'); if (inc) inc.focus(); } return true; }
+    if (t.dataset.o11reset != null) {
+      const o = ordDe(AR.cl, AR.mes), pc = pcDe(AR.cl); borrarAR(AR.cl, AR.mes); AR.sel = conteo(tiposSug(o)); AR.modo = 'ajustar'; AR.llenar = llenarDef(pc);
+      pintarArmar('todo'); const r = $('#o11-ar-reset'); if (r) r.focus(); const s = $('#o11-ar-st'); if (s) s.textContent = 'Volviste a la sugerencia.'; return true;
+    }
+    return false;
+  }
+  function cambioArmar(ev) {
+    const t = ev.target; if (!t || !t.closest || !t.closest('#o11-s-armar')) return;
+    if (t.name === 'o11-ar-modo') { AR.modo = t.value; guardarAR(); pintarArmar(); }
+    else if (t.id === 'o11-ar-llenar') { AR.llenar = t.checked; guardarAR(); pintarArmar(); }
+  }
+  function seccionArmar(cl, o, pc) {
+    if (!armarListo(o)) return '';
+    const g = iniciarAR(cl, o.mes, o, pc); AR.abierto = false;
+    return `<section id="o11-s-armar" aria-labelledby="o11-s-armar-t"><div class="o11-ar-hd"><h2 id="o11-s-armar-t">Arma tu propio pedido <span class="muted">· simulación: la sugerencia no es obligatoria</span></h2>
+      <button type="button" class="btn pri" id="o11-ar-abrir" aria-expanded="false" aria-controls="o11-ar-cuerpo">Armar mi pedido</button></div>
+      <p class="small muted">Elige uno o varios contenedores de cualquier tipo y mira cómo quedaría la carga, contra la sugerida. <b id="o11-ar-g"${g ? '' : ' hidden'}>Tienes una simulación guardada en este navegador.</b></p>
+      <p class="vh" role="status" id="o11-ar-st"></p>
+      <div id="o11-ar-cuerpo" hidden></div></section>`;
+  }
+
   /* ---------- pantallas del diálogo ---------- */
   function dlg() {
     let d = $('#o11');
@@ -5779,6 +5965,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       d = document.createElement('dialog'); d.id = 'o11'; d.className = 'o11-dlg'; d.setAttribute('closedby', 'any'); d.setAttribute('aria-labelledby', 'o11-t');
       document.body.appendChild(d);
       d.addEventListener('click', clicDlg);
+      d.addEventListener('change', cambioArmar);      // O11-ARMAR: modo de carga y "llenar"
       d.addEventListener('pointermove', tipMover); d.addEventListener('pointerdown', tipMover); d.addEventListener('pointerleave', () => tip(null));
       if (!('closedBy' in HTMLDialogElement.prototype)) {      // Safari: cerrar al tocar fuera
         let fuera = false; const out = e => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
@@ -5836,7 +6023,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const nav = `<nav class="o11-nav" aria-label="Meses de ${esc(cl)}"><button type="button" class="chip o11-volver" data-o11tablero>‹ Todos los países</button>${meses.map(x => x.pide
       ? `<button type="button" class="chip" data-o11abre="${esc(cl)}" data-o11mes="${x.mes}" aria-pressed="${x.mes === m}">${ml(x.mes)}</button>`
       : `<span class="chip o11-esp" title="${esc(mayus(x.e.motivo))}">⏸ ${ml(x.mes)}</span>`).join('')}</nav>`;
-    const secs = [['o11-s-ped', 'Ya pedido'], ['o11-s-cont', 'Contenedores'], ['o11-s-mes', 'Por qué este mes'], ['o11-s-op', 'Opciones'], ['o11-s-tab', 'Producto por producto'], ['o11-s-fu', 'De dónde sale']];
+    const arm = armarListo(o), secs = [['o11-s-ped', 'Ya pedido'], ['o11-s-cont', 'Contenedores']].concat(arm ? [['o11-s-armar', 'Armar mi pedido']] : []).concat([['o11-s-mes', 'Por qué este mes'], ['o11-s-op', 'Opciones'], ['o11-s-tab', 'Producto por producto'], ['o11-s-fu', 'De dónde sale']]);
     const sal = al.length ? `<div class="o11-al">${al.map(a => `<p class="aviso ${a[0] === 'bad' ? 'bad' : ''}"><b>${esc(a[1])}.</b> ${esc(a[2])}</p>`).join('')}</div>` : '';
     const esp = (pc.esperas || []).length ? `<ul class="o11-esl">${pc.esperas.map(e => `<li><b>${ml(e.mes)}</b> ⏸ no pide: ${esc(e.motivo)}${ok(e.faltaPz) && e.faltaPz > 0 ? ` · lo que falta (${fN(e.faltaPz)} pz) pasa a la orden siguiente` : ''}.</li>`).join('')}</ul>` : '';
     const ult = pc.ultimaOrden ? `<p class="small">Orden anterior de ${esc(cl)}: <b>${fLarga(pc.ultimaOrden)}</b>${esLote(pc) && ok(pc.intervaloMin) ? ` · entre órdenes tienen que pasar al menos ${fN(pc.intervaloMin)} días` : ''}.</p>` : '';
@@ -5853,9 +6040,10 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         <nav class="o11-ir" aria-label="Secciones de la orden">${secs.map(([h, t]) => `<button type="button" class="chip" data-o11ir="${h}">${t}</button>`).join('')}</nav>
         ${avisoHonesto(pc, unida(cl))}
         <section id="o11-s-ped" aria-labelledby="o11-s-ped-t"><h2 id="o11-s-ped-t">Ya pedido o en camino <span class="muted">· antes de esta orden</span></h2>${yaPedidoHtml(cl, false)}</section>
-        <section id="o11-s-cont" aria-labelledby="o11-s-cont-t"><h2 id="o11-s-cont-t">Así va en los contenedores <span class="muted">· a escala de m³</span></h2>
+        <section id="o11-s-cont" aria-labelledby="o11-s-cont-t"><div class="o11-ar-hd"><h2 id="o11-s-cont-t">Así va en los contenedores <span class="muted">· sugerida, a escala de m³</span></h2>${arm ? '<button type="button" class="btn" data-o11armar>Armar mi pedido con otros contenedores</button>' : ''}</div>
           <div class="o11-dib">${svgCont(o, pc, el || { combinacion: o.combinacion, m3: o.m3 }, { sel: id, ancho: anchoDisp() })}</div>${leyendaCats(o)}${avisosCont(o, pc)}
           <p class="small muted">Cada bloque es un producto, del tamaño de su m³ (pasa el mouse o toca para ver cuál). Se llenan primero los contenedores grandes y el más chico va al final: ese tiene que llegar al menos al ${pct(pc.llenadoMin)} (línea punteada). El acomodo real de las cajas lo define logística.</p></section>
+        ${seccionArmar(cl, o, pc)}
         <section id="o11-s-mes" aria-labelledby="o11-s-mes-t"><h2 id="o11-s-mes-t">¿Por qué en ${ml(m)}?</h2>
           ${condiciones(cl, pc, o)}
           <div class="o11-dib">${svgTiempo(cl, pc, m)}</div>
@@ -5868,6 +6056,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   }
   function clicDlg(ev) {
     const t = ev.target.closest && ev.target.closest('button,[data-o11pais]'); if (!t) return;
+    if (t.tagName === 'BUTTON' && eventoArmar(t)) return;      // O11-ARMAR
     if ('o11tablero' in t.dataset) { tablero(); return; }
     if (t.dataset.o11abre) { abrir(t.dataset.o11abre, t.dataset.o11mes, null); return; }
     if (t.dataset.o11ir) { const s = document.getElementById(t.dataset.o11ir); if (s) s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
@@ -6043,6 +6232,12 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
   .o11-yt td{border:0;padding:2px 10px;text-align:left;white-space:normal;display:flex;justify-content:space-between;gap:6px}
   .o11-yt td[data-l]::before{content:attr(data-l);color:var(--ink-3);font-size:11.5px}
   .o11-yt td[data-l="Qué es"]{grid-column:1/-1}
+  .o11-ar-cmp,.o11-ar-cmp tbody,.o11-ar-cmp tr,.o11-ar-cmp td,.o11-ar-cmp th{display:block}
+  .o11-ar-cmp thead{display:none}
+  .o11-ar-cmp tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;border-bottom:1px solid var(--line-2);padding:6px 0}
+  .o11-ar-cmp tbody th{grid-column:1/-1;border:0;padding:2px 10px}
+  .o11-ar-cmp td{border:0;padding:2px 10px;text-align:left;white-space:normal;display:flex;flex-direction:column}
+  .o11-ar-cmp td[data-l]::before{content:attr(data-l);color:var(--ink-3);font-size:11px}
 }
 .o11-yt th,.o11-yt td{font-size:12.5px;padding:5px 8px}
 .o11-fu{margin:0;display:grid;gap:8px}
@@ -6053,6 +6248,44 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 @media (max-width:620px){dialog.o11-dlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}.o11-b{padding:12px 12px 24px}.o11-h{padding:12px}.o11-h h1{font-size:16px}.o11-b>section{padding:12px}.o11-ico{display:none}.o11-ir{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.o11-ir .chip{flex:none}}
 @media (prefers-reduced-motion:reduce){.o11-b{scroll-behavior:auto}}
 body.o11-on .o10-dl{display:none}
+.o11-ar-hd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.o11-ar-hd h2{font-size:15.5px}
+.o11-ar-hd h2 .muted{font-weight:400;font-size:13px}
+.o11-ar-sim{margin:0}
+.o11-ar-g{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}
+.o11-ar-f{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px 12px;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.o11-ar-f legend{font-weight:600;font-size:13.5px;padding:0 4px}
+.o11-ar-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.o11-ar-t{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)}
+.o11-ar-t.on{border-color:#0B7A5D;background:#F3FAF7}
+.o11-ar-t.np{border-style:dashed}
+.o11-ar-nm{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px}
+.o11-ar-nm small{color:var(--ink-3);font-size:11.5px}
+.o11-ar-nm>span{display:flex;gap:4px;flex-wrap:wrap}
+.o11-ar-nm .pill{white-space:normal}
+.o11-ar-t{min-width:0}
+.o11-ar-st{display:flex;align-items:center;gap:4px;flex:none}
+.o11-ar-st .btn{min-width:var(--target);justify-content:center;padding:4px 10px;font-size:16px;line-height:1}
+.o11-ar-st .btn:disabled{opacity:.4;cursor:default}
+.o11-ar-st output{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.o11-ar-r,.o11-ar-c{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}
+.o11-ar-r input,.o11-ar-c input{margin-top:3px;width:18px;height:18px;flex:none}
+.o11-ar-r span,.o11-ar-c span{display:flex;flex-direction:column;gap:1px}
+.o11-ar-r small,.o11-ar-c small{color:var(--ink-3);font-size:12px}
+.o11-ar-c{margin-left:26px}
+.o11-ar-c input:disabled+span{opacity:.5}
+#o11-ar-reset{align-self:flex-start}
+.o11-ar-res{display:flex;flex-direction:column;gap:10px;min-width:0}
+.o11-ar-h{font-size:14.5px;margin:4px 0 0}
+.o11-ar-ll{margin:0;color:var(--ink-2)}
+.o11-ar-av{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.o11-ar-av li{border-radius:6px;padding:5px 10px;background:var(--accent-soft);color:#0B4A6B}
+.o11-ar-av li.warn{background:var(--warn-bg);color:#5E3B00}
+.o11-ar-av li.bad{background:var(--bad-bg);color:#7A1A12;font-weight:600}
+.o11-ar-cmp th,.o11-ar-cmp td{font-size:12.5px;padding:5px 8px}
+.o11-ar-cmp tbody th{text-align:left;font-weight:600}
+.o11-ar-tab td.up{color:var(--good);font-weight:600} .o11-ar-tab td.down{color:var(--bad);font-weight:600} .o11-ar-tab td.warn{color:var(--warn);font-weight:600}
+@container o11 (width < 760px){.o11-ar-g{grid-template-columns:1fr}.o11-ar-l{grid-template-columns:1fr}}
 `;
   /* montar(ctx): ctx = { D, S, PID, nomVis, claseC3 } desde app_3 (gancho // O11) */
   function montar(ctx) {
