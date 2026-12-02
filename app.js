@@ -4263,7 +4263,7 @@ function r92DecTxt(p, m) {
   switch (d.regla) {
     case 'intervalo': return `${cl} pidió hace poco: todavía no pasan los ${fN(pc.intervaloMin || pc.frecuencia || 0)} días mínimos entre pedidos`;
     case 'reorden': return `${cl} tiene ${cob} días de inventario contando lo que viene en camino y pide cuando baja a ${pr} días`;
-    case 'contenedor': return `lo que falta llena el ${ll} del contenedor: se junta con el pedido del mes siguiente`;
+    case 'contenedor': return `lo que falta llena el ${ll} del contenedor más chico permitido: se junta con el pedido del mes siguiente`;      // 2-dic (E): sin contenedor fijo
     case 'lote': return pc.lotePz ? `${cl} pide por lote: este mes toca pedir y se completa el lote de ${fN(pc.lotePz)} pz` : `${cl} pide por lote: este mes toca pedir y se completa el contenedor`;
     case 'esperaMax': return `ya esperó ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} a llenar el contenedor: se embarca igual`;
     case 'proteccion': return `esperar otro mes dejaría a ${cl} bajo su inventario mínimo: se embarca aunque el contenedor no se llene`;
@@ -4378,8 +4378,8 @@ function r92Transito(p) {
   const tr = (p.transito && p.transito.ordenes) || [], pg = (progDe(p) || {}).ordenes || [], rc = p.ordenesRecibidas || [];
   if (!tr.length && !pg.length && !rc.length) return '';
   const ip = invPartes(p) || { dist: 0, tr: 0, tot: 0 }, cu = o => o.cajasProducto != null ? o.cajasProducto : o.cajas;
-  const fila = (o, cajas, extra) => `<tr><td class="l" title="${esc(o.orden)}">${esc(r92Num(o))}</td><td class="l">${esc(fechaCorta(o.tipo === 'PEDIDO' ? o.fechaPedido : o.fechaFactura))}</td><td><b>${fN(cajas)}</b><small class="muted" style="display:block">de ${fN(o.cajasOrden)} de la orden</small></td><td class="l">~${esc(fechaCorta(o.fechaLlegada))}</td><td class="l" style="white-space:normal">${extra}</td></tr>`;
-  const cab = (t, c4) => `<thead><tr><th class="l">${t}</th><th class="l">Fecha</th><th>Cajas de este producto</th><th class="l">Llegada estimada</th><th class="l">${c4}</th></tr></thead>`;
+  const fila = (o, cajas, extra) => `<tr><td class="l" title="${esc(o.orden)}">${esc(r92Num(o))}</td><td class="l">${esc(fechaCorta(o.tipo === 'PEDIDO' ? o.fechaPedido : o.fechaFactura))}</td><td><b>${fN(cajas)}</b><small class="muted" style="display:block">de ${fN(o.cajasOrden)} de la orden</small></td><td>${o.pz != null ? '<b>' + fN(o.pz) + '</b>' : '—'}</td><td class="l">~${esc(fechaCorta(o.fechaLlegada))}</td><td class="l" style="white-space:normal">${extra}</td></tr>`;      // 2-dic (D): + piezas
+  const cab = (t, c4) => `<thead><tr><th class="l">${t}</th><th class="l">Fecha</th><th>Cajas de este producto</th><th>Piezas</th><th class="l">Llegada estimada</th><th class="l">${c4}</th></tr></thead>`;
   const corte = (tr[0] || rc[0] || {}).fechaCorte;
   return `<div class="r92-tr">
     <p class="prosa"><b>Inventario que cuenta: ${fN(ip.dist)} pz reportadas</b> al ${esc(fechaCorta(p.inv && p.inv.fecha))}${corte && p.inv && corte !== p.inv.fecha ? ` (foto real del ${esc(fechaCorta(corte))})` : ''}${ip.tr ? ` <b>+ ${fN(ip.tr)} pz en tránsito = ${fN(ip.tot)} pz</b>` : ''}.${pg.length ? ` Los pedidos sin factura (${fN(pg.reduce((a, o) => a + (+o.pz || 0), 0))} pz) no suman días: el pedido sugerido los cuenta en el mes en que llegan.` : ''}</p>
@@ -4456,8 +4456,8 @@ function r92Modo(p) {
   const pc = r92Pc(p); if (!pc.decisiones || !pc.decisiones.length) return '';
   const cl = quienLlama(p.clase), meses = pc.decisiones.map(d => `${ml(d.mes)} ${d.accion === 'esperar' ? 'espera' : 'pide'}`).join(' · ');
   const t = pc.modo === 'LOTE'
-    ? `${cl} compra por lote: pide cuando su inventario, contando lo que viene en camino, baja a ${fN(pc.puntoReorden || ((pc.dohMin || 0) + (pc.lt || 0)))} días y pasaron al menos ${fN(pc.intervaloMin || pc.frecuencia || 0)} días desde la última orden${pc.ultimaOrden ? ' (' + fechaCorta(pc.ultimaOrden) + ')' : ''}. Cada pedido ${pc.lotePz ? 'es un lote de unas ' + fN(pc.lotePz) + ' pz' : 'completa el contenedor'}, repartido en los mismos días de venta para cada producto.`
-    : `${cl} pide todos los meses, pero si lo que falta no llena el ${nf.format(Math.round((pc.llenadoMin || 0) * 100))} % del contenedor, el pedido espera hasta ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} y se junta con el siguiente (nunca si eso lo deja bajo el inventario mínimo).`;
+    ? `${cl} compra por lote: pide cuando su inventario, contando lo que viene en camino, baja a ${fN(pc.puntoReorden || ((pc.dohMin || 0) + (pc.lt || 0)))} días${pc.intervaloMin ? ` y pasaron al menos ${fN(pc.intervaloMin)} días desde la última orden` : ''}${pc.ultimaOrden ? ' (' + fechaCorta(pc.ultimaOrden) + ')' : ''}. Cada pedido ${pc.lotePz ? 'es un lote de unas ' + fN(pc.lotePz) + ' pz' : 'llena los contenedores que elige el sistema entre los permitidos'}, repartido en los mismos días de venta para cada producto.`
+    : `${cl} pide todos los meses, pero si lo que falta no llena el ${nf.format(Math.round((pc.llenadoMin || 0) * 100))} % del contenedor más chico permitido, el pedido espera hasta ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} y se junta con el siguiente (nunca si eso lo deja bajo el inventario mínimo).`;
   return `<p class="prosa r92-modo"><b>Cómo pide ${esc(p.clase)}.</b> ${esc(t)} <span class="muted">${esc(meses)}.</span></p>`;
 }
 /* ---------- vista Distribuidores: inventario, tránsito y pedidos por distribuidor (órdenes completas) + venta facturada en USD ---------- */
@@ -4477,9 +4477,9 @@ function r92Dist() {
     const sv = usd && usd.sellInUsd[cl] ? tri.reduce((a, m) => a + (+usd.sellInUsd[cl][m] || 0), 0) : null;
     return `<details class="r92-d"${S.dist === cl || cls.length === 1 ? ' open' : ''}><summary><b>${esc(cl)}</b><span class="muted">${esc((d.fuente || []).filter(x => x !== cl).join('/') || '')}</span>
       <span>${d.invFecha ? `reportado <b>${fN(rep)} pz</b>` : `<span class="muted">${tipoDe(cl) === 'sell in directo' ? 'venta directa: sin inventario de distribuidor' : 'sin reporte de inventario'}</span>`}${trz ? ` + tránsito <b>${fN(trz)} pz</b>` : ''}${pend.length ? ` · ${pend.length} ${pend.length === 1 ? 'pedido' : 'pedidos'} sin factura` : ''}</span>${sv != null ? `<span>facturado 3M <b>US$${fCx(sv)}</b></span>` : ''}</summary>
-      <p class="prosa small">${d.invFecha ? `Inventario reportado al <b>${esc(fechaCorta(d.invFecha))}</b>${foto && foto !== d.invFecha ? ` (foto real del ${esc(fechaCorta(foto))})` : ''}: ${fN(rep)} pz. Suman además las facturas que no habían llegado a esa fecha (${fN(trz)} pz). Las que ya llegaron están dentro del inventario reportado y no se suman.` : `${esc(cl)} no envía reporte de inventario${tipoDe(cl) === 'sell in directo' ? ' (venta directa)' : ''}: no se calculan días ni pedido sugerido con su inventario.`}${pc ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.lt > 0 ? ' + ' + fN(pc.lt) + ' de lead time' : ''}${pc.contenedor ? ' · contenedor ' + esc(pc.contenedor) : ''}${pc.aplica ? '' : ' · <b>sin restricción</b> (' + esc(pc.comentario || 'APLICA = NO') + ')'}.` : ''}${nr ? ` ${nr} productos con pedido sugerido.` : ''} ${r92Prueba()}</p>
+      <p class="prosa small">${d.invFecha ? `Inventario reportado al <b>${esc(fechaCorta(d.invFecha))}</b>${foto && foto !== d.invFecha ? ` (foto real del ${esc(fechaCorta(foto))})` : ''}: ${fN(rep)} pz. Suman además las facturas que no habían llegado a esa fecha (${fN(trz)} pz). Las que ya llegaron están dentro del inventario reportado y no se suman.` : `${esc(cl)} no envía reporte de inventario${tipoDe(cl) === 'sell in directo' ? ' (venta directa)' : ''}: no se calculan días ni pedido sugerido con su inventario.`}${pc ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.lt > 0 ? ' + ' + fN(pc.lt) + ' de lead time' : ''}${(pc.permitidos || []).length ? ' · contenedores permitidos: ' + pc.permitidos.map(esc).join(', ') + ' (el sistema elige)' : pc.contenedor ? ' · contenedor ' + esc(pc.contenedor) : ''}${pc.aplica ? '' : ' · <b>sin restricción</b> (' + esc(pc.comentario || 'APLICA = NO') + ')'}.` : ''}${nr ? ` ${nr} productos con pedido sugerido.` : ''} ${r92Prueba()}</p>
       ${tab}
-      ${cm && cm.porMes ? `<p class="small muted" style="margin-top:6px">Contenedor con todos los pedidos sugeridos: ${Object.entries(cm.porMes).map(([m, c]) => `${esc(ml(m))} ${fN1(c.m3)} m³ = ${c.contenedores} × ${esc(cm.tipo)}${c.contenedores ? ' (último al ' + nf.format(c.llenadoUltimo * 100) + ' %)' : ''}`).join(' · ')}.</p>` : ''}
+      ${cm && cm.porMes ? `<p class="small muted" style="margin-top:6px">Contenedor con todos los pedidos sugeridos: ${Object.entries(cm.porMes).map(([m, c]) => `${esc(ml(m))} ${fN1(c.m3)} m³ = ${c.combinacion ? esc(c.combinacion) : c.contenedores + (cm.tipo ? ' × ' + esc(cm.tipo) : ' contenedores')}${c.contenedores && c.llenadoUltimo != null ? ' (último al ' + nf.format(c.llenadoUltimo * 100) + ' %)' : ''}`).join(' · ')}.</p>` : ''}
       ${o10Dist(cl)}
       ${sv != null ? `<p class="small muted">Facturado por Brinova ${esc(rango(tri))}: US$${nf.format(sv)} (colones de DATA SELL IN ÷ tipo de cambio promedio de Softland de cada mes: ${tri.map(m => ml(m) + ' ' + nf2.format(usd.tcMes[m] || 0)).join(', ')}).</p>` : ''}
     </details>`;
@@ -5813,8 +5813,10 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ((p[k] && p[k].ordenes) || []).forEach(o => {
         if (/^S[IÍ]$/i.test(String(o.recibida || ''))) return;
         const id = String(o.orden || o.pedido || o.factura || '?'), x = g.get(id) || { orden: id, pedido: o.pedido || null, tipo, fecha: o.fechaFactura || o.fechaPedido || null, fechaPedido: o.fechaPedido || null,
-          llega: o.fechaLlegada || o.eta || null, llegaFuente: o.fechaLlegadaFuente || '', pz: 0, productos: 0, origen: o.origen || '' };
-        x.pz += ok(o.pz) ? +o.pz : (+o.cajasProducto || +o.cajas || 0) * (+o.pzPorCaja || 0); x.productos += 1; g.set(id, x);
+          llega: o.fechaLlegada || o.eta || null, llegaFuente: o.fechaLlegadaFuente || '', pz: 0, productos: 0, origen: o.origen || '', items: [] };
+        const pzL = ok(o.pz) ? +o.pz : (+o.cajasProducto || +o.cajas || 0) * (+o.pzPorCaja || 0);
+        x.pz += pzL; x.productos += 1; g.set(id, x);
+        if (pzL > 0) x.items.push({ id: p.id, cod: o.cod || '', cajas: +o.cajas || 0, pz: pzL });      // 2-dic (D): qué productos trae la orden
       });
     }));
     return [...g.values()].filter(x => x.pz > 0).sort((a, b) => String(a.llega || '').localeCompare(String(b.llega || '')));
@@ -5923,6 +5925,9 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       const cOc = ok(o.coberturaOcDias) ? o.coberturaOcDias : o.coberturaDias;      // 0911: cobertura al crear la OC (la que usa el motor)
       if (ok(cOc) && ok(pc.puntoReorden)) L.push(ck(cOc <= pc.puntoReorden, `Al crear la OC su cobertura es de <b>${fN(cOc)} días</b> (inventario + lo que viene en camino): está en o bajo el punto de reorden de ${fN(pc.puntoReorden)} días.`));
       if (ok(o.diasDesdeUltima) && ok(pc.intervaloMin)) L.push(ck(o.diasDesdeUltima >= pc.intervaloMin, `Esta orden se factura <b>${fN(o.diasDesdeUltima)} días</b> después de la anterior: pasa el mínimo de ${fN(pc.intervaloMin)} días entre facturas.`));
+      // 2-dic (E): si el intervalo o el punto de reorden decían esperar y la orden igual sale, es la protección del inventario mínimo del motor
+      if ((ok(o.diasDesdeUltima) && ok(pc.intervaloMin) && o.diasDesdeUltima < pc.intervaloMin) || (ok(cOc) && ok(pc.puntoReorden) && cOc > pc.puntoReorden))
+        L.push(ck(true, `Pide igual: esperar un mes más dejaría a ${esc(cl)} bajo su inventario mínimo de ${fN(pc.dohMin)} días (al cierre del mes, sin esta orden, le quedan ${fN(o.coberturaDias)} días).`));
       L.push(ck(true, `Le faltan ${fN(falta)} pz${ok(m3n) ? ' (' + f1(m3n) + ' m³)' : ''} para su objetivo: ${pc.lotePz ? 'pide el lote fijo de unas ' + fN(pc.lotePz) + ' pz' : 'pide lo que llena ' + esc(o.combinacion || 'el contenedor')}.`));
     } else {
       L.push(ck(true, `${esc(cl)} compra cada mes: pide lo que le falta a cada producto para llegar a ${fN(diasMas(pc, pc.dohObj))} días${conLt(pc) ? ` (${fN(pc.dohObj)} de inventario + ${fN(pc.lt)} de tránsito)` : ` de inventario al cierre del mes (la OC sale ${fN(pc.lt)} días antes para que llegue a tiempo)`}. Este mes: <b>${fN(falta)} pz</b>${ok(m3n) ? ' (' + f1(m3n) + ' m³)' : ''}.`));
@@ -5932,7 +5937,10 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     return `<ul class="o11-ck">${L.join('')}</ul>`;
   }
 
-  /* ---------- opciones de contenedor lado a lado ---------- */
+  /* ---------- escenarios de contenedor lado a lado ----------
+     2-dic-2026 (agente E, pedido del usuario: "el tipo de contenedor se debe seleccionar algorítmicamente en la web y ver sus escenarios"):
+     el generador manda la recomendada, las alternativas y la mejor opción de CADA tipo permitido (opciones[].soloTipo); cada tarjeta dice si
+     cumple el llenado mínimo (cumpleLlenado), el monto en US$ y los días de inventario con la orden. Datos anteriores: sin esos campos, igual que antes. */
   function opcionesHtml(o, pc) {
     const ops = opcionesDe(o); if (!ops.length) return '<p class="muted">Esta orden usa un solo tipo de contenedor: no hubo combinaciones para comparar.</p>';
     const capMax = Math.max(...ops.map(x => unidades(x, pc, o).reduce((a, u) => a + u.cap, 0))), escala = 300 / capMax;
@@ -5940,27 +5948,29 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const llOk = ops.filter(x => ok(x.llenado) && x.llenado <= 1.031), maxLl = llOk.length ? Math.max(...llOk.map(x => x.llenado)) : null;
     const dMin = diasMas(pc, pc.dohMin), dMax = ok(pc.dohMax) ? diasMas(pc, pc.dohMax) : null, crit = ((o.contenedor || {}).criterio) || 'MIN_UNIDADES';
     const tarjeta = x => {
-      const tags = [x.elegida ? '<span class="pill good">Elegida</span>' : '', varU && (x.unidades || 1) === minU ? '<span class="pill acc">Menos contenedores</span>' : '',
+      const tags = [x.elegida ? '<span class="pill good">Recomendado</span>' : '', varU && (x.unidades || 1) === minU ? '<span class="pill acc">Menos contenedores</span>' : '',
         (x.masLleno || (ok(maxLl) && x.llenado === maxLl && llOk.length > 1)) ? '<span class="pill acc">Más lleno</span>' : ''].join('');
       const ap = x.estimado ? '≈ ' : '', cob = ok(x.coberturaDias) ? `${fN(x.coberturaDias)} días` : '—';
-      const cMin = x.cumpleMin !== false, cMax = x.cumpleMax !== false;
-      return `<article class="o11-op${x.elegida ? ' el' : ''}" data-o11op="${esc(x.combinacion)}">
+      const cMin = x.cumpleMin !== false, cMax = x.cumpleMax !== false, cLl = x.cumpleLlenado !== false, usd = ok(x.usd) ? x.usd : (ok(x.crc) && tcDe(o) ? x.crc / tcDe(o) : null);
+      return `<article class="o11-op${x.elegida ? ' el' : ''}${cLl && cMin && cMax ? '' : ' no'}" data-o11op="${esc(x.combinacion)}">
         <header><b>${esc(x.combinacion)}</b>${tags}</header>
         ${svgCont(o, pc, x, { escala, ancho: 320, alto: 26, mini: true })}
         <dl>
           <div><dt>Contenedores</dt><dd>${fN(x.unidades || unidades(x, pc, o).length)}</dd></div>
           <div><dt>Llenado</dt><dd>${pct(x.llenado)} <span class="muted">· ${f1(x.m3)} de ${f1(x.m3Capacidad)} m³</span></dd></div>
-          <div><dt>Piezas</dt><dd>${ok(x.pz) ? ap + fN(x.pz) : '—'}${ok(x.cajas) ? ' <span class="muted">· ' + ap + fN(x.cajas) + ' cajas</span>' : ''}</dd></div>
-          <div><dt>Monto</dt><dd>${ok(x.crc) ? ap + crcC(x.crc) : '—'}</dd></div>
+          <div><dt>Llenado mínimo${ok(pc.llenadoMin) ? ' (' + pct(pc.llenadoMin) + ')' : ''}</dt><dd><span class="${cLl ? 'up' : 'down'}">${cLl ? '✓ cumple' : '✗ no cumple'}</span>${ok(x.llenadoChica) && (x.unidades || 1) > 1 ? ` <span class="muted">· el más chico al ${pct(x.llenadoChica)}</span>` : ''}</dd></div>
+          <div><dt>Cajas · piezas</dt><dd>${ok(x.cajas) ? ap + fN(x.cajas) + ' cajas' : '—'}${ok(x.pz) ? ' <span class="muted">· ' + ap + fN(x.pz) + ' pz</span>' : ''}</dd></div>
+          <div><dt>Monto</dt><dd>${ok(usd) ? ap + usdC(usd) : '—'}${ok(x.crc) ? ' <span class="muted">· ' + ap + crcC(x.crc) + '</span>' : ''}</dd></div>
           <div><dt>Días de inventario con la orden</dt><dd>${ap}${cob}</dd></div>
           <div><dt>Respeta mínimo y máximo</dt><dd><span class="${cMin ? 'up' : 'down'}" title="No baja del inventario mínimo">${cMin ? '✓' : '✗'} mín.${dMin ? ' ' + fN(dMin) + ' d' : ''}</span> · <span class="${cMax ? 'up' : 'down'}" title="No pasa el inventario máximo">${cMax ? '✓' : '✗'} máx.${dMax ? ' ' + fN(dMax) + ' d' : ''}</span></dd></div>
         </dl>
-        <p class="o11-pq">${x.elegida ? (crit === 'MIN_UNIDADES' ? 'Es la que usa menos contenedores cumpliendo el mínimo y el máximo; si empatan, la que queda más cerca de lo que falta y después la más llena.' : crit === 'MAX_LLENADO' ? 'Es la que más llena los contenedores cumpliendo el mínimo y el máximo.' : 'Es la más barata que cumple el mínimo y el máximo.') : 'No se eligió: ' + esc(x.porQueNo || '—') + '.'}</p>
+        <p class="o11-pq">${x.elegida ? '<b>Por qué se recomienda:</b> ' + (crit === 'MIN_UNIDADES' ? 'es la que usa menos contenedores cumpliendo el mínimo, el máximo y el llenado mínimo; si empatan, la que queda más cerca de lo que falta y después la más llena.' : crit === 'MAX_LLENADO' ? 'es la que más llena los contenedores cumpliendo el mínimo y el máximo.' : 'es la más barata que cumple el mínimo y el máximo.') : 'No se eligió: ' + esc(x.porQueNo || '—') + '.'}</p>
       </article>`;
     };
-    const desc = (o.contenedor || {}).descartadas || [];
-    return `<div class="o11-ops">${ops.map(tarjeta).join('')}</div>
-      ${ops.some(x => x.estimado) ? '<p class="small muted">≈: piezas, cajas y monto de las otras opciones con el mismo cálculo de la elegida (mismos días de venta para cada producto).</p>' : ''}
+    const desc = (o.contenedor || {}).descartadas || [], perm = (pc.opciones || []).map(x => x.tipo);
+    return `${perm.length ? `<p class="small">El sistema elige el contenedor entre los permitidos para este país (${perm.map(esc).join(', ')}): compara la recomendada, las siguientes opciones y cada tipo solo, con la misma carga y las mismas reglas (inventario mínimo y máximo, llenado mínimo).</p>` : ''}
+      <div class="o11-ops">${ops.map(tarjeta).join('')}</div>
+      ${ops.some(x => x.estimado) ? '<p class="small muted">≈: piezas, cajas y monto de las otras opciones con el mismo cálculo de la recomendada (mismos días de venta para cada producto).</p>' : ''}
       ${desc.length ? `<details class="o11-desc"><summary>Tipos que no sirven solos (${desc.length})</summary><ul>${desc.map(d => `<li><b>${esc(d.tipo)}</b>: ${esc(d.motivo)}</li>`).join('')}</ul></details>` : ''}`;
   }
 
@@ -6037,7 +6047,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ${li('Venta diaria', ven.length ? ven.map(([s, n]) => `promedio de ${rango(s)} (${fN(n)} productos)`).join('; ') + '. La venta de cada mes que viene es el pronóstico estimado (o la venta diaria × días si no hay pronóstico).' : 'promedio de la venta de los últimos meses; la venta de cada mes que viene es el pronóstico estimado.')}
       ${li('Días objetivo y mínimos', `${fN(pc.dohObj)} días de inventario${conLt(pc) ? ' + ' + fN(pc.lt) + ' de tránsito' : ' al cierre del mes (lead time ' + fN(pc.lt) + ' días: adelanta la OC)'}; mínimo ${fN(pc.dohMin)}${ok(pc.dohMax) ? ', máximo ' + fN(pc.dohMax) : ''}${esLote(pc) ? `; punto de reorden ${fN(pc.puntoReorden)} días e intervalo mínimo ${fN(pc.intervaloMin)} días` : ''}. Del libro ${esc(String(x7.archivo || 'de la propuesta de compra').split('/').pop())} (propuesta, sin validar).`)}
       ${li('m³ por caja', m3Txt)}
-      ${li('Capacidad útil de los contenedores', ((pc.opciones || []).map(x => `${esc(x.tipo)} ${f1(x.m3Util)} m³`).join(' · ') || esc(pc.contenedor || '—') + (pc.m3Util ? ' ' + f1(pc.m3Util) + ' m³' : '')) + '. Volumen interior × factor de llenado (T_CONTENEDORES); hasta 3 % más cuenta como lleno.')}
+      ${li('Capacidad útil de los contenedores', ((pc.opciones || []).map(x => `${esc(x.tipo)} ${f1(x.m3Util)} m³`).join(' · ') || '—') + '. Los tipos permitidos para el país (hoja CONTENEDORES del libro de parámetros); volumen interior × factor de llenado (T_CONTENEDORES); hasta 3 % más cuenta como lleno.')}
       ${li('Monto', `piezas × precio de lista del distribuidor${(F.sinPrecio || []).length ? '; sin precio: ' + F.sinPrecio.map(id => esc(nomP(id))).join(', ') : ''}. US$ con el tipo de cambio ${tcDe(o) ? nf2.format(tcDe(o)) : '—'}.`)}
       ${li('Fechas', fx.motor ? 'las da el motor: fecha límite de la OC, mes en que se factura y llegada.' : `estimadas: factura el día 15 del mes${fx.tramos ? `, la OC ${fN(tr.pedidoFactura)} días antes, ${tr.facturaEmbarque >= 0.5 ? 'sale ' + fN(tr.facturaEmbarque) + ' días después' : 'sale el mismo día'} y llega ${fN((tr.facturaEmbarque || 0) + (tr.transito || 0))} días después de facturar` : `; llega con el lead time total de ${fN(pc.lt)} días`} (lead time de la propuesta). Logística confirma las fechas reales.`)}
     </dl>`;
@@ -6055,7 +6065,16 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     if (comp) return `<p class="o11-yp"><b>Ya pedido:</b> ${xs.slice(0, 2).map(x => `${esc(corto(x.orden))} · ${fN(x.pz)} pz · llega ~${fCorta(x.llega)}`).join('; ')}${xs.length > 2 ? ' · y ' + (xs.length - 2) + ' más' : ''}</p>`;
     return `<div class="o11-tw sm" role="region" tabindex="0" aria-label="${esc('Pedidos ya hechos de ' + cl)}"><table class="tbl o11-yt"><thead><tr><th class="l" scope="col">Orden</th><th class="l" scope="col">Qué es</th><th scope="col">Fecha</th><th scope="col">Llega ~</th><th scope="col">Productos</th><th scope="col">Piezas</th></tr></thead>
       <tbody>${xs.map(x => `<tr><th class="l" scope="row" title="${esc(x.orden)}">${esc(corto(x.orden))}${x.pedido && x.pedido !== x.orden ? ` <small class="muted">(${esc(corto(x.pedido))})</small>` : ''}</th><td class="l" data-l="Qué es">${esc(x.tipo)}${/simul/i.test(x.origen) ? ' <small class="muted">· fechas simuladas</small>' : ''}</td><td data-l="Fecha">${fLarga(x.fecha)}</td><td data-l="Llega ~" title="${esc(x.llegaFuente)}">${fLarga(x.llega)}</td><td data-l="Productos">${fN(x.productos)}</td><td data-l="Piezas"><b>${fN(x.pz)}</b></td></tr>`).join('')}</tbody></table></div>
+      ${yaPedidoProductos(cl, xs)}
       <p class="small muted">Ya cuentan en el cálculo: suman como "ya viene en camino" o llegan en su mes. La orden nueva es aparte.</p>`;
+  }
+  /* 2-dic-2026 (agente D, pedido del usuario: "saber qué productos en específico tenemos en tránsito"): producto por producto de cada orden
+     ya hecha (factura en camino o pedido sin facturar), con sus piezas y la llegada estimada. Mismos datos que la tabla de arriba. */
+  function yaPedidoProductos(cl, xs) {
+    const fs = xs.flatMap(x => x.items.slice().sort((a, b) => b.pz - a.pz).map(it => ({ x, it })));
+    if (!fs.length) return '';
+    return `<details class="o11-ypd"><summary>Qué productos trae cada orden (${fN(fs.length)})</summary><div class="o11-tw" role="region" tabindex="0" aria-label="${esc('Productos en camino de ' + cl)}"><table class="tbl o11-yt"><thead><tr><th class="l" scope="col">Orden</th><th class="l" scope="col">Producto</th><th scope="col">Cajas</th><th scope="col">Piezas</th><th scope="col">Llega ~</th></tr></thead>
+      <tbody>${fs.map(({ x, it }) => `<tr><th class="l" scope="row" title="${esc(x.orden)}">${esc(corto(x.orden))} <small class="muted">${esc(x.tipo === 'Pedido sin facturar' ? 'pedido' : 'factura')}</small></th><td class="l" data-l="Producto" style="white-space:normal">${esc(nomP(it.id))} <small class="muted">${esc(it.cod)}</small></td><td data-l="Cajas">${fN(it.cajas)}</td><td data-l="Piezas"><b>${fN(it.pz)}</b></td><td data-l="Llega ~">${fLarga(x.llega)}</td></tr>`).join('')}</tbody></table></div></details>`;
   }
 
   /* ---------- O11-ARMAR (0.9.12, 1-dic-2026) · "Armar mi pedido": el KAM elige sus contenedores; la sugerencia no es obligatoria ----------
@@ -6291,7 +6310,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         ${svgCont(o, pc, el || { combinacion: o.combinacion }, { ancho: 300, alto: 22, mini: true })}
         <p class="o11-co"><b>${esc(o.combinacion || '—')}</b> · ${pct(o.llenado)} lleno</p>
         <p class="o11-nu"><b>${fN(o.pz)} pz</b> · ${fN(o.cajas)} cajas · ${crcC(o.crc)} · ${usdC(usdDe(o))}</p>
-        <p class="o11-pq small">${porq}</p>
+        <p class="o11-pq small">${o.razonMes ? esc(o.razonMes) : porq}</p>
+        ${pc.frecuenciaResultado ? `<p class="small muted">Frecuencia (sale del cálculo): ${esc(pc.frecuenciaResultado.texto)}</p>` : ''}
         ${yaPedidoHtml(c, true)}
         ${sig.length ? `<p class="small muted">Después: ${sig.join(' · ')}</p>` : ''}
         <button type="button" class="btn pri o11-ver" data-o11abre="${esc(c)}" data-o11mes="${o.mes}">Ver la orden de ${esc(c)} <span aria-hidden="true">›</span></button>
@@ -6325,6 +6345,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
           <div><span>Contenedores</span><b>${esc(o.combinacion || '—')}</b><small>${pct(o.llenado)} de la capacidad útil · ${f1(o.m3)} m³</small></div>
         </div>
         <nav class="o11-ir" aria-label="Secciones de la orden">${secs.map(([h, t]) => `<button type="button" class="chip" data-o11ir="${h}">${t}</button>`).join('')}</nav>
+        ${o.razonMes ? `<p class="o11-razon"><b>Mes sugerido de envío: ${ml(o.mes)}.</b> ${esc(o.razonMes)}${pc.frecuenciaResultado ? ` <span class="muted">Frecuencia que sale del cálculo: ${esc(pc.frecuenciaResultado.texto)}.</span>` : ''}</p>` : ''}
         ${avisoHonesto(pc, unida(cl))}
         <section id="o11-s-ped" aria-labelledby="o11-s-ped-t"><h2 id="o11-s-ped-t">Ya pedido o en camino <span class="muted">· antes de esta orden</span></h2>${yaPedidoHtml(cl, false)}</section>
         <section id="o11-s-cont" aria-labelledby="o11-s-cont-t"><div class="o11-ar-hd"><h2 id="o11-s-cont-t">Así va en los contenedores <span class="muted">· sugerida, a escala de m³</span></h2><span class="o11-bb">${C.ver3D ? '<button type="button" class="btn" data-o11v3d>Ver en 3D</button>' : ''}${arm ? '<button type="button" class="btn" data-o11armar>Armar mi pedido con otros contenedores</button>' : ''}</span></div>
@@ -6336,7 +6357,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
           <div class="o11-dib">${svgTiempo(cl, pc, m)}</div>
           <p class="small muted">Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, ${esLote(pc) && [...(pc.ordenes || []), ...(pc.esperas || [])].some(x => ok(x.coberturaOcDias)) ? 'medida al crear la OC de cada mes (la del cierre sin pedir + los días de tránsito, que todavía no se venden)' : 'al cierre de cada mes antes de pedir'}. La flecha es lo que sube con la orden.</p>
           ${ult}${esp}</section>
-        <section id="o11-s-op" aria-labelledby="o11-s-op-t"><h2 id="o11-s-op-t">¿Por qué ${esc(o.combinacion || 'estos contenedores')}? <span class="muted">· opciones comparadas</span></h2>${opcionesHtml(o, pc)}</section>
+        <section id="o11-s-op" aria-labelledby="o11-s-op-t"><h2 id="o11-s-op-t">Escenarios de contenedor: ¿por qué ${esc(o.combinacion || 'estos contenedores')}? <span class="muted">· opciones comparadas</span></h2>${opcionesHtml(o, pc)}</section>
         <section id="o11-s-tab" aria-labelledby="o11-s-tab-t"><h2 id="o11-s-tab-t">Producto por producto</h2>${tablaHtml(cl, pc, o, id)}</section>
         <section id="o11-s-fu" aria-labelledby="o11-s-fu-t"><h2 id="o11-s-fu-t">De dónde sale cada dato</h2>${fuentesHtml(cl, pc, o)}</section>
       </div><div class="o11-tip" id="o11-tip" hidden></div>`;
@@ -6430,6 +6451,7 @@ dialog.o11-dlg[open]{display:flex;flex-direction:column}
 .o11-oc{font-size:15px}
 .o11-fe,.o11-co,.o11-nu{font-size:13px;color:var(--ink-2)}
 .o11-yp{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:4px 8px}
+.o11-ypd{margin:8px 0}.o11-ypd>summary{cursor:pointer;font-size:13px;color:var(--ink-2)}.o11-ypd .o11-tw{margin-top:6px;max-height:360px;overflow:auto}
 .o11-ver{align-self:flex-start;margin-top:4px}
 .o11-svg{display:block;max-width:100%;height:auto;overflow:visible}
 .o11-svg.mini{max-height:44px}
@@ -6474,6 +6496,8 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .o11-op dl div{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .o11-op dt{color:var(--ink-3)} .o11-op dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .o11-pq{font-size:12.5px;color:var(--ink-2);margin:0}
+.o11-razon{margin:0;background:var(--surface);border:1px solid var(--line);border-left:4px solid #0B7A5D;border-radius:var(--r);padding:8px 12px;font-size:13.5px}
+.o11-op.no{border-style:dashed}
 .o11-desc summary{cursor:pointer;font-size:13px;min-height:var(--target)}
 .o11-desc ul{margin:4px 0 0;padding-left:18px;font-size:12.5px}
 .o11-form{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font-size:13px}
@@ -6519,7 +6543,7 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
   .o11-yt tbody th{grid-column:1/-1;border:0;padding:4px 10px}
   .o11-yt td{border:0;padding:2px 10px;text-align:left;white-space:normal;display:flex;justify-content:space-between;gap:6px}
   .o11-yt td[data-l]::before{content:attr(data-l);color:var(--ink-3);font-size:11.5px}
-  .o11-yt td[data-l="Qué es"]{grid-column:1/-1}
+  .o11-yt td[data-l="Qué es"],.o11-yt td[data-l="Producto"]{grid-column:1/-1}
   .o11-ar-cmp,.o11-ar-cmp tbody,.o11-ar-cmp tr,.o11-ar-cmp td,.o11-ar-cmp th{display:block}
   .o11-ar-cmp thead{display:none}
   .o11-ar-cmp tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;border-bottom:1px solid var(--line-2);padding:6px 0}
