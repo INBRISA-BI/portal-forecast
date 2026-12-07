@@ -154,9 +154,14 @@ table{border-collapse:separate;border-spacing:0}
 .tbl caption{text-align:left;padding:0 0 8px;font-weight:600}
 
 /* lista de productos */
-.lista{display:flex;flex-direction:column;container:lista/inline-size}
-.lhead,.item,.cat-h{display:grid;grid-template-columns:minmax(0,2.4fr) 130px 96px 120px 1.1fr 1.1fr 100px;gap:12px;align-items:center}
-.lhead{font-size:12px;font-weight:600;color:var(--ink-3);padding:0 10px 8px;border-bottom:1px solid var(--line)}
+/* 0.9.16 (agente L): columnas de ancho fijo, las mismas en el encabezado, las filas de producto y las de categoría (como un colgroup con
+   table-layout:fixed): solo la del producto se estira. Así cada número queda justo debajo de su título a 1400 y a 1920 px.
+   --lcols: sin la columna del pedido sugerido; .oc-on (más abajo) agrega la del pedido después de Inventario. */
+.lista{display:flex;flex-direction:column;container:lista/inline-size;--lcols:minmax(0,1fr) 128px 84px 116px 124px 100px 96px}
+.lhead,.item,.cat-h{display:grid;grid-template-columns:var(--lcols);gap:12px;align-items:center}
+.lhead{font-size:12px;font-weight:600;color:var(--ink-3);padding:0 10px 8px;border-bottom:1px solid var(--line);align-items:end;line-height:1.3}
+.lhead small{display:block;font-size:11.5px;font-weight:400}
+.lhead .nw{white-space:nowrap}
 .lhead .r,.item .r,.cat-h .r{text-align:right}
 .item{padding:10px;border-bottom:1px solid var(--line);cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
 .item:hover{background:var(--surface-2)}
@@ -1431,6 +1436,102 @@ body.k82-hay #grid-box .cap-wrap.cap-x{max-height:max(340px,calc(100dvh - var(--
 .ux-avt.t-nuevo{background:var(--accent-soft);color:#075E8A}.ux-avt.t-nuevo .ux-avi{background:var(--accent)}
 .ux-avt.t-nota{background:var(--neutral-bg);color:var(--ink-2)}.ux-avt.t-nota .ux-avi{background:var(--ink-3)}
 /* UX-1201b fin */
+/* ---------- 0.9.16 (agente K, 3-dic-2026) · ¿Va en la orden? (app_2 › ocBarra, ocTag, ocExplica, ocDet) ----------
+   Etiqueta = ícono + texto + color (nunca solo color). Colores de la paleta (tokens de :root): verde va, gris le alcanza, ámbar sobrestock, azul
+   espera, rojo tarde, contorno punteado sin cálculo. Texto sobre su fondo ≥ 4,5:1 (AA). La página es de modo claro (color-scheme: light): con el
+   sistema en modo oscuro se ve igual. Con colores forzados (alto contraste) queda el borde y el texto. */
+.oc-tag{--oc-bg:var(--neutral-bg);--oc-fg:var(--ink-2);--oc-bd:var(--line-2);display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:24px;padding:2px 9px 2px 6px;border-radius:999px;border:1px solid var(--oc-bd);background:var(--oc-bg);color:var(--oc-fg);font:600 12px/1.25 var(--f-ui);text-align:left;white-space:normal;vertical-align:middle}
+.oc-tag .oc-i{flex:none;display:inline-flex;line-height:1}
+.oc-svg{display:inline-block;flex:none;width:14px;height:14px;vertical-align:-2px}
+/* 4-dic: fila del cálculo que se abre al tocarla (r92-x / oc-x-row) */
+tr.r92-x,tr.oc-x-row{cursor:pointer}
+tr.r92-x:hover>th,tr.r92-x:hover>td,tr.oc-x-row:hover>th,tr.oc-x-row:hover>td{background:var(--accent-soft)}
+tr.r92-x:focus-visible,tr.oc-x-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+tr.r92-x>th.l::after,tr.oc-x-row>th::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);opacity:.45;vertical-align:2px;transition:transform .15s}
+tr.r92-x.abierta>th.l::after,tr.oc-x-row.abierta>th::after{transform:rotate(45deg);vertical-align:3px}
+tr.r92-xr>th,tr.r92-xr>td,tr.oc-x-exp>td{background:var(--neutral-bg);font-size:12px;line-height:1.45;color:var(--ink-2);font-weight:400;vertical-align:top}
+tr.r92-xr>td{white-space:nowrap}
+tr.r92-xr>th.l{font-style:italic;color:var(--ink-3)}
+tr.r92-xr>td[colspan]{white-space:normal;text-align:left;padding:7px 10px 3px}
+.r92-xi{position:sticky;left:10px;max-width:min(760px,86vw)}
+tr.oc-x-exp>td{text-align:left;padding:8px 12px;white-space:normal}
+.oc-g .oc-svg{margin-right:4px}
+.oc-tag[data-ocx]{cursor:pointer}
+.oc-tag[data-ocx]:hover{box-shadow:0 0 0 2px var(--oc-bd)}
+button.oc-tag:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.oc-va{--oc-bg:var(--good-bg);--oc-fg:#166A2E;--oc-bd:#A9D8BC}
+.oc-alc{--oc-bg:var(--neutral-bg);--oc-fg:var(--ink-2);--oc-bd:#C9D3DB}
+.oc-max{--oc-bg:var(--warn-bg);--oc-fg:#875000;--oc-bd:#EBC889}
+.oc-esp{--oc-bg:var(--accent-soft);--oc-fg:#075E8A;--oc-bd:#A9D6EF}
+.oc-tar{--oc-bg:var(--bad-bg);--oc-fg:#A82116;--oc-bd:#EFB4AE}
+.oc-sin{--oc-bg:var(--surface);--oc-fg:var(--ink-3);--oc-bd:var(--line-2);border-style:dashed}
+@media (forced-colors:active){.oc-tag{border-color:CanvasText}.oc-esc{border:1px solid CanvasText}}
+/* barra de la lista: selector, filtro y resumen */
+.oc-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
+.oc-fila{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.oc-sel{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink-2);max-width:100%;min-width:0}
+.oc-sel>span{white-space:nowrap}
+.oc-sel select{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:4px 8px;min-height:calc(var(--target) + 4px);font-weight:600;color:var(--ink);min-width:0;max-width:100%;flex:1 1 auto}
+.oc-fil{max-width:100%}
+.oc-res{font-size:13px;color:var(--ink-2)}
+.oc-res b{color:var(--ink)}
+.oc-ley{font-size:12.5px;color:var(--ink-2)}
+.oc-ley>summary{cursor:pointer;min-height:var(--target);display:flex;align-items:center;color:var(--ink-3);font-weight:600}
+.oc-ley ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.oc-ley li .oc-tag{margin-right:6px}
+/* columna de la lista (escritorio): "Pedido sugerido · <mes>", después de Inventario, alineada a la izquierda como sus etiquetas.
+   L: ancho fijo (--lcols, ver "lista de productos"); en el teléfono (< 860 px) las filas siguen siendo tarjetas */
+.lista.oc-on{--lcols:minmax(0,1fr) 128px 84px 116px 156px 124px 100px 96px}
+.oc-c{min-width:0}
+.oc-c .oc-tag{max-width:100%}
+.oc-cat b{display:block;font-size:12.5px}
+.oc-cat small,.oc-c>small{display:block;font-size:12px;color:var(--ink-3)}
+.oc-g{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+/* explicación (#ocx) y recuadro del detalle (#oc-det) */
+dialog.oc-dlg{max-width:min(680px,calc(100vw - 32px))}
+@media (max-width:760px){dialog.oc-dlg{max-width:100vw}.oc-fila{gap:8px}.oc-fil{flex-wrap:nowrap}}
+.oc-x-lead{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.oc-x-tw{overflow-x:auto;flex:none}      /* flex:none: dentro de .dx-b (flex en columna con alto máximo) la tabla no se encoge */
+.oc-dlg .dx-b>*{flex:none}
+.oc-x-t{border-collapse:collapse;min-width:300px}
+.oc-x-t th,.oc-x-t td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top;font-weight:400;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:12px}
+.oc-x-t th[scope="row"],.oc-x-t thead th:first-child{text-align:left;white-space:normal;padding-left:0;width:52%}
+.oc-x-t thead th{font-size:12px;font-weight:600;color:var(--ink-3)}
+.oc-x-t small{display:block;font-size:11.5px;color:var(--ink-3);font-weight:400;white-space:normal}
+.oc-x-t tr.tot th,.oc-x-t tr.tot td{font-weight:600;border-top:1px solid var(--ink-3)}
+.oc-x-t tr.oc-x-sug th,.oc-x-t tr.oc-x-sug td{background:var(--surface-2)}
+.oc-esc{position:relative;height:12px;border-radius:6px;background:var(--neutral-bg);margin:6px 0 30px}
+.oc-esc-b{position:absolute;top:0;bottom:0}
+.oc-esc-b:first-child{border-radius:6px 0 0 6px}
+.oc-esc-m{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-3)}
+.oc-esc-m>span{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink-3);white-space:nowrap}
+.oc-esc-p{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--ink);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ink)}
+.oc-esc-p>b{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:11.5px;white-space:nowrap}
+.oc-esc-p.fuera{margin-left:-14px}
+.oc-x-btns{display:flex;flex-wrap:wrap;gap:8px}
+.oc-det{border-left:4px solid var(--oc-bd,var(--line-2));--oc-bd:var(--line-2)}
+.oc-det.oc-va{--oc-bd:#A9D8BC}.oc-det.oc-alc{--oc-bd:#C9D3DB}.oc-det.oc-max{--oc-bd:#EBC889}.oc-det.oc-esp{--oc-bd:#A9D6EF}.oc-det.oc-tar{--oc-bd:#EFB4AE}
+.oc-det{background:var(--surface)}
+.oc-det-h{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.oc-det-h h2{font-size:15px}
+.oc-det-h select{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:4px 8px;min-height:calc(var(--target) + 4px);font-weight:600}
+.oc-det-pz{font-weight:600;color:var(--ink-2)}
+.oc-det-por{margin-top:6px}
+.oc-det .oc-x{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.oc-det .oc-x h3{font-size:13px;color:var(--ink-3)}
+.oc-det-dp{margin-left:-7px;font-weight:600}
+/* 0.9.16 (agente L) · Inventario de la lista (app_2 › invCel): "59 días" en negrita, la cantidad en gris y una barrita de cobertura con las marcas
+   del mínimo, el objetivo (más alta) y el máximo de días de la restricción del distribuidor. Relleno: rojo bajo el mínimo, verde entre el mínimo y
+   el máximo, ámbar sobre el máximo, gris si el inventario es viejo. La barra es decorativa (aria-hidden): el estado va en texto oculto y en el tooltip. */
+.item .inv-d{display:block;font-weight:600;color:var(--ink)}
+.inv-bar{--inv-c:var(--mut);position:relative;display:block;height:4px;width:100%;max-width:104px;margin:7px 0 5px auto;border-radius:2px;background:var(--neutral-bg);box-shadow:inset 0 0 0 1px var(--line)}
+.inv-bar>.inv-f{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--inv-c)}
+.inv-bar>.inv-m{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--ink-3)}
+.inv-bar>.inv-m.ob{top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
+.inv-bar.inv-bajo{--inv-c:var(--bad)}.inv-bar.inv-ok{--inv-c:var(--good)}.inv-bar.inv-sobre{--inv-c:#B87A12}.inv-bar.inv-neu{--inv-c:var(--mut)}
+@container lista (width < 860px){.inv-bar{margin-left:0}}
+@media (forced-colors:active){.inv-bar{border:1px solid CanvasText}.inv-bar>.inv-f{background:CanvasText}.inv-bar>.inv-m{background:Highlight}}
+/* 0.9.16 fin */
 
 </style>
 <style>
@@ -1558,6 +1659,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
             <span class="ux-ml">Vista</span><button type="button" class="chip" id="b-agrupar" data-agrupar aria-pressed="false" title="Junta las filas del mismo producto de todos tus distribuidores">Agrupar por producto</button>
           </div></div>
       </div>
+      <div class="oc-bar" id="oc-bar" hidden></div><!-- 0.9.16: "Pedido sugerido de: <mes>", filtro y resumen del pedido (app_2 › ocBarra) -->
       <div class="lista" id="lista"></div>
     </section>
     <details class="panel solo-bi unid-bi" id="unid-bi"><summary id="unid-bi-t">Avisos de unidades (BI)</summary><div id="unid-bi-c"></div></details><!-- 090-UNIDADES -->
@@ -1613,13 +1715,18 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
     <form method="dialog"><button class="btn" value="cerrar" autofocus>Cerrar</button></form></div>
   <div class="dx-b" id="dx-b"></div>
 </dialog>
+<dialog class="dx oc-dlg" id="ocx" closedby="any" aria-labelledby="ocx-t">
+  <div class="dx-h"><div><span class="eyebrow">Pedido sugerido · el cálculo del mes</span><h2 id="ocx-t"></h2></div>
+    <form method="dialog"><button class="btn" value="cerrar">Cerrar</button></form></div>
+  <div class="dx-b" id="ocx-b"></div>
+</dialog><!-- 0.9.16: la etiqueta de "Productos del mix" (app_2 › ocAbrir) -->
 <dialog class="dx o10-dlg" id="o10" closedby="any" aria-labelledby="o10-t"></dialog><!-- 0.9.10: "Ver la orden" (app_3 › o10Pintar) -->
 <dialog class="dx k72-dlg" id="k72-dlg" closedby="any" aria-labelledby="k72-dlg-t"></dialog><!-- 072-CIERRE: cierre total con productos sin cerrar -->
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=fa5a9f74"></script>
+<script src="app.js?v=3088c85b"></script>
 <script src="portal.js?v=f080bc34"></script>
 </body>
 </html>
