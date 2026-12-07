@@ -470,10 +470,19 @@ function siU(p, c, m) { if (c.sellInU && c.sellInU[m] != null) return c.sellInU[
 const UMB = D.umbralesInventario && D.umbralesInventario.general ? D.umbralesInventario : null;
 const UMB_K = ['riesgo', 'sobrestock', 'exceso'];
 function umbralClase(cl) {
-  if (!UMB) { const d = D.distribuidores[cl] || {}; return { riesgo: d.umbralRiesgo || ((d.exportacion || KAMN === 'MONICA') ? 30 : 15), sobrestock: 90, exceso: 180 }; }
+  if (!UMB) { const d = D.distribuidores[cl] || {}; return umbralRestr(cl, { riesgo: d.umbralRiesgo || ((d.exportacion || KAMN === 'MONICA') ? 30 : 15), sobrestock: 90, exceso: 180 }); }
   const g = UMB.general, x = (UMB.porClase || {})[cl] || {}, def = { riesgo: 15, sobrestock: 90, exceso: 180 }, u = {};
   UMB_K.forEach(k => { u[k] = ok(x[k]) ? x[k] : ok(g[k]) ? g[k] : def[k]; });
-  return u;
+  return umbralRestr(cl, u);
+}
+/* 0.9.17 (7-dic-2026): en Costa Rica (clase LOCAL o CADENA con pedido sugerido) "riesgo de quiebre" y "sobrestock" usan el mínimo y el máximo de días
+   del pedido sugerido (parametrosRestriccion.porClase: los mismos de la barrita de la lista), para que la tarjeta Inventario, la tabla de
+   Distribuidores, los filtros y la barrita digan lo mismo (antes GESSA: "89 días · sano" con máximo 60). "Exceso" sigue siendo el de T_DOH_OBJETIVO.
+   Exportación (Mónica) no cambia: sigue con T_DOH_OBJETIVO. Los días salen de datos.json, nunca del código. */
+function umbralRestr(cl, u) {
+  const pc = (((D.parametrosRestriccion || {}).porClase) || {})[cl];
+  if (!pc || !pc.tipo || pc.tipo === 'EXPORTACION' || !pc.aplica || !ok(pc.dohMin) || !ok(pc.dohMax)) return u;
+  return { riesgo: pc.dohMin, sobrestock: pc.dohMax, exceso: Math.max(u.exceso, pc.dohMax), restr: true };
 }
 const umbralIgual = (a, b) => UMB_K.every(k => a[k] === b[k]);
 function umbral(cl) {
@@ -488,7 +497,8 @@ function umbral(cl) {
 const riesgo = cl => umbral(cl).riesgo;
 function estInv(d, cl) { if (d == null) return null; if (invViejo(cl)) return ['', viejoTxt(fechaInv(cl))]; const u = umbral(cl); if (d < u.riesgo) return ['bad', 'Riesgo de quiebre']; if (d > u.exceso) return ['warn', 'Exceso']; if (d > u.sobrestock) return ['warn', 'Sobrestock']; return ['good', 'Sano']; }
 /* de dónde salen: con la tabla, por distribuidor (y en BI el archivo); sin ella, el reporte de Power BI como antes */
-const umbralFuente = () => UMB ? 'Umbrales que se esperan de cada distribuidor' + BI(' (' + esc(UMB.fuente || 'MAESTROS.xlsx › T_DOH_OBJETIVO') + ')') : 'Umbrales del reporte de distribuidores en Power BI';
+const umbralFuente = () => D.clases.some(c => umbralClase(c).restr) ? 'Mínimo y máximo de días de cada distribuidor (los mismos del pedido sugerido)' + BI(' (parametrosRestriccion; exceso de ' + esc((UMB && UMB.fuente) || 'MAESTROS.xlsx › T_DOH_OBJETIVO') + ')')      // 0.9.17: Costa Rica
+  : UMB ? 'Umbrales que se esperan de cada distribuidor' + BI(' (' + esc(UMB.fuente || 'MAESTROS.xlsx › T_DOH_OBJETIVO') + ')') : 'Umbrales del reporte de distribuidores en Power BI';
 const pill = (cls, t) => `<span class="pill ${cls || ''}">${esc(t)}</span>`;
 function pillTend(t) { if (t == null) return pill('', 'sin base'); const c = cls3(t); return `<span class="pill ${c === 'up' ? 'good' : c === 'down' ? 'bad' : ''}" title="${tit3(t)}">${esc(flecha(t) + fP(t))}</span>`; }      // 092-FLECHAS
 function pillDias(d, cl) { if (d == null) return pill('', 'sin dato'); const e = estInv(d, cl); return pill(e[0], diasTxt(d) + ' · ' + e[1].toLowerCase()); }
@@ -2028,11 +2038,37 @@ const OC_K = {
   espera: { i: ocSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'), t: 'En espera', c: 'oc-esp', ley: 'sin pedido ese mes: le falta, pero el país no pide (junta carga para llenar el contenedor o el lote, o pidió hace poco); va en el pedido siguiente.' },
   tarde: { i: ocSvg('<path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/>'), t: 'Fuera de plazo', c: 'oc-tar', ley: 'sin pedido ese mes: para que llegue a tiempo la OC ya tenía que estar hecha; lo que falta pasa al pedido siguiente.' },
   sin: { i: ocSvg('<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 3.2"/><path d="M12 11.5v5"/><path d="M12 8h.01"/>'), t: 'Sin datos', c: 'oc-sin', ley: 'falta un dato para calcular el pedido (por ejemplo, el inventario del distribuidor): toca la etiqueta para ver cuál.' },
+  sininv: { i: ocSvg('<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 3.2"/><path d="M8 12h8"/>'), t: 'Sin inventario', c: 'oc-sin', ley: 'sin pedido: no hay inventario reportado (venta directa o sin reporte), así que no se pueden medir los días ni calcular el pedido.', nac: true },
 };
+/* ---------- 0.9.17 (7-dic-2026) · Costa Rica con el mismo pedido sugerido que exportación ----------
+   Pedido del usuario: "mejorar la interfaz de Julio, Martha y Francisco con las mejoras en el DOH que tiene Mónica para saber qué forecastear o
+   no; como son clientes nacionales su DOH ideal son 30 días; todas las interfaces excepto la de Mónica deben tener coherencia".
+   - Los días (mínimo, objetivo, máximo) salen de datos.json (parametrosRestriccion / productos[].restriccion), nunca del código.
+   - Nacional = clase que no es de exportación (porClase.tipo LOCAL o CADENA): entrega local, lead time 0, sin tramos, contenedor, espera ni lote.
+     Leyenda y textos sin "país", "contenedor" ni "lote"; los tres KAM ven lo mismo porque sale del mismo código.
+   - Sin inventario (venta directa o sin reporte: OTROS, SALVADOR RAMIREZ, INTERMARCA): un solo mensaje, igual en las tres webs (ocSinInvTxt),
+     y la etiqueta "Sin inventario" en vez de "Sin datos".
+   - Cadenas: el inventario es el de sus tiendas (foto semanal) y el CEDI no suma: se dice en una línea (ocTiendasTxt).
+   Mónica no cambia: en las clases de exportación todo sigue igual que en la 0.9.16. */
+function ocPcCl(cl) { return (((D.parametrosRestriccion || {}).porClase) || {})[cl] || {}; }
+function ocExpo(cl) { const pc = ocPcCl(cl); return pc.tipo ? pc.tipo === 'EXPORTACION' : KAMN === 'MONICA'; }
+function ocSinInvCl(cl) { return !(D.distribuidores[cl] || {}).invFecha && !P.some(p => p.clase === cl && p.inv); }
+function ocSinInvTxt(cl) { return `${cl} ${tipoDe(cl) === 'sell in directo' ? 'es venta directa de Brinova: no hay inventario del cliente' : 'no manda reporte de inventario'}. Sin inventario no se pueden medir los días ni calcular el pedido sugerido; tu forecast se captura igual`; }
+const OC_TIENDAS = 'En las cadenas el inventario es el de sus tiendas (foto semanal); lo que está en el CEDI de la cadena no suma.';
+function ocTiendasTxt(cls) { return cls.some(c => !ocExpo(c) && esTiendas(c)) ? OC_TIENDAS : ''; }
+/* motivo sin cálculo en palabras del KAM: en exportación, el del motor (como antes); en Costa Rica, sin inventario con el mensaje común */
+function ocMotivo(p) {
+  const mo = String((p.restriccion && p.restriccion.motivo) || '');
+  if (ocExpo(p.clase)) return mo;
+  if (ocSinInvCl(p.clase)) return ocSinInvTxt(p.clase);
+  if (!p.inv && (/no reporta inventario|se vende directo/i.test(mo) || !mo)) return `${p.clase} no reporta inventario de este producto${esTiendas(p.clase) ? ' en sus tiendas' : ''}: sin inventario no se calcula su pedido sugerido`;
+  return mo;
+}
+const ocSinInvP = p => !ocExpo(p.clase) && (ocSinInvCl(p.clase) || !p.inv);
 function ocR(p) { const r = p && p.restriccion; return r && r.aplica && Array.isArray(r.meses) ? r : null; }
 function ocF(p, m) { const r = ocR(p); return r ? r.meses.find(f => f.mes === m) || null : null; }
 function ocHay() { return P.some(p => !!ocR(p)); }
-function ocTodoSin() { if (S.dist === 'TODOS') return false; const ps = P.filter(enDist), m = ocMes(); return ps.length > 0 && ps.every(p => ocEst(p, m).k === 'sin'); }      // 7-dic (QA)
+function ocTodoSin() { if (S.dist === 'TODOS') return false; const ps = P.filter(enDist), m = ocMes(); return ps.length > 0 && ps.every(p => ['sin', 'sininv'].includes(ocEst(p, m).k)); }      // 0.9.17: + sin inventario      // 7-dic (QA)
 function ocMeses() { return [MC].concat(MK.filter(m => m !== MC)); }
 function ocProxDe(cl) {      // la próxima orden del país; sin propuesta del país, el primer mes con algún pedido sugerido
   const pc = p097De(cl), x = pc && pc.proximaOrden && pc.proximaOrden.mes, ms = ocMeses();
@@ -2059,7 +2095,7 @@ function ocPorPais(p, m) {      // por qué el país no pide ese mes: la espera 
 /* clase de etiqueta y por qué, en palabras simples */
 function ocEst(p, m) {
   const r = ocR(p);
-  if (!r) { const mo = p.restriccion && p.restriccion.motivo; return { k: 'sin', por: mo ? ocFechas(String(mo).replace(/[.\s]+$/, '')) : 'este producto no tiene los datos para calcular el pedido sugerido' }; }
+  if (!r) { const mo = p.restriccion ? ocMotivo(p) : ''; return { k: ocSinInvP(p) ? 'sininv' : 'sin', por: mo ? ocFechas(String(mo).replace(/[.\s]+$/, '')) : 'este producto no tiene los datos para calcular el pedido sugerido' }; }      // 0.9.17: sin inventario (Costa Rica)
   const f = ocF(p, m), x = { r, f, ppc: r.pzPorCaja || 1 };
   if (!f || f.sugeridoPz == null) return Object.assign(x, { k: 'sin', f: null, por: 'no hay cálculo del pedido para ' + ml(m) });
   const cam = f.enCaminoPz > 0 ? ' (contando lo que ya viene en camino)' : '';
@@ -2081,7 +2117,7 @@ function ocTag(p, m, modo) {
   return (modo ? `<button type="button" ${a} aria-haspopup="dialog">${h}</button>` : `<span ${a}>${h}</span>`) + (faltan ? `<small>${esc(faltan)}</small>` : '');
 }
 function ocCuenta(ps, m) {
-  const n = { va: 0, alcanza: 0, max: 0, espera: 0, tarde: 0, sin: 0, cajas: 0, pz: 0, cls: new Set() };
+  const n = { va: 0, alcanza: 0, max: 0, espera: 0, tarde: 0, sin: 0, sininv: 0, cajas: 0, pz: 0, cls: new Set() };      // 0.9.17: + sin inventario
   ps.forEach(p => { const e = ocEst(p, m); n[e.k]++; if (e.k === 'va') { n.cajas += e.f.sugeridoCajas || 0; n.pz += e.f.sugeridoPz || 0; n.cls.add(p.clase); } });
   n.no = ps.length - n.va;
   return n;
@@ -2107,28 +2143,40 @@ function ocBarra() {
   /* L: «15 productos con pedido en dic 26 · 992 cajas (54 019 pz) · 30 sin pedido: 17 cubiertos, 12 en sobrestock, 1 sin datos.» */
   /* 7-dic (QA): "232 sin datos" no decía de quién; en Todos se reparte por distribuidor. Un distribuidor sin ningún cálculo (INDAVIGO, ZUARSE,
      INTERMARCA, venta directa) muestra el motivo en una frase en vez de "Ningún producto con pedido · 69 sin pedido: 69 sin datos" */
-  const ps = P.filter(enDist), sinCls = {}; ps.forEach(p => { if (ocEst(p, m).k === 'sin') sinCls[p.clase] = (sinCls[p.clase] || 0) + 1; });
-  const sinTxt = S.dist === 'TODOS' && Object.keys(sinCls).length > 1 ? ` (${D.clases.filter(c => sinCls[c]).map(c => c + ' ' + fN(sinCls[c])).join(', ')})` : '';
-  const partes = [[n.alcanza, n.alcanza === 1 ? 'cubierto' : 'cubiertos'], [n.max, 'en sobrestock'], [n.espera, 'en espera'], [n.tarde, 'fuera de plazo'], [n.sin, 'sin datos' + sinTxt]].filter(x => x[0]).map(x => fN(x[0]) + ' ' + x[1]);
-  const paises = S.dist === 'TODOS' && n.cls.size > 1 ? ` (${n.cls.size} países)` : '';
+  const ps = P.filter(enDist), sinCls = {}, invCls = {}; ps.forEach(p => { const k = ocEst(p, m).k; if (k === 'sin') sinCls[p.clase] = (sinCls[p.clase] || 0) + 1; if (k === 'sininv') invCls[p.clase] = (invCls[p.clase] || 0) + 1; });
+  const porCl = o => S.dist === 'TODOS' && Object.keys(o).length > 1 ? ` (${D.clases.filter(c => o[c]).map(c => c + ' ' + fN(o[c])).join(', ')})` : '';
+  const partes = [[n.alcanza, n.alcanza === 1 ? 'cubierto' : 'cubiertos'], [n.max, 'en sobrestock'], [n.espera, 'en espera'], [n.tarde, 'fuera de plazo'], [n.sin, 'sin datos' + porCl(sinCls)], [n.sininv, 'sin inventario' + (S.dist === 'TODOS' && Object.keys(invCls).length ? ` (${D.clases.filter(c => invCls[c]).map(c => Object.keys(invCls).length > 1 ? c + ' ' + fN(invCls[c]) : c).join(', ')})` : '')]].filter(x => x[0]).map(x => fN(x[0]) + ' ' + x[1]);
+  /* 0.9.17: Costa Rica (ninguna clase de exportación en la selección): "(3 distribuidores)" o "(2 cadenas)", no "países"; leyenda sin espera, fuera de
+     plazo, contenedor ni lote (con lead time 0 no pasan); una línea de las tiendas en las cadenas. Con exportación, igual que la 0.9.16. */
+  const nac = !ps.some(p => ocExpo(p.clase)), clsOc = [...n.cls];
+  const paises = S.dist === 'TODOS' && n.cls.size > 1 ? ` (${n.cls.size} ${!nac ? 'países' : clsOc.every(esTiendas) ? 'cadenas' : 'distribuidores'})` : '';
   if (ocTodoSin()) {
     if (li) li.classList.remove('oc-on');
     const mo = ocEst(ps[0], m).por, igual = ps.every(p => ocEst(p, m).por === mo);
-    el.innerHTML = `<p class="aviso info oc-res" role="status"><b>${esc(S.dist)} todavía no tiene pedido sugerido.</b> ${igual && mo ? esc(ocMayus(mo)) + '.' : 'Falta un dato para calcularlo: toca la etiqueta de un producto para ver cuál.'} Tu captura no cambia; el pedido se calcula solo cuando llegue ese dato.</p>`;
+    el.innerHTML = nac && ocSinInvCl(S.dist)
+      ? `<p class="aviso info oc-res" role="status"><b>Sin pedido sugerido.</b> ${esc(ocSinInvTxt(S.dist))}.</p>`      // 0.9.17: el mismo mensaje en las tres webs
+      : `<p class="aviso info oc-res" role="status"><b>${esc(S.dist)} todavía no tiene pedido sugerido.</b> ${igual && mo ? esc(ocMayus(mo)) + '.' : 'Falta un dato para calcularlo: toca la etiqueta de un producto para ver cuál.'} Tu captura no cambia; el pedido se calcula solo cuando llegue ese dato.</p>`;
     S.ocFil = 'todos';      // sin el filtro Con pedido / Sin pedido a la vista, la lista no puede quedar filtrada
     return;
   }
+  const NAC_LEY = { max: 'sin pedido: sin pedir ya cierra el mes con más días de inventario que su máximo; pedir lo subiría más.', sin: 'falta un dato para calcular el pedido: toca la etiqueta para ver cuál.' };
+  const ley = Object.entries(OC_K).filter(([k, x]) => nac ? !['espera', 'tarde'].includes(k) : !x.nac).map(([k, x]) => [x, nac && NAC_LEY[k] || x.ley]);
+  const ti = nac ? ocTiendasTxt(clsOc.length ? clsOc : [...new Set(ps.map(p => p.clase))]) : '';
   el.innerHTML = `<div class="oc-fila"><label class="oc-sel"><span>Pedido sugerido de:</span><select id="oc-mes">${ocOpciones(m)}</select></label>`
     + `<div class="seg oc-fil" role="group" aria-label="Mostrar según el pedido sugerido de ${esc(ml(m))}">${[['todos', 'Todos', null], ['van', 'Con pedido', n.va], ['novan', 'Sin pedido', n.no]].map(([k, t, c]) => `<button type="button" data-ocfil="${k}" aria-pressed="${fil === k}">${t}${c != null ? `<span class="c">${fN(c)}</span>` : ''}</button>`).join('')}</div></div>`
     + `<p class="oc-res" role="status"><b>${n.va ? `${fN(n.va)} ${n.va === 1 ? 'producto' : 'productos'}` : 'Ningún producto'} con pedido en ${esc(ml(m))}${paises}</b>${n.va ? ` · ${esc(ocCj(n.cajas))} (${fN(n.pz)} pz)` : ''} · ${fN(n.no)} sin pedido${partes.length ? ': ' + esc(partes.join(', ')) : ''}.</p>`
-    + `<details class="oc-ley"><summary>Qué significa cada etiqueta · toca la etiqueta de un producto para ver su cálculo</summary><ul>${Object.values(OC_K).map(k => `<li><span class="oc-tag ${k.c}"><span class="oc-i" aria-hidden="true">${k.i}</span><span class="oc-t">${esc(k.lt || k.t)}</span></span> ${esc(k.ley)}</li>`).join('')}</ul>`
-    + `<p class="small muted">Sale del mismo cálculo del pedido sugerido y de la orden del país (días objetivo, mínimo y máximo, lead time, contenedor o lote). Es una sugerencia: no bloquea tu captura.</p></details>`;
+    + (ti ? `<p class="small muted oc-tiendas">${esc(ti)}</p>` : '')
+    + `<details class="oc-ley"><summary>Qué significa cada etiqueta · toca la etiqueta de un producto para ver su cálculo</summary><ul>${ley.map(([k, t]) => `<li><span class="oc-tag ${k.c}"><span class="oc-i" aria-hidden="true">${k.i}</span><span class="oc-t">${esc(k.lt || k.t)}</span></span> ${esc(t)}</li>`).join('')}</ul>`
+    + (nac ? `<p class="small muted">Sale del cálculo del pedido sugerido con los días objetivo, mínimo y máximo de cada ${clsOc.length && clsOc.every(esTiendas) ? 'cadena' : 'cliente'}. Entrega local: cada mes se pide lo que falta, sin tránsito ni contenedor. Es una sugerencia: no bloquea tu captura.</p></details>`
+      : `<p class="small muted">Sale del mismo cálculo del pedido sugerido y de la orden del país (días objetivo, mínimo y máximo, lead time, contenedor o lote). Es una sugerencia: no bloquea tu captura.</p></details>`);
 }
 /* explicación del mes: los números del cálculo, en piezas y cajas (enDet: dentro del detalle del producto, sin la línea de arriba) */
 function ocExplica(p, m, enDet) {
   const e = ocEst(p, m), f = e.f, r = e.r;
   let h = enDet ? '' : `<div class="oc-x-lead"><span>Pedido sugerido de <b>${esc(ml(m))}</b>${m === MC ? ' (mes en curso)' : ''} para ${esc(p.clase)}:</span>${ocTag(p, m, 'fija')}${e.k === 'va' ? `<span>(<b>${fN(f.sugeridoPz)} pz</b>)</span>` : ''}</div><p><b>Por qué:</b> ${esc(ocMayus(e.por))}.</p>`;      // L: «Pedido sugerido de dic 26 para HONDURAS: 149 cajas (9 685 pz)»
-  if (!f) return h + '<p class="small muted">Sin ese dato no se puede calcular cuánto le falta ni si lleva pedido. Cuando llegue, el portal lo calcula solo.</p>';
+  if (!f) return h + (e.k === 'sininv' ? '<p class="small muted">Sin inventario no se puede calcular cuánto le falta ni si lleva pedido. Tu forecast se captura igual.</p>'      // 0.9.17
+    : '<p class="small muted">Sin ese dato no se puede calcular cuánto le falta ni si lleva pedido. Cuando llegue, el portal lo calcula solo.</p>');
+  const tie = !ocExpo(p.clase) && esTiendas(p.clase);      // 0.9.17: cadena (inventario de sus tiendas; el CEDI no suma)
   /* 7-dic (QA): negativos con el signo menos tipográfico; si sin pedir «queda» negativo, el paso 2 lo suma («lo que faltó en el mes») en vez de «− Queda −879 pz» */
   const ppc = e.ppc, menos = t => String(t).replace(/^(≈?)-/, '$1−'), pz = v => menos(fN(v)) + ' pz', cj = v => menos(k83Cant((v || 0) / ppc)), negQ = (f.proyectadoPz || 0) <= -0.5;
   /* 4-dic (usuario: "agrega el cálculo y la interpretación cuando toque cada línea"): tocar la fila abre debajo el cálculo con los números y qué significa */
@@ -2141,13 +2189,13 @@ function ocExplica(p, m, enDet) {
   h += `<h3>1. Lo que pasa en ${esc(ml(m))} sin pedir nada</h3><div class="oc-x-tw"><table class="dx-tab oc-x-t">${cab}<tbody>
     ${fila('Inventario al empezar el mes' + (f.notaInicial ? `<small>${esc(ocFechas(f.notaInicial))}</small>` : ''), pz(f.inicialPz), cj(f.inicialPz), '',
       X(f.enCurso ? `${f.notaInicial ? esc(ocFechas(f.notaInicial)) : 'último reporte de inventario'} = ${pz(f.inicialPz)} (${cj(f.inicialPz)} ${cj(f.inicialPz) === '1' ? 'caja' : 'cajas'}).` : `inventario final del mes anterior, con su pedido sugerido = ${pz(f.inicialPz)}.`,
-        `lo que el distribuidor tiene el día 1 de ${esc(ml(m))}.`))}
+        tie ? `lo que tienen las tiendas de ${esc(p.clase)} el día 1 de ${esc(ml(m))}. ${esc(OC_TIENDAS)}` : `lo que el distribuidor tiene el día 1 de ${esc(ml(m))}.`))}
     ${fila('+ Llega' + `<small>${r.lt > 0 ? 'tránsito y pedidos ya hechos' : 'lo facturado por Brinova después del corte'}</small>`, pz(f.llegaPz), cj(f.llegaPz), '',
       f.llegaPz > 0 ? X(`${(f.llega || []).map(l => fN(l.pz) + ' pz' + (l.tipo === 'facturado' ? (l.mesCompra ? ' facturadas por Brinova en ' + esc(ml(l.mesCompra)) : ' facturadas por Brinova') : l.orden ? ' (' + esc(String(l.orden).slice(-6)) + ')' : '')).join(' + ')} = ${pz(f.llegaPz)}.`, `mercadería ya comprada (facturas en camino o pedidos hechos) que llega en ${esc(ml(m))}: se suma al inventario.`)
         : X('0 pz.', `en ${esc(ml(m))} no llega nada ya comprado.`))}
     ${fila('− Venta del mes' + `<small>${esc(f.ventaFuente || 'pronóstico estimado')}</small>`, pz(f.ventaPz), cj(f.ventaPz), '',
       X(`${esc(f.ventaFuente || 'pronóstico estimado')} de ${esc(ml(m))} = ${pz(f.ventaPz)} ÷ ${fN(ppc)} pz por caja = ${cj(f.ventaPz)} cajas.`,
-        `lo que se espera que el distribuidor venda en el mes: el promedio de su venta real de 3, 6 y 12 meses × el índice de temporada de ${esc(ml(m))}. Se resta porque sale de su inventario.`))}
+        `lo que se espera que ${tie ? 'vendan las tiendas de ' + esc(p.clase) : 'el distribuidor venda'} en el mes: el promedio de su venta real de 3, 6 y 12 meses × el índice de temporada de ${esc(ml(m))}. Se resta porque sale de su inventario.`))}
     ${fila('= Queda al cierre', pz(f.proyectadoPz), cj(f.proyectadoPz), 'tot',
       X(`${fN(f.inicialPz)} + ${fN(f.llegaPz)} − ${fN(f.ventaPz)} = <b>${pz(f.proyectadoPz)}</b>.`,
         `lo que le quedaría al cierre de ${esc(ml(m))} si no le mandamos nada${f.alcanzaDias != null ? `: le alcanza para ${esc(diasTxt(f.alcanzaDias))} de venta` : ''}.`))}
@@ -4749,9 +4797,11 @@ function r92Grafico(r) {
 }
 function r92Html(p) {
   const r = r92(p);
-  if (!r) return p.restriccion && PR92 ? `<section class="panel r92" id="r92-sec"><div class="panel-h"><h2>Cálculo del pedido sugerido</h2>${r92Prueba()}</div><p class="prosa">${/lanzamiento\?/i.test(p.restriccion.motivo || '') ? 'Producto nuevo sin venta ni inventario: no hay pedido sugerido. Cuando BI registre un análogo o un volumen de lanzamiento, el pedido se calcula.' : /apagada en cadenas/i.test(p.restriccion.motivo || '') ? 'En las cadenas el pedido sugerido está apagado por ahora: se activa cuando el KAM lo decida con BI.' : (p.restriccion.motivo ? 'Todavía no hay pedido sugerido para ' + esc(p.clase) + '. ' + esc(ocMayus(String(p.restriccion.motivo).replace(/[.\s]+$/, ''))) + '.' : 'Sin pedido sugerido: no aplica.')} Tu forecast no se compara contra el inventario.</p></section>` : '';
+  if (!r) return p.restriccion && PR92 ? `<section class="panel r92" id="r92-sec"><div class="panel-h"><h2>Cálculo del pedido sugerido</h2>${r92Prueba()}</div><p class="prosa">${ocSinInvP(p) ? esc(ocMayus(ocMotivo(p))) + '.'      // 0.9.17: sin inventario (Costa Rica), el mismo mensaje en las tres webs
+    : /lanzamiento\?/i.test(p.restriccion.motivo || '') ? 'Producto nuevo sin venta ni inventario: no hay pedido sugerido. Cuando BI registre un análogo o un volumen de lanzamiento, el pedido se calcula.' : /apagada en cadenas/i.test(p.restriccion.motivo || '') ? 'En las cadenas el pedido sugerido está apagado por ahora: se activa cuando el KAM lo decida con BI.' : (p.restriccion.motivo ? 'Todavía no hay pedido sugerido para ' + esc(p.clase) + '. ' + esc(ocMayus(String(p.restriccion.motivo).replace(/[.\s]+$/, ''))) + '.' : 'Sin pedido sugerido: no aplica.')}${ocSinInvP(p) ? '' : ' Tu forecast no se compara contra el inventario.'}</p></section>` : '';
   // 0.9.16: el mes en curso tiene su pedido como los demás (nc = datos anteriores, donde el mes en curso venía sin pedido)
   const ms = r.meses, m1 = r92Ms().find(m => r92Calc(r92Mes(p, m))), cont = ((PR92.porClase || {})[p.clase] || {}).contenedorMes, cajaTxt = 'cajas de ' + fN(r.pzPorCaja) + ' pz', nc = f => !r92Calc(f);
+  const tie92 = !ocExpo(p.clase) && esTiendas(p.clase);      // 0.9.17: cadena: inventario de sus tiendas (foto semanal), el CEDI no suma
   const th = ms.map(f => `<th scope="col"${f.enCurso ? ' class="r92-cur"' : ''}>${esc(ml(f.mes))}${f.enCurso ? '<small>en curso</small>' : ''}</th>`).join('');
   /* 4-dic (usuario: "agrega el cálculo y la interpretación cuando toque cada línea"): x = {t: qué significa, c: (f, i) => cálculo del mes};
      tocar la fila abre debajo una fila con el cálculo de cada mes y, a la izquierda, qué significa (app_3 › r92Tog) */
@@ -4774,14 +4824,15 @@ function r92Html(p) {
     <div class="r92-par">
       <span><small>Venta diaria</small><b>${fN1(r.ventaDiariaPz)} pz</b><small>${r.ventaDiariaFuente ? esc(r.ventaDiariaFuente.texto || 'venta diaria del estimado de lanzamiento') : r.ventana ? esc(rango(r.ventana.meses)) : ''}</small></span>
       <span><small>Días objetivo</small><b>${fN(r.doh)}</b><small>${r.dohFuente === 'producto' ? 'de este producto' + (r.dohMotivo ? ': ' + esc(r.dohMotivo) : '') : 'de ' + esc(p.clase)}</small></span>
-      ${r.lt > 0 ? `<span><small>Lead time (tránsito)</small><b>${fN(r.lt)} días</b><small>${esc(tramos.replace(/^ \(|\)$/g, ''))}</small></span>` : `<span><small>Lead time</small><b>no aplica</b><small>Costa Rica: solo días objetivo</small></span>`}
+      ${r.lt > 0 ? `<span><small>Lead time (tránsito)</small><b>${fN(r.lt)} días</b><small>${esc(tramos.replace(/^ \(|\)$/g, ''))}</small></span>` : `<span><small>Entrega</small><b>local</b><small>sin tránsito ni contenedor: cada mes se pide lo que falta</small></span>`}
       <span><small>Objetivo</small><b>${fN(r.objetivoDias)} días</b><small>= ${(x => x + (x === '1' ? ' caja' : ' cajas'))(r92Cj(r.ventaDiariaPz * r.objetivoDias, r))}</small></span>
     </div>
+    ${tie92 ? `<p class="small muted r92-tiendas">${esc(OC_TIENDAS)}</p>` : ''}
     ${r92Modo(p)}
     ${r92Grafico(r)}
     <div class="tw r92-tw" role="region" tabindex="0" aria-label="Amortización mes a mes"><table class="tbl r92-t"><thead><tr><th class="l" scope="col">En ${esc(cajaTxt)}</th>${th}</tr></thead><tbody>
       ${fila('Inventario inicial', f => r92Cj(f.inicialPz, r), '', '', { siempre: true, t: 'Lo que tiene el día 1 del mes. El primer mes sale de su último reporte de inventario; los demás, del inventario final del mes anterior.',
-        c: (f, i) => i === 0 ? `reporte del ${esc(fechaCorta(r.fechaCorte || ''))}` : `= final de ${esc(ml(ms[i - 1].mes))}` })}
+        c: (f, i) => i === 0 ? `${tie92 ? 'foto de las tiendas del' : 'reporte del'} ${esc(fechaCorta(r.fechaCorte || ''))}` : `= final de ${esc(ml(ms[i - 1].mes))}` })}
       ${fila(r.lt > 0 ? '+ Llega (tránsito y pedidos)' : '+ Llega (facturado después del corte)', llegaT, '', '', { siempre: true, t: 'Mercadería ya comprada (facturas en camino o pedidos hechos) que llega ese mes: se suma al inventario.',
         c: f => f.llegaPz > 0 ? esc(f.llega.map(llegaL).join(' · ')) : 'no llega nada' })}
       ${ya ? fila(`De eso, ya facturado o pedido en ${esc(ml(MC))}`, f => f.enCurso && f.yaCompradoPz > 0 ? r92Cj(f.yaCompradoPz, r) : '', '', 'Lo que ya se facturó o pidió este mes. Está dentro de «Llega» (o de «Ya viene en camino» si llega después): se cuenta una sola vez y se descuenta del pedido.') : ''}
@@ -4857,6 +4908,18 @@ function r92Modo(p) {
     : `${cl} pide todos los meses, pero si lo que falta no llena el ${nf.format(Math.round((pc.llenadoMin || 0) * 100))} % del contenedor más chico permitido, el pedido espera hasta ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} y se junta con el siguiente (nunca si eso lo deja bajo el inventario mínimo).`;
   return `<p class="prosa r92-modo"><b>Cómo pide ${esc(p.clase)}.</b> ${esc(t)} <span class="muted">${esc(meses)}.</span></p>`;
 }
+/* 0.9.17: el bloque de un distribuidor o una cadena de Costa Rica (entrega local, sin tránsito validado ni contenedor); el mismo texto en Julio,
+   Martha y Francisco. Sin inventario, el mensaje común (ocSinInvTxt). Los días salen de parametrosRestriccion.porClase, no del código. */
+function r92DistNac(cl, pc, rep, nr) {
+  const d = D.distribuidores[cl] || {};
+  if (ocSinInvCl(cl)) return esc(ocSinInvTxt(cl)) + '.';
+  const ti = esTiendas(cl);
+  const inv = d.invFecha ? `${ti ? 'Inventario de las tiendas' : 'Inventario reportado'} al <b>${esc(fechaCorta(d.invFecha))}</b>: ${fN(rep)} pz.${ti ? ' ' + esc(OC_TIENDAS) : ''} Lo que Brinova le facturó después de esa fecha se suma como llegada en el pedido sugerido.` : '';
+  const par = !pc ? '' : pc.aplica && pc.dohObj > 0
+    ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.dohMin != null || pc.dohMax != null ? ` (mínimo ${pc.dohMin != null ? fN(pc.dohMin) : '—'} · máximo ${pc.dohMax != null ? fN(pc.dohMax) : '—'})` : ''} · entrega local, sin tránsito ni contenedor.`
+    : ` Todavía sin pedido sugerido${pc.comentario ? ': ' + esc(String(pc.comentario).replace(/[.\s]+$/, '')) : ''}.`;
+  return inv + par + (nr ? ` ${fN(nr)} productos con pedido sugerido.` : '') + ' ' + r92Prueba();
+}
 /* ---------- vista Distribuidores: inventario, tránsito y pedidos por distribuidor (órdenes completas) + venta facturada en USD ---------- */
 function r92Dist() {
   const el = $('#r92-dist'); if (!el) return;
@@ -4873,8 +4936,8 @@ function r92Dist() {
       ${fac.concat(pend).map(o => `<tr><td class="l" title="${esc(o.orden)}">${esc(r92Num(o))}</td><td class="l">${esc(fechaCorta(o.tipo === 'PEDIDO' ? o.fechaPedido : o.fechaFactura))}</td><td>${fN(o.cajas)}</td><td class="l">~${esc(fechaCorta(o.fechaLlegada))}</td><td class="l">${o.tipo === 'PEDIDO' ? 'pedido sin factura' : esc(r92Est(o))}${o.aviso ? `<small class="warn" style="display:block">${esc(o.aviso)}</small>` : ''}</td><td class="l">${o.tipo === 'PEDIDO' ? '—' : r92Origen(o)}</td><td>${o.tipo === 'PEDIDO' ? '<small class="muted">no suman días</small>' : o.pzTransito > 0 ? '<b>' + fN(o.pzTransito) + '</b>' : '0 · ya llegó'}</td></tr>`).join('')}</tbody></table></div>`;
     const sv = usd && usd.sellInUsd[cl] ? tri.reduce((a, m) => a + (+usd.sellInUsd[cl][m] || 0), 0) : null;
     return `<details class="r92-d"${S.dist === cl || cls.length === 1 ? ' open' : ''}><summary><b>${esc(cl)}</b><span class="muted">${esc((d.fuente || []).filter(x => x !== cl).join('/') || '')}</span>
-      <span>${d.invFecha ? `reportado <b>${fN(rep)} pz</b>` : `<span class="muted">${tipoDe(cl) === 'sell in directo' ? 'venta directa: sin inventario de distribuidor' : 'sin reporte de inventario'}</span>`}${trz ? ` + tránsito <b>${fN(trz)} pz</b>` : ''}${pend.length ? ` · ${pend.length} ${pend.length === 1 ? 'pedido' : 'pedidos'} sin factura` : ''}</span>${sv != null ? `<span>facturado 3M <b>US$${fCx(sv)}</b></span>` : ''}</summary>
-      <p class="prosa small">${d.invFecha ? `Inventario reportado al <b>${esc(fechaCorta(d.invFecha))}</b>${foto && foto !== d.invFecha ? ` (foto real del ${esc(fechaCorta(foto))})` : ''}: ${fN(rep)} pz. Suman además las facturas que no habían llegado a esa fecha (${fN(trz)} pz). Las que ya llegaron están dentro del inventario reportado y no se suman.` : `${esc(cl)} no envía reporte de inventario${tipoDe(cl) === 'sell in directo' ? ' (venta directa)' : ''}: no se calculan días ni pedido sugerido con su inventario.`}${pc ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.lt > 0 ? ' + ' + fN(pc.lt) + ' de lead time' : ''}${(pc.permitidos || []).length ? ' · contenedores permitidos: ' + pc.permitidos.map(esc).join(', ') + ' (el sistema elige)' : pc.contenedor ? ' · contenedor ' + esc(pc.contenedor) : ''}${pc.aplica ? '' : ' · <b>sin restricción</b> (' + esc(pc.comentario || 'APLICA = NO') + ')'}.` : ''}${nr ? ` ${nr} productos con pedido sugerido.` : ''} ${r92Prueba()}</p>
+      <span>${d.invFecha ? `${!ocExpo(cl) && esTiendas(cl) ? 'en tiendas' : 'reportado'} <b>${fN(rep)} pz</b>` : `<span class="muted">${tipoDe(cl) === 'sell in directo' ? 'venta directa: sin inventario de distribuidor' : 'sin reporte de inventario'}</span>`}${trz ? ` + tránsito <b>${fN(trz)} pz</b>` : ''}${pend.length ? ` · ${pend.length} ${pend.length === 1 ? 'pedido' : 'pedidos'} sin factura` : ''}</span>${sv != null ? `<span>facturado 3M <b>US$${fCx(sv)}</b></span>` : ''}</summary>
+      ${!ocExpo(cl) ? `<p class="prosa small">${r92DistNac(cl, pc, rep, nr)}</p>` : `<p class="prosa small">${d.invFecha ? `Inventario reportado al <b>${esc(fechaCorta(d.invFecha))}</b>${foto && foto !== d.invFecha ? ` (foto real del ${esc(fechaCorta(foto))})` : ''}: ${fN(rep)} pz. Suman además las facturas que no habían llegado a esa fecha (${fN(trz)} pz). Las que ya llegaron están dentro del inventario reportado y no se suman.` : `${esc(cl)} no envía reporte de inventario${tipoDe(cl) === 'sell in directo' ? ' (venta directa)' : ''}: no se calculan días ni pedido sugerido con su inventario.`}${pc ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.lt > 0 ? ' + ' + fN(pc.lt) + ' de lead time' : ''}${(pc.permitidos || []).length ? ' · contenedores permitidos: ' + pc.permitidos.map(esc).join(', ') + ' (el sistema elige)' : pc.contenedor ? ' · contenedor ' + esc(pc.contenedor) : ''}${pc.aplica ? '' : ' · <b>sin restricción</b> (' + esc(pc.comentario || 'APLICA = NO') + ')'}.` : ''}${nr ? ` ${nr} productos con pedido sugerido.` : ''} ${r92Prueba()}</p>`}
       ${tab}
       ${cm && cm.porMes ? `<p class="small muted" style="margin-top:6px">Contenedor con todos los pedidos sugeridos: ${Object.entries(cm.porMes).map(([m, c]) => `${esc(ml(m))} ${fN1(c.m3)} m³ = ${c.combinacion ? esc(c.combinacion) : c.contenedores + (cm.tipo ? ' × ' + esc(cm.tipo) : ' contenedores')}${c.contenedores && c.llenadoUltimo != null ? ' (último al ' + nf.format(c.llenadoUltimo * 100) + ' %)' : ''}`).join(' · ')}.</p>` : ''}
       ${o10Dist(cl)}
