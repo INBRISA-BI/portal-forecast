@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.3 (9-dic-2026: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.4 (9-dic-2026: el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -574,12 +574,11 @@ function siU(p, c, m) { if (c.sellInU && c.sellInU[m] != null) return c.sellInU[
    La regla es la de restricción del distribuidor (parametrosRestriccion.porClase[clase]: dohMin, dohObj, dohMax; la misma del pedido sugerido y de
    la barrita), también en exportación. "Exceso" = el valor propio de la clase si algún día viene (dohExceso/exceso) o, si no, el máximo × 2.
    Una clase sin regla (aplica NO o sin mínimo/máximo: "SIN DATO", p. ej. PANAMA) muestra sus días SIN color y con la nota "sin regla todavía".
-   T_DOH_OBJETIVO (datos.umbralesInventario) deja de usarse en la vista del KAM: sigue en los datos y en las notas de BI (UMB).
+   T_DOH_OBJETIVO (MAESTROS) se retiró el 9-dic-2026: la única regla de días es la de PARAMETROS_RESTRICCION_FCST › DOH.
    reglaInventario(clase) = { clase, sinRegla, min, obj, max, exceso, excesoPropio, dato, tipo, mixto, parcial }; con 'TODOS' (o null) es la de la
    selección completa: si todas las clases tienen la misma, esa; si no, el promedio ponderado por la venta diaria en piezas de las que tienen regla
    (mixto: true; parcial: true si alguna no tiene). umbral()/umbralClase()/estInv() siguen con sus nombres (riesgo = min, sobrestock = max) para el
    código que ya los usa; una clase sin regla trae sinRegla: true y los números viejos solo para que nada se rompa (no los uses para colorear). */
-const UMB = D.umbralesInventario && D.umbralesInventario.general ? D.umbralesInventario : null;      // T_DOH_OBJETIVO: solo notas de BI
 const UMB_K = ['riesgo', 'sobrestock', 'exceso'];
 const PRC = cl => ((((D.parametrosRestriccion || {}).porClase) || {})[cl]) || {};
 const _RI = {};
@@ -1852,16 +1851,36 @@ function pintarKpis() {
 
 /* ---------- gráfico mes a mes ---------- */
 /* rediseño 8-dic (RESUMEN, §2.1): UN gráfico de la selección de la barra superior, con venta real, tu forecast y el estimado. Sin el buscador ni el
-   selector de producto (el único buscador vive en Capturar; el gráfico de un producto, en su detalle), sin la barra de la orden del país ni los chips
-   de "Próxima orden por país" (viven en Órdenes). La vista de BI suma el sell in y el forecast pasado. Las series se prenden y apagan desde la leyenda. */
+   selector de producto (el único buscador vive en Capturar; el gráfico de un producto, en su detalle), sin los chips de "Próxima orden por país"
+   (viven en Órdenes); la barra de la orden del país volvió en la 0.10.4 (ordSerie). La vista de BI suma el sell in y el forecast pasado. Las series se prenden y apagan desde la leyenda. */
 const RES_SER = ['real', 'alg', 'kam'];
+/* 9-dic-2026 (0.10.4, pedido de la usuaria): vuelve la orden del país al gráfico principal (la barra verde de la 0.9.19). Con UN país elegido:
+   una barra por mes con orden (monto de la orden), la próxima con "▼ Próxima orden" y los meses en espera con ⏸. Al pasar el mouse: cajas,
+   contenedor, OC límite y por qué ese mes; al tocar la barra se abre esa orden en Órdenes (O11.abrir). No es otro camino a la orden: es la
+   información de cuándo llega, junto a la venta y al forecast. */
+function ordSerie(cls) {
+  if (cls.length !== 1 || typeof p097De !== 'function') return null;
+  const pc = p097De(cls[0]); if (!pc || (!(pc.ordenes || []).length && !(pc.esperas || []).length)) return null;
+  const om = {}, em = {}, data = {};
+  (pc.ordenes || []).forEach(x => { om[x.mes] = x; data[x.mes] = x.crc || 0; });
+  (pc.esperas || []).forEach(e => { em[e.mes] = e; });
+  return { serie: { nombre: 'Orden del país', desc: 'Propuesta de compra: lo que se pide para que llegue ese mes (toca la barra para ver la orden)', tipo: 'ord',
+      color: COL.sug, data, key: 'ord', prox: pc.proximaOrden && pc.proximaOrden.mes, esperas: Object.keys(em) },
+    tip: m => { const x = om[m], e = em[m];
+      if (x) return [`Orden: ${fN(x.cajas)} cajas${x.combinacion ? ' · ' + x.combinacion : ''}${x.ocLimite ? ' · OC a más tardar el ' + fFecha(x.ocLimite) : ''}`, x.razonMes || x.motivo || ''].filter(Boolean);
+      return e ? ['Sin orden este mes: ' + (e.motivo || 'junta carga para el mes siguiente')] : []; } };
+}
+document.addEventListener('click', ev => {      // 0.10.4: tocar la barra de la orden abre esa orden en Órdenes
+  const g = ev.target.closest && ev.target.closest('#ch-total .g-ord');
+  if (g && S.dist !== 'TODOS' && window.O11 && window.O11.abrir) window.O11.abrir(S.dist, g.dataset.m);
+});
 function pintarTotal() {
   const sel = P.filter(enDist), bi = resBI();
-  const todas = seriesDe(sel).filter(s => bi || RES_SER.includes(s.key));
+  const cls = S.dist === 'TODOS' ? D.clases : [S.dist], os = ordSerie(cls);
+  const todas = seriesDe(sel).filter(s => bi || RES_SER.includes(s.key)).concat(os ? [os.serie] : []);
   if (!todas.some(s => !S.ocultas.includes(s.key))) S.ocultas = S.ocultas.filter(k => !todas.some(s => s.key === k));      // nunca un gráfico vacío
-  const cls = S.dist === 'TODOS' ? D.clases : [S.dist];
   const o = { meses: mesesGraf(), series: todas.filter(s => !S.ocultas.includes(s.key)), estados: true, incompletos: incompletosDe(cls), exclKam: exclKamDe(cls),
-    eje: fEje, tip: fC, titulo: 'Mes a mes en ' + monTxt() + ' a precio de lista', izq: 0 };
+    eje: fEje, tip: fC, titulo: 'Mes a mes en ' + monTxt() + ' a precio de lista', izq: 0, tipExtra: os && !S.ocultas.includes('ord') ? os.tip : null };
   grafico($('#ch-total'), o);
   $('#lg-total').innerHTML = leyendaSeries(todas) + leyenda([], true) + (o.incompletos.length ? '<span><i class="sw" style="border:0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #D99A22"></i>mes incompleto</span>' : '');
   $('#tt-t').textContent = 'Mes a mes';
@@ -2370,10 +2389,10 @@ function pintarMetodo() {
   const c = ej && ej.princ.calc, f = ej ? ej.uPz || 1 : 1, m0 = MK[0];
   const base = c ? (c.base != null ? c.base : (c.l3 + c.l6 + c.l12) / 3) : 0, un = ej ? (ej.uPz > 1 ? plural(presDe(ej.princ)) + ' de ' + fN(ej.uPz) + ' pz' : 'piezas') : '';
   const vd = filasVersion(), pk = precKam('TODOS');
-  /* 0.5.1: umbrales de días por distribuidor (T_DOH_OBJETIVO); si todas las clases tienen los mismos, una sola frase como antes */
+  /* umbrales de días por distribuidor: la regla de PARAMETROS_RESTRICCION_FCST › DOH (9-dic: T_DOH_OBJETIVO retirado); si todas las clases tienen la misma, una sola frase */
   const uc = D.clases.map(umbralClase), u0 = uc[0] || umbral(null), uni = uc.every(u => umbralIgual(u, u0));
-  const umbTxt = uni ? `Menos de ${fN(u0.riesgo)} días: riesgo de quiebre${u0.riesgo === 30 ? ' (exportación)' : ''}. Más de ${fN(u0.sobrestock)}: sobrestock. Más de ${fN(u0.exceso)}: exceso. ${UMB ? 'Son los días de inventario que se esperan de cada distribuidor' + BI(' (' + esc(UMB.fuente || 'MAESTROS.xlsx › T_DOH_OBJETIVO') + ')') + '.' : 'Son los mismos umbrales del reporte de distribuidores en Power BI.'}`
-    : `Cada distribuidor tiene sus umbrales, según los días de inventario que se esperan de él${BI(' (' + esc(UMB.fuente || 'MAESTROS.xlsx › T_DOH_OBJETIVO') + ')')}: ` + D.clases.map((c, i) => `<b>${esc(c)}</b>: menos de ${fN(uc[i].riesgo)} días riesgo de quiebre, más de ${fN(uc[i].sobrestock)} sobrestock, más de ${fN(uc[i].exceso)} exceso`).join('; ') + '.';
+  const umbTxt = uni ? `Menos de ${fN(u0.riesgo)} días: riesgo de quiebre${u0.riesgo === 30 ? ' (exportación)' : ''}. Más de ${fN(u0.sobrestock)}: sobrestock. Más de ${fN(u0.exceso)}: exceso. ${'Son los días de inventario que se esperan de cada distribuidor' + BI(' (PARAMETROS_RESTRICCION_FCST.xlsx › DOH: la misma regla del pedido sugerido)') + '.'}`
+    : `Cada distribuidor tiene sus umbrales, según los días de inventario que se esperan de él${BI(' (PARAMETROS_RESTRICCION_FCST.xlsx › DOH: la misma regla del pedido sugerido)')}: ` + D.clases.map((c, i) => `<b>${esc(c)}</b>: menos de ${fN(uc[i].riesgo)} días riesgo de quiebre, más de ${fN(uc[i].sobrestock)} sobrestock, más de ${fN(uc[i].exceso)} exceso`).join('; ') + '.';
   $('#v-metodo').innerHTML = `<div class="metodo">
   <section class="panel prosa"><h3>1. De dónde salen los datos</h3>
     ${textoFuentes()}
@@ -2870,7 +2889,9 @@ try { if (/[?&]demo(&|=|$)/.test(location.search)) window.portalCapturar = { lis
    Rediseño 8-dic: sacado de app_5_contenedor.js sin cambiar el comportamiento. nucleo3D() = empacar (plan de carga por paredes),
    escena3D (three.js), escena2D (canvas) y pintarVista (elige 3D o 2D). Es una declaración de función, sin dependencias del portal
    del KAM: app_1_base.js la llama en su línea 7 (window.iniciarPortal('nucleo3D') desde app_4_ordenes.js) y app_5_contenedor.js
-   con const N3 = nucleo3D(). Va antes de app_5 en archivos_portal.json. */
+   con const N3 = nucleo3D(). Va antes de app_5 en archivos_portal.json.
+   0.10.4 (9-dic): una sola barra de controles (barraHtml + marcar), color por categoría o por producto (PAL_PROD, colorProducto) y una
+   leyenda única en 2D y 3D que resalta las cajas de un producto (leyendaK81). Quien llama ya no pone botones de cámara ni leyenda propia. */
 /* ======================================================================================================
    Núcleo 3D sin dependencias del portal del KAM (25-nov, módulo de órdenes de exportación): plan de carga por paredes y escena three.js.
    Es una declaración de función: existe antes de que se ejecute el resto del portal. El módulo de órdenes (app_4_ordenes.js, solo en la
@@ -3017,10 +3038,25 @@ function escena3D(T, el, plan, cont, ops) {
   mesh.frustumCulled = false; g0.add(mesh);      // las cajas en vuelo salen de la esfera final: no se recorta la malla
   const im = mesh.instanceMatrix, A = im.array, col = new THREE.Color(), M4 = new THREE.Matrix4();
   const fx = new Float32Array(n), fy = new Float32Array(n), fz = new Float32Array(n);
+  // 0.10.4: los dos juegos de colores (categoría y producto) se calculan UNA vez; cambiar de modo o resaltar solo reescribe instanceColor
+  const colC = new Float32Array(n * 3), colP = new Float32Array(n * 3), kC = new Array(n), kP = new Array(n);
+  const ponerCol = (dst, i, hex, v) => { col.set(hex); col.offsetHSL(0, 0, v); dst[i * 3] = col.r; dst[i * 3 + 1] = col.g; dst[i * 3 + 2] = col.b; };
   cajas.forEach((b, i) => { const o = i * 16; fx[i] = b.x / 1000; fy[i] = b.y / 1000; fz[i] = b.z / 1000;
     A.fill(0, o, o + 16); A[o] = b.l / 1000 - hueco; A[o + 5] = b.h / 1000 - hueco; A[o + 10] = b.w / 1000 - hueco; A[o + 15] = 1; A[o + 12] = fx[i]; A[o + 13] = fy[i]; A[o + 14] = fz[i];
-    col.set(b.it.color); col.offsetHSL(0, 0, ((i % 3) - 1) * 0.035); mesh.setColorAt(i, col); });
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    const v = ((i % 3) - 1) * 0.035; ponerCol(colC, i, b.it.color, v); ponerCol(colP, i, colorItem(b.it, 'prod'), v); kC[i] = claveItem(b.it, 'cat'); kP[i] = claveItem(b.it, 'prod'); });
+  mesh.setColorAt(0, col);      // crea instanceColor (una sola vez); lo demás se escribe en su arreglo
+  const fondoC = new THREE.Color('#F4F7F9'), ATENUA = 0.8;
+  let modoC = modoColor(), hlK = null;
+  function pintarColores() {      // n × 3 números en un arreglo que ya existe: sin geometrías ni materiales nuevos
+    const dst = mesh.instanceColor.array, src = modoC === 'prod' ? colP : colC, ks = modoC === 'prod' ? kP : kC, fr = fondoC.r, fg = fondoC.g, fb = fondoC.b;
+    if (hlK == null) dst.set(src);
+    else for (let i = 0, o = 0; i < n; i++, o += 3) {
+      if (ks[i] === hlK) { dst[o] = src[o]; dst[o + 1] = src[o + 1]; dst[o + 2] = src[o + 2]; }
+      else { dst[o] = src[o] + (fr - src[o]) * ATENUA; dst[o + 1] = src[o + 1] + (fg - src[o + 1]) * ATENUA; dst[o + 2] = src[o + 2] + (fb - src[o + 2]) * ATENUA; }
+    }
+    mesh.instanceColor.needsUpdate = true;
+  }
+  if (n) pintarColores();
   mesh.count = n; if (n) { mesh.computeBoundingSphere(); mesh.computeBoundingBox(); }      // con las posiciones FINALES
   const finalDe = i => { const o = i * 16; A[o + 12] = fx[i]; A[o + 13] = fy[i]; A[o + 14] = fz[i]; };
   // ---- cámara y controles (mouse y táctil); la rueda la maneja zoom() más abajo
@@ -3110,14 +3146,14 @@ function escena3D(T, el, plan, cont, ops) {
   controls.addEventListener('start', () => { tocada = true; });
   // ---- llenado: pared por pared, del fondo a la puerta; con movimiento reducido se muestra la carga final.
   // El botón lo omite mientras corre (control visible para detener el movimiento) y lo repite cuando termina.
-  const btn = ops.btn || null;
+  const btn = ops.btn || (el.closest('.c3-escena-box') || el.parentElement || el).querySelector('[data-k81rep]');      // 0.10.4: el de la barra
   function cargar(animar) {
     if (!n) { pedir(); return; }
-    if (!animar || MOV_REDUCIDO()) { anim = null; for (let i = 0; i < n; i++) finalDe(i); mesh.count = n; im.clearUpdateRanges(); im.needsUpdate = true; if (btn) btn.textContent = 'Repetir carga'; pedir(); return; }
+    if (!animar || MOV_REDUCIDO()) { anim = null; for (let i = 0; i < n; i++) finalDe(i); mesh.count = n; im.clearUpdateRanges(); im.needsUpdate = true; etqRep(btn, false); pedir(); return; }
     for (let i = 0; i < n; i++) finalDe(i);
     const t0 = performance.now(), afuera = Lm + 1.2, V = LLENADO.vuelo; let iIni = 0, iFin = 0;
     mesh.count = 0; im.clearUpdateRanges(); im.needsUpdate = true;
-    if (btn) btn.textContent = 'Omitir animación';
+    etqRep(btn, true);
     perf.animCuadros = 0; perf.animFps = null;
     anim = t => {
       const e = t - t0, lo = iIni;
@@ -3129,7 +3165,7 @@ function escena3D(T, el, plan, cont, ops) {
       }
       mesh.count = iFin;
       if (iFin > lo) { im.addUpdateRange(lo * 16, (iFin - lo) * 16); im.needsUpdate = true; }
-      if (iIni >= n) { anim = null; perf.animFps = (perf.animCuadros + 1) / Math.max(0.001, e / 1000); if (btn) btn.textContent = 'Repetir carga'; }
+      if (iIni >= n) { anim = null; perf.animFps = (perf.animCuadros + 1) / Math.max(0.001, e / 1000); etqRep(btn, false); }
     };
     pedir();
   }
@@ -3149,7 +3185,7 @@ function escena3D(T, el, plan, cont, ops) {
     const i = rayo(ev); seleccionar(i); pedir(1);
     if (i < 0 || !tip) { if (tip) tip.hidden = true; return; }
     const it = cajas[i].it, nC = cont.porItem.get(it) || 0;
-    tip.innerHTML = ops.tipHtml ? ops.tipHtml(it, nC, k) : '';
+    tip.innerHTML = ops.tipHtml ? ops.tipHtml(it, nC, k) : ''; marcarTip(tip, colorItem(it, modoC));
     ponerTipK(tip, ev.clientX, ev.clientY);
   }
   const ac = new AbortController(), o = { signal: ac.signal };
@@ -3161,13 +3197,18 @@ function escena3D(T, el, plan, cont, ops) {
   renderer.domElement.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'mouse') return; hoverEv = null; if (sel >= 0) { seleccionar(-1); pedir(1); } }, o);
   const ajustar = () => { const w = el.clientWidth || 600, h = el.clientHeight || 420; tamW = w; tamH = h; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); limites(); if (!tocada && vistaCam) camara(vistaCam); else pedir(); };
   const ro3 = new ResizeObserver(ajustar); ro3.observe(el);
+  // 0.10.4: leyenda de la escena (también en 3D); al pasar por un renglón se atenúan las demás cajas (solo colores, sin recrear nada)
+  const ley = leyendaK81(cont, k, key => { if (key === hlK) return; hlK = key; pintarColores(); pedir(1); }); ley.pintar(modoC); el.after(ley.dom);
   ajustar(); camara('34'); cargar(true);
   return {
     camara, animando: () => !!anim, recargar: () => cargar(!anim), modo: '3d',
+    color(c) { if (c !== 'cat' && c !== 'prod') return modoC; modoC = c; hlK = null; ley.pintar(c); if (n) pintarColores(); if (sel >= 0 && tip && !tip.hidden) tip.hidden = true; pedir(1); return modoC; },
+    resaltar(key) { hlK = key == null ? null : key; if (n) pintarColores(); pedir(1); },
+    claves: () => [...new Set(modoC === 'prod' ? kP : kC)],
     // al salir se libera todo: geometrías, materiales, buffers de instancias, el contexto WebGL, los rótulos y los oyentes
-    destruir() { cancelAnimationFrame(raf); raf = 0; anim = null; document.removeEventListener('visibilitychange', alOcultar); ac.abort(); ro3.disconnect(); controls.dispose(); mesh.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) [].concat(x.material).forEach(m => m.dispose()); }); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); capa.remove(); },
+    destruir() { cancelAnimationFrame(raf); raf = 0; anim = null; document.removeEventListener('visibilitychange', alOcultar); ac.abort(); ro3.disconnect(); controls.dispose(); mesh.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) [].concat(x.material).forEach(m => m.dispose()); }); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); capa.remove(); ley.destruir(); },
     medir() { const i = renderer.info; return { cajas: n, paredes: par.M, llamadas: i.render.calls, triangulos: i.render.triangles, geometrias: i.memory.geometries, texturas: i.memory.textures, cuadros: perf.cuadros, msRenderProm: perf.cuadros ? perf.msRender / perf.cuadros : null, fpsAnimacion: perf.animFps, rayos: perf.rayos, msRayoProm: perf.rayos ? perf.msRayo / perf.rayos : null, ultimoRayo: perf.ultimo,
-      dist: camera.position.distanceTo(controls.target), dMin: lim.dMin, dMax: lim.dMax, encuadre: lim.enc, zoomEnCurso: zObj != null, ruedas: perf.ruedas, dibujadas: mesh.count, camDentro: cajaW.containsPoint(camera.position) }; },
+      dist: camera.position.distanceTo(controls.target), dMin: lim.dMin, dMax: lim.dMax, encuadre: lim.enc, zoomEnCurso: zObj != null, ruedas: perf.ruedas, dibujadas: mesh.count, camDentro: cajaW.containsPoint(camera.position), colorModo: modoC, resaltado: hlK }; },
     medirGiro(ms = 3000) {      // solo para mediciones: gira la cámara alrededor de la carga y cuenta cuadros
       return new Promise(res => {
         const off0 = camera.position.clone().sub(controls.target), eje = new THREE.Vector3(0, 1, 0), t0 = performance.now(); let nC = 0, msR = 0;
@@ -3226,11 +3267,35 @@ function modo(v) {      // sin argumento: el modo pedido (lo elegido antes; si n
   let g = null; try { g = localStorage.getItem(K81.clave); } catch (e) { g = null; }
   return g === '2d' || g === '3d' ? g : (esCelular() ? '2d' : '3d');
 }
-const barraHtml = () => { const m = modo(); return `<div class="k81-barra"><span class="k81-llenado"></span><div class="seg k81-modo" role="group" aria-label="Tipo de vista">`
-  + `<button type="button" data-k81modo="3d" aria-pressed="${m === '3d'}">3D</button><button type="button" data-k81modo="2d" aria-pressed="${m === '2d'}">2D</button></div></div>`
-  // rediseño 8-dic: fila de la vista 2D (vista, deslizador "pared N de M" y repetir el llenado); escena2D la conecta y se oculta en 3D
-  + `<div class="k81-barra2d k81-solo2d"><div class="seg" role="group" aria-label="Vista 2D"><button type="button" data-k81v2d="puerta" aria-pressed="false">Desde la puerta</button><button type="button" data-k81v2d="costado" aria-pressed="false">Desde el costado</button></div>`
-  + `<label class="k81-pared"><span class="k81-pared-n">Pared</span><input type="range" min="1" max="1" value="1" step="1"></label><button type="button" class="btn" data-k81rep2d>Repetir llenado</button></div>`
+/* 0.10.4: UNA barra fina pegada arriba de la escena (antes: selector 3D/2D arriba, fila de botones encima de la carga abajo, fila de la vista
+   2D y leyenda aparte). Grupos: [2D | 3D] · vistas (3D: 3/4, puerta, planta; 2D: costado, puerta y "Pared N de M") · repetir · [Color:
+   Categoría | Producto] · llenado. Botones con ícono y texto corto; en una escena angosta (celular) queda el ícono con su nombre accesible y
+   la barra se envuelve. marcar() la conecta con la escena vigente (el._k81): no hay oyentes por botón ni hay que conectarla desde afuera. */
+const ICO_K = {
+  cubo: '<path d="M8 1.6l5.6 3v6.8L8 14.4l-5.6-3V4.6z"/><path d="M2.4 4.6L8 7.7l5.6-3.1M8 7.7v6.7"/>',
+  puerta: '<rect x="3" y="2" width="10" height="12" rx="1"/><path d="M8 2v12"/>',
+  planta: '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M2.5 8h11M8 2.5v11"/>',
+  costado: '<rect x="1.5" y="4.5" width="13" height="7" rx="1"/><path d="M5.8 4.5v7M10.2 4.5v7"/>',
+  repetir: '<path d="M13.3 8.7A5.3 5.3 0 1 1 11.7 4.2"/><path d="M12.3 1.6v3h-3"/>',
+  omitir: '<path d="M3.5 3.2l6.2 4.8-6.2 4.8z"/><path d="M12.3 3.2v9.6"/>',
+};
+const svgK = k => `<svg class="k81-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${ICO_K[k]}</svg>`;
+const botonK = (atr, v, ico, tx, nombre, cls, pres) => `<button type="button" class="${cls}" ${atr}="${v}"${pres == null ? '' : ` aria-pressed="${pres}"`} aria-label="${nombre}" title="${nombre}">${svgK(ico)}<span class="k81-tx">${tx}</span></button>`;
+function etqRep(btn, anim) {      // el botón de repetir dice "Omitir" mientras corre el llenado
+  if (!btn) return;
+  if (!btn.hasAttribute('data-k81rep')) { btn.textContent = anim ? 'Omitir animación' : 'Repetir carga'; return; }
+  const n = anim ? 'Omitir la animación' : 'Repetir la carga'; btn.innerHTML = svgK(anim ? 'omitir' : 'repetir') + `<span class="k81-tx">${anim ? 'Omitir' : 'Repetir'}</span>`;
+  btn.setAttribute('aria-label', n); btn.title = n;
+}
+const barraHtml = () => { const m = modo(), c = modoColor(); return `<div class="k81-barra" role="group" aria-label="Controles del dibujo del contenedor">`
+  + `<div class="seg k81-modo" role="group" aria-label="Tipo de dibujo"><button type="button" data-k81modo="2d" aria-pressed="${m === '2d'}">2D</button><button type="button" data-k81modo="3d" aria-pressed="${m === '3d'}">3D</button></div>`
+  + `<div class="seg k81-vistas" role="group" aria-label="Punto de vista">`
+  + botonK('data-k81cam', '34', 'cubo', '3/4', 'Vista 3/4', 'k81-solo3d') + botonK('data-k81cam', 'puerta', 'puerta', 'Puerta', 'Desde la puerta', 'k81-solo3d') + botonK('data-k81cam', 'planta', 'planta', 'Planta', 'Vista de planta (desde arriba)', 'k81-solo3d')
+  + botonK('data-k81v2d', 'costado', 'costado', 'Costado', 'Desde el costado', 'k81-solo2d', false) + botonK('data-k81v2d', 'puerta', 'puerta', 'Puerta', 'Desde la puerta', 'k81-solo2d', false) + `</div>`
+  + `<label class="k81-pared k81-solo2d"><span class="k81-pared-n">Pared</span><input type="range" min="1" max="1" value="1" step="1"></label>`
+  + `<div class="seg k81-rep-g">${botonK('data-k81rep', '', 'repetir', 'Repetir', 'Repetir la carga', 'k81-rep')}</div>`
+  + `<div class="seg k81-color" role="group" aria-label="Color por"><span class="k81-seg-t" aria-hidden="true">Color</span><button type="button" data-k81color="cat" aria-pressed="${c === 'cat'}">Categoría</button><button type="button" data-k81color="prod" aria-pressed="${c === 'prod'}">Producto</button></div>`
+  + `<span class="k81-llenado"></span></div>`
   + `<p class="aviso info k81-aviso" role="status" hidden></p>`; };
 function ponerTipK(tip, cx, cy) {      // tooltip dentro de su contenedor, sin salirse de los bordes
   tip.hidden = false;
@@ -3238,16 +3303,29 @@ function ponerTipK(tip, cx, cy) {      // tooltip dentro de su contenedor, sin s
   tip.style.left = Math.max(4, Math.min(r.width - tw - 4, cx - r.left + 12)) + 'px';
   tip.style.top = Math.max(4, Math.min(r.height - th - 4, cy - r.top + 12)) + 'px';
 }
+function ponerColorK(box, panel, c) { panel.dataset.k81color = box.dataset.k81color = c; box.querySelectorAll('button[data-k81color]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k81color === c)); }
 const usadoK = cont => (cont ? cont.cajas.reduce((m, b) => Math.max(m, b.x + b.l / 2), 0) : 0);
 function marcar(el, m, plan, cont, aviso, ops) {
   const box = el.closest('.c3-escena-box') || el.parentElement, panel = el.closest('.c3') || box; if (!box) return;
-  panel.dataset.k81vista = m;
+  panel.dataset.k81vista = box.dataset.k81vista = m; ponerColorK(box, panel, modoColor());
   box.querySelectorAll('button[data-k81modo]').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.k81modo === m);
     if (b.dataset.k81modo === '3d') { b.disabled = !hayWebGL(); b.title = b.disabled ? 'Este equipo no puede dibujar 3D (sin WebGL)' : ''; }
   });
-  const g = box.querySelector('.k81-modo');
-  if (g && ops.redibujar) g.onclick = ev => { const b = ev.target.closest('button[data-k81modo]'); if (!b || b.disabled || b.getAttribute('aria-pressed') === 'true') return; modo(b.dataset.k81modo); ops.redibujar(); };
+  const barra = box.querySelector('.k81-barra');
+  if (barra) {      // 0.10.4: un solo oyente para toda la barra; actúa sobre la escena vigente de este dibujo (el._k81)
+    barra.onclick = ev => {
+      const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.k81modo) { if (b.getAttribute('aria-pressed') !== 'true' && ops.redibujar) { modo(b.dataset.k81modo); ops.redibujar(); } return; }
+      const h = el._k81;
+      if (b.dataset.k81color) { if (b.getAttribute('aria-pressed') === 'true') return; const c = modoColor(b.dataset.k81color); ponerColorK(box, panel, c); if (h && h.color) h.color(c); return; }
+      if (!h) return;
+      if (b.dataset.k81cam) h.camara(b.dataset.k81cam);
+      else if (b.dataset.k81v2d && h.vista) h.vista(b.dataset.k81v2d);
+      else if (b.hasAttribute('data-k81rep')) h.recargar();
+    };
+    const rg = barra.querySelector('.k81-pared input'); if (rg) rg.oninput = () => { const h = el._k81; if (h && h.pared) h.pared(+rg.value); };
+  }
   const av = box.querySelector('.k81-aviso'); if (av) { av.hidden = !aviso; av.textContent = aviso || ''; }
   const ll = box.querySelector('.k81-llenado');
   if (ll) { const k = plan.k, u = usadoK(cont); ll.innerHTML = cont ? `Llenado: <b>${pctK(cont.vol / plan.vol)}</b> del volumen · <b>${pctK(u / k.largo)}</b> del largo (${m2K(u / 1000)} de ${m2K(k.largo / 1000)} m)` : 'Sin carga con estos filtros'; }
@@ -3256,6 +3334,7 @@ function marcar(el, m, plan, cont, aviso, ops) {
    ops: tip, tipHtml(it, cajasEnEste, contenedor), btn (animación 3D), redibujar() (al cambiar 3D/2D), vigente() (sigue siendo la vista pedida) */
 async function pintarVista(el, plan, cont, ops) {
   const turno = el._k81t = (el._k81t || 0) + 1, vale = () => el._k81t === turno && (!ops.vigente || ops.vigente());
+  el._k81 = null;      // 0.10.4: mientras se arma la escena nueva, la barra no le habla a la anterior (ya destruida)
   let m = modo(), aviso = '', T = null;
   if (m === '3d' && !hayWebGL()) { m = '2d'; aviso = 'Este equipo no puede dibujar 3D (sin WebGL): se muestra la vista 2D.'; }
   if (m === '3d') {
@@ -3291,6 +3370,106 @@ function mezcla(hex, t, a) {      // color de la caja mezclado con blanco (t > 0
   const ok = /^#[0-9a-f]{6}$/i.test(hex), x = ok ? parseInt(hex.slice(1), 16) : 0x8a949c, f = v => Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t));
   return `rgba(${f(x >> 16 & 255)},${f(x >> 8 & 255)},${f(x & 255)},${a == null ? 1 : a})`;
 }
+/* 0.10.4 (9-dic-2026, pedido de Mónica): color por CATEGORÍA (it.color, lo da quien llama, como antes) o por PRODUCTO, con UN estándar para
+   todo el portal. Llave del producto = el grupo del portal (productos[].grupo: un producto con su código en unidades y su código caja es UN
+   grupo), normalizada (sin tildes, mayúsculas, solo letras y números); sin grupo, el nombre, la descripción o el código. El color es fijo por
+   llave: no depende del orden de carga, del país, del contenedor ni de la vista, así que el mismo producto tiene el mismo color en 2D, 3D, la
+   leyenda, el tooltip y la tabla "Plan de carga". Sale de COLOR_FIJO (el estándar: los 97 grupos de exportación de dic-26) y, para un producto
+   que no esté en la tabla, de un hash estable de la llave (FNV-1a con semilla fija + mezcla final).
+   Paleta (método de la skill dataviz, validada con validate_palette.js contra el fondo de la escena #F4F7F9): los 8 matices de la paleta
+   categórica de referencia en su orden fijo (azul, naranja, aguamarina, amarillo, magenta, verde, violeta, rojo) en 3 tonos de luminosidad
+   OKLCH (L 0,50 oscuro · 0,615 medio · 0,725 claro; la aguamarina oscura en 0,55 para no bajar del croma mínimo). Cada tono pasa los 6
+   controles entre vecinos (CVD ΔE ≥ 8,5; visión normal ΔE ≥ 16,2) y cada matiz es una rampa ordenada (ΔL ≥ 0,06). Los tonos claros quedan bajo
+   3:1 contra el fondo: la leyenda con nombre, el tooltip y la tabla los nombran. Con 24 colores, dos productos de una misma carga pueden
+   compartir color: por eso la leyenda resalta las cajas de un producto al pasar el mouse o tocarlo (las demás se atenúan). */
+const PAL_PROD = ['#0161BD', '#A24103', '#07856B', '#855A04', '#9F3866', '#047915', '#603FD5', '#BB041F',      // oscuro
+  '#2E84E8', '#D75702', '#009B7C', '#B07806', '#C65B88', '#2A9E31', '#7F66FD', '#E53F41',                         // medio
+  '#63A8FF', '#FE7B3A', '#1FC19D', '#DC9703', '#EB7DAA', '#53C255', '#9F96FE', '#FE756F'];                        // claro
+const normK = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+const SEMILLA_K = 815550;      // fija (respaldo para productos fuera de COLOR_FIJO). No cambiarla: cambiaría el color de esos productos.
+/* COLOR_FIJO: llave del grupo → posición en PAL_PROD. Se armó UNA vez (9-dic-2026) con los 97 grupos de MÓNICA: partiendo del hash, un recocido
+   simulado repartió los 24 colores para que los productos que viajan juntos (los 24 pedidos de exportación ene–may 27 y lo que cada país
+   pide en su forecast) no compartan color ni tengan colores parecidos (ΔE OKLab < 22), con más peso a los 10 productos con más cajas de cada
+   pedido. Resultado: entre los 8 productos con más cajas de cada pedido se repite 1 color en 24 pedidos (con el hash solo: 10). Con más de 24
+   productos en una carga algunos comparten color: la leyenda los separa. Un producto nuevo toma el color del hash hasta que se agregue aquí. */
+const COLOR_FIJO = new Map(Object.entries({
+  'ALABRILL ALAMBRINA COLOCHA': 17, 'ALABRILL ALAMBRINA MEDIANA 6 PACK': 5, 'ALABRILL CEPILLO SANITARIO': 20, 'ALABRILL DESTUPIDOR PARA BANO': 23,
+  'ALABRILL ESPONJA ANATOMICA MULTIUSO 2 PACK UND': 0, 'ALABRILL ESPONJA ANATOMICA NO RAYAS 2 PACK UND': 0, 'ALABRILL ESPONJA DOBLE USO': 4,
+  'ALABRILL FIBRA DOBLE USO 6 PACK': 0, 'ALABRILL FIBRA RESISTENTE': 19, 'ALABRILL FIBRA RESISTENTE 6 PACK': 21, 'ALABRILL GUANTE MULTIUSO MEDIANO': 2,
+  'ALABRILL PALA': 22, 'CONTRASTE ALAMBRINA MEDIANA': 20, 'CONTRASTE ANATOMICA EVITA NARANJA 3 PACK': 17, 'CONTRASTE ANATOMICA EVITA VERDE 1 UD 1X60': 19,
+  'CONTRASTE ANATOMICA EVITA VERDE NARANJA': 5, 'CONTRASTE CEPILLO DURO DE PISO CON ESCURRIDOR': 6, 'CONTRASTE CEPILLO LARGO DE COCINA': 20,
+  'CONTRASTE COMBO DTT GRANDE': 18, 'CONTRASTE COMBO DTT PEQUENO': 4, 'CONTRASTE COMBO SIMPLEMENTE BRILLANTE': 17, 'CONTRASTE CUERDA MULTIUSO 10 M': 22,
+  'CONTRASTE DOBLE USO ANATOMICA FLEX NARANJA 2 PACK': 14, 'CONTRASTE DOBLE USO ANATOMICA FLEX VERDE 2 PACK': 17, 'CONTRASTE EASY ROLLER QUITAPELUSAS REUTILIZABLE': 22,
+  'CONTRASTE ESCOBA GRANDE CURVA CON PALO': 4, 'CONTRASTE ESPONJA BORRADORA ARTISTICA 2 PACK': 0, 'CONTRASTE ESPONJA BORRADORA ARTISTICA 6 PACK': 18,
+  'CONTRASTE ESPONJA BORRADORA FLEX 6 PACK': 5, 'CONTRASTE ESPONJA DE ACERO MOTAS 6U': 4, 'CONTRASTE ESPONJA DOBLE USO 4 PACK': 2, 'CONTRASTE ESPONJA RECUBIERTA BELA': 18,
+  'CONTRASTE FIBRA RESISTENTE 12 PACK': 8, 'CONTRASTE GUANTE BIODEGRADABLE MEDIANO': 18, 'CONTRASTE KIT PARRILLERO': 22, 'CONTRASTE MECHA MICROFIBRA': 2,
+  'CONTRASTE PALO PISO TRAPEADOR': 16, 'CONTRASTE PANO ABSORBENTE BIODEGRADABLE 6 PACK': 22, 'CONTRASTE PANO LIMPIADOR SINTETICO 5 UDS': 5,
+  'CONTRASTE PANO MICRO CON OJAL': 19, 'CONTRASTE PRENSAS CLASICAS 36 UDS': 21, 'EC ANATOM EVITA NARANJA 1U': 20, 'EC ANATOM EVITA NARANJA 2PK': 6,
+  'EC ANATOM EVITA VERDE 2PK': 5, 'EC CEPILLITO LOLA': 17, 'EC CEPILLO ANATOMICO DURO': 20, 'EC CEPILLO LOLA SANITARIO': 21, 'EC CUERDA LOLA MARAVILLA': 4,
+  'EC EVITA 3 PACK 2 VERDES 1 NARANJA': 7, 'EC EVITA ANATOMICA 3 PACK 2 NARANJAS 1 VERDE': 18, 'EC PANO MYCRO 2 S': 3, 'EC PRENSAS ANTIDELIZANTES 12 UND': 21,
+  'EC PRENSAS CLASICAS 12 UND': 1, 'ECESPONJA BORRADORA ARTISTICA 1U': 8, 'EL CONTRASTE ALAMBRINA COLOCHA': 5, 'EL CONTRASTE ALAMBRINA COLOCHA INOX 2U': 16,
+  'EL CONTRASTE ALAMBRINA ESPONJA HEAVY DUTY A': 7, 'EL CONTRASTE ALAMBRINA GALVA EXTRA FUERTE 2PK': 16, 'EL CONTRASTE ALAMBRINA GALVA FORTISIMA': 0,
+  'EL CONTRASTE ANATOMICA EVITA VERDE 3 PACK': 16, 'EL CONTRASTE BRILLO CON JABON 10U': 20, 'EL CONTRASTE BRILLO CON JABON 5U': 8,
+  'EL CONTRASTE ESCOBA GRANDE CURVA CON PALO TELESCOPICO': 17, 'EL CONTRASTE ESCOBA LOLA MEDIANA CON PALO': 0, 'EL CONTRASTE ESCOBA LOLA MEDIANA CON PALO 2PK': 5,
+  'EL CONTRASTE ESPONJA MULTIUSO MAGIC A': 5, 'EL CONTRASTE ESPONJA RECUBIERTA SUPER POWER': 1, 'EL CONTRASTE FIBRA DOBLE USO 2 PACK': 6,
+  'EL CONTRASTE FIBRA DOBLE USO CUIDA UNAS': 18, 'EL CONTRASTE FIBRA DOBLE USO PROTECTORA': 1, 'EL CONTRASTE FIBRA DOBLE USO SINGLE': 21,
+  'EL CONTRASTE FIBRA RESISTENTE 1U CON FUNDA': 0, 'EL CONTRASTE FIBRA RESISTENTE 3 PACK': 20, 'EL CONTRASTE FIBRA RESISTENTE 6 PACK': 2,
+  'EL CONTRASTE GUANTE MULTIUSO GRANDE': 11, 'EL CONTRASTE GUANTE MULTIUSO MEDIANO': 4, 'EL CONTRASTE GUANTE MULTIUSO PEQUENO': 7,
+  'EL CONTRASTE GUANTE SENSIBLE GRANDE': 12, 'EL CONTRASTE GUANTE SENSIBLE MEDIANO': 2, 'EL CONTRASTE LOLA PALA': 2, 'EL CONTRASTE PANO ABSORBENTE 4 PACK AZUL': 21,
+  'EL CONTRASTE PANO ABSORBENTE 4 PACK NARANJA': 12, 'EL CONTRASTE PANO ABSORBENTE 4 PACK ROSADO': 8, 'EL CONTRASTE PANO ABSORBENTE 4 PACK VERDE': 2,
+  'EL CONTRASTE PANO ANTIBACTERIAL 3 S': 14, 'EL CONTRASTE PANO ANTIBACTERIAL1': 22, 'EL CONTRASTE PANO SUPER ABSORBENTE P PISO': 22,
+  'EL CONTRASTE PANOLIMPIADOR MULTIUSO 3 S': 15, 'ESPONJA ANAT EVITA VDE EL CONTRASTE 8 PACK': 19, 'LIKE ALAMBRINA COLOCHA': 20,
+  'LIKE ESPONJA MULTIUSO ANATOMICA VERDE': 2, 'LIKE ESPONJA MULTIUSO CUADRADA': 1, 'LIKE ESPONJA MULTIUSO CUIDA UNAS': 19, 'LIKE FIBRA RESISTENTE': 0,
+  'LIKE LARGE MULTIPURPOSE GLOVE': 16, 'LIKE MEDIUM MULTIPURPOSE GLOVE': 22, 'LIKE SMALL MULTIPURPOSE GLOVE': 4
+}));
+function hashK(s) { let h = (2166136261 ^ SEMILLA_K) >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return h >>> 0; }
+const CLAVE_K = new WeakMap();
+function claveProducto(it) {      // llave del producto de un ítem de carga (app_5: it.p = producto del portal; app_4: it.desc / it.cod)
+  if (!it) return ''; let k = CLAVE_K.get(it); if (k != null) return k;
+  const p = it.p; k = normK(it.grupo || (p && (p.grupo || p.nombre)) || it.desc || it.cod || (it.c && it.c.cod) || ''); CLAVE_K.set(it, k); return k;
+}
+const colorProducto = clave => { const k = normK(clave), f = COLOR_FIJO.get(k); return PAL_PROD[f != null ? f : hashK(k) % PAL_PROD.length]; };
+const nombreProd = it => (it.p && (it.p.nombre || it.p.desc)) || it.desc || it.cod || (it.c && it.c.cod) || claveProducto(it) || 'Producto';
+const colorItem = (it, mc) => (mc === 'prod' ? colorProducto(claveProducto(it)) : it.color);
+const claveItem = (it, mc) => (mc === 'prod' ? 'p:' + claveProducto(it) : 'c:' + it.color);
+function modoColor(v) {      // 'cat' (como antes) o 'prod'; se recuerda en este navegador
+  if (v === 'cat' || v === 'prod') { K81.color = v; try { localStorage.setItem('k81-color', v); } catch (e) { /* sin almacenamiento */ } return v; }
+  if (K81.color) return K81.color;
+  let g = null; try { g = localStorage.getItem('k81-color'); } catch (e) { g = null; }
+  return (K81.color = g === 'prod' ? 'prod' : 'cat');
+}
+const muestraK = it => `<i class="k81-sw k81-sw-t" aria-hidden="true" style="--k81-cc:${escK(it.color)};--k81-cp:${colorProducto(claveProducto(it))}"></i>`;      // tabla: el color del modo vigente (CSS)
+function marcarTip(tip, color) { const f = tip.firstElementChild; if (!f || !color) return; const i = document.createElement('i'); i.className = 'k81-sw k81-sw-tip'; i.setAttribute('aria-hidden', 'true'); i.style.background = color; f.prepend(i); }
+/* leyenda única de la escena (2D y 3D): un renglón por color con su cantidad de cajas en este contenedor. Por producto: los 8 con más cajas y
+   el resto plegado, con buscador. Pasar el mouse, enfocar o tocar un renglón resalta sus cajas (alResaltar(llave | null)); tocar fija. */
+function leyendaK81(cont, k, alResaltar) {
+  const ley = document.createElement('div'); ley.className = 'k81-ley';
+  const ac = new AbortController(), o = { signal: ac.signal }; let fijo = null, sobre = null;
+  const pA = Math.min(k.ancho, k.puertaAncho || k.ancho) / 1000, pH = Math.min(k.alto, k.puertaAlto || k.alto) / 1000;
+  const avisar = () => alResaltar(sobre || fijo);
+  const prensar = () => ley.querySelectorAll('.k81-li').forEach(b => b.setAttribute('aria-pressed', b.dataset.k81k === fijo));
+  function pintar(mc) {
+    fijo = null; sobre = null;
+    const g = new Map(); (cont ? cont.cajas : []).forEach(b => { const key = claveItem(b.it, mc); let x = g.get(key); if (!x) g.set(key, x = { key, color: colorItem(b.it, mc), its: new Set(), n: 0 }); x.its.add(b.it); x.n++; });
+    const nom = x => (mc === 'prod' ? nombreProd([...x.its][0]) : nombreGrupo([...x.its]));
+    const xs = [...g.values()].map(x => Object.assign(x, { nom: nom(x) })).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'es'));
+    const li = x => `<li><button type="button" class="k81-li" data-k81k="${escK(x.key)}" aria-pressed="false" title="${escK(x.nom)}: ${nfK.format(x.n)} cajas"><i class="k81-sw" aria-hidden="true" style="background:${escK(x.color)}"></i><span class="k81-li-n">${escK(x.nom)}</span><b>${nfK.format(x.n)}</b></button></li>`;
+    const corte = mc === 'prod' && xs.length > 10 ? 8 : xs.length, que = mc === 'prod' ? 'producto' : 'categoría';
+    let h = !xs.length ? '<p class="k81-ley-v">Sin carga con estos filtros</p>' : `<ul class="k81-ley-l" aria-label="Cajas por ${que} en este contenedor">${xs.slice(0, corte).map(li).join('')}</ul>`;
+    if (corte < xs.length) h += `<details class="k81-ley-mas"><summary>Ver los otros ${nfK.format(xs.length - corte)} productos</summary><div class="k81-ley-b"><input type="search" class="k81-ley-q" placeholder="Buscar producto" aria-label="Buscar un producto de este contenedor"><ul class="k81-ley-l" aria-label="Otros productos">${xs.slice(corte).map(li).join('')}</ul></div></details>`;
+    h += `<p class="k81-ley-pie"><span class="k81-ley-p"><i class="k81-sw k81-sw-p" aria-hidden="true"></i>Puerta <b>${m2K(pA)} × ${m2K(pH)} m</b></span>${notaLeyenda(cont)}${xs.length > 1 ? `<span class="k81-ley-ay">Pase el mouse o toque ${mc === 'prod' ? 'un producto' : 'una categoría'} para ver dónde van sus cajas.</span>` : ''}</p>`;
+    ley.innerHTML = h; ley.dataset.modo = mc;
+  }
+  const li = ev => ev.target.closest && ev.target.closest('.k81-li');
+  ley.addEventListener('pointerover', ev => { const b = li(ev); if (!b || ev.pointerType !== 'mouse') return; sobre = b.dataset.k81k; avisar(); }, o);
+  ley.addEventListener('pointerout', ev => { const b = li(ev); if (!b || ev.pointerType !== 'mouse' || b.contains(ev.relatedTarget)) return; sobre = null; avisar(); }, o);
+  ley.addEventListener('focusin', ev => { const b = li(ev); if (b && b.matches(':focus-visible')) { sobre = b.dataset.k81k; avisar(); } }, o);
+  ley.addEventListener('focusout', ev => { if (li(ev) && sobre) { sobre = null; avisar(); } }, o);
+  ley.addEventListener('click', ev => { const b = li(ev); if (!b) return; const k2 = b.dataset.k81k; fijo = fijo === k2 ? null : k2; if (ev.pointerType && ev.pointerType !== 'mouse') sobre = null; prensar(); avisar(); }, o);
+  ley.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (fijo || sobre)) { fijo = null; sobre = null; prensar(); avisar(); } }, o);
+  ley.addEventListener('input', ev => { if (!ev.target.matches('.k81-ley-q')) return; const q = normK(ev.target.value); ley.querySelectorAll('.k81-li').forEach(b => { b.parentElement.hidden = !!q && !normK(b.textContent).includes(q); }); }, o);
+  return { dom: ley, pintar, soltar() { if (fijo || sobre) { fijo = null; sobre = null; prensar(); } }, destruir() { ac.abort(); ley.remove(); } };
+}
 function nombreGrupo(its) {      // leyenda: un color = una categoría o un producto (según quién llama)
   const nom = it => it.desc || (it.p && (it.p.nombre || it.p.desc)) || it.cod || (it.c && it.c.cod) || 'Producto';
   const cat = it => it.cat || (it.p && it.p.cat) || '';
@@ -3315,9 +3494,13 @@ function escena2D(el, plan, cont, ops) {
   const finPared = new Int32Array(M); { let p = 0; for (let w = 0; w < M; w++) { while (p < n && par.pared[ord[p]] <= w) p++; finPared[w] = p; } }      // posición (en ord) donde termina cada pared
   const inicio = tiemposLlenado(n, { M, ini: Array.from({ length: M }, (_, w) => (w ? finPared[w - 1] : 0)) });      // por posición en ord
   const paredX1 = new Float32Array(M); for (let i = 0; i < n; i++) { const w = par.pared[i]; if (x1[i] > paredX1[w]) paredX1[w] = x1[i]; }      // hasta dónde llega cada pared (m desde el fondo)
+  // 0.10.4: color de cada caja en los dos modos (categoría y producto) y su llave para resaltar, calculados una vez
+  const hexC = cajas.map(b => b.it.color), hexP = cajas.map(b => colorItem(b.it, 'prod')), kC = cajas.map(b => claveItem(b.it, 'cat')), kP = cajas.map(b => claveItem(b.it, 'prod'));
+  let modoC = modoColor(); const posK = new Map();      // llave → posiciones (en orden de pintado) de sus cajas, por modo
+  const posDe = key => { const id = modoC + '|' + key; let a = posK.get(id); if (!a) { const ks = modoC === 'prod' ? kP : kC, xs = []; for (let p = 0; p < n; p++) if (ks[ord[p]] === key) xs.push(p); posK.set(id, a = Int32Array.from(xs)); } return a; };
   const colores = new Map(), colDe = hex => { let c = colores.get(hex); if (!c) { c = { base: mezcla(hex, 0), claro: mezcla(hex, 0.32), oscuro: mezcla(hex, -0.2) }; colores.set(hex, c); } return c; };
   // ---- estado
-  const S2 = { vista: K81.v2d || (el.clientWidth < 560 ? 'puerta' : 'costado'), N: M, w: 0, h: 0, s: 1, ox: 0, oy: 0, dpr: 1, ej: null, cacheN: 0, an: null, hl: -1, fuente: false };
+  const S2 = { vista: K81.v2d || (el.clientWidth < 560 ? 'puerta' : 'costado'), N: M, w: 0, h: 0, s: 1, ox: 0, oy: 0, dpr: 1, ej: null, cacheN: 0, an: null, hl: -1, hlK: null, fuente: false };
   const Q = new Float32Array(n * 14), BB = new Float32Array(n * 4);      // 7 esquinas visibles por caja (x, y) y su rectángulo envolvente
   let fondo = '#F4F7F9', tinta = '#14232C', tinta2 = '#46535C', tinta3 = '#5D6A73', acento = '#0A78AE', fam = FAM_COTA;
   const css = getComputedStyle(box), v = (p, d) => (css.getPropertyValue(p) || '').trim() || d;
@@ -3346,7 +3529,7 @@ function escena2D(el, plan, cont, ops) {
   const ctx = (c, limpiar) => { const g = c.getContext('2d'); g.setTransform(S2.dpr, 0, 0, S2.dpr, 0, 0); if (limpiar) g.clearRect(0, 0, S2.w, S2.h); return g; };
   function cara(g, q, a, b, c, d, dx, dy) { g.beginPath(); g.moveTo(Q[q + a * 2] + dx, Q[q + a * 2 + 1] + dy); g.lineTo(Q[q + b * 2] + dx, Q[q + b * 2 + 1] + dy); g.lineTo(Q[q + c * 2] + dx, Q[q + c * 2 + 1] + dy); g.lineTo(Q[q + d * 2] + dx, Q[q + d * 2 + 1] + dy); g.closePath(); g.fill(); }
   function pintarCaja(g, i, dx, dy) {
-    const q = i * 14, c = colDe(cajas[i].it.color), fz = frenteZ();
+    const q = i * 14, c = colDe(modoC === 'prod' ? hexP[i] : hexC[i]), fz = frenteZ();
     g.fillStyle = c.claro; cara(g, q, 4, 3, 6, 5, dx, dy);                       // tapa
     g.fillStyle = fz ? c.base : c.oscuro; cara(g, q, 0, 1, 6, 5, dx, dy);        // costado (+z)
     g.fillStyle = fz ? c.oscuro : c.base; cara(g, q, 2, 3, 6, 1, dx, dy);        // cara de la puerta (+x)
@@ -3408,6 +3591,10 @@ function escena2D(el, plan, cont, ops) {
   }
   function encima() {
     const g = ctx(cvE, true), w2 = W / 2;
+    if (S2.hlK != null && !S2.an) {      // 0.10.4: producto (o categoría) resaltado desde la leyenda: velo sobre la carga y SUS cajas encima, en orden de pintado (se ven aunque queden detrás); la caché no se toca
+      g.fillStyle = veloK; g.fillRect(0, 0, S2.w, S2.h); trazo(g);
+      const ps = posDe(S2.hlK); for (let j = 0; j < ps.length && ps[j] < S2.cacheN; j++) pintarCaja(g, ord[ps[j]], 0, 0);
+    }
     // aristas de las tres caras cercanas (vidrio): sobre la carga, finas
     g.strokeStyle = 'rgba(70,83,92,.7)'; g.lineWidth = 1; g.beginPath();
     for (const [a, b] of [[[L, 0, -w2], [L, H, -w2]], [[L, H, -w2], [L, H, w2]], [[L, H, w2], [L, 0, w2]], [[L, 0, w2], [L, 0, -w2]], [[0, H, -w2], [L, H, -w2]], [[0, H, w2], [L, H, w2]], [[0, H, -w2], [0, H, w2]], [[0, 0, w2], [L, 0, w2]], [[0, 0, w2], [0, H, w2]]]) {
@@ -3428,30 +3615,21 @@ function escena2D(el, plan, cont, ops) {
       g.closePath(); for (const j of [1, 3, 5]) { g.moveTo(Q[q + 12], Q[q + 13]); g.lineTo(Q[q + j * 2], Q[q + j * 2 + 1]); } g.stroke();
     }
   }
-  // ---- controles (fila de la barra: vista y deslizador) y leyenda
-  const fila = box && box.querySelector('.k81-barra2d'), ac = new AbortController(), o = { signal: ac.signal };
-  const rango = fila && fila.querySelector('input[type="range"]'), etq = fila && fila.querySelector('.k81-pared-n'), rep = fila && fila.querySelector('[data-k81rep2d]');
+  // ---- controles (0.10.4: en la barra única; marcar() los conecta con vista(), pared() y recargar()) y leyenda
+  const ac = new AbortController(), o = { signal: ac.signal }, barraK = box && box.querySelector('.k81-barra');
+  const rango = barraK && barraK.querySelector('.k81-pared input'), etq = barraK && barraK.querySelector('.k81-pared-n'), rep = barraK && barraK.querySelector('[data-k81rep]'), lblP = rango && rango.closest('.k81-pared');
+  const veloK = /^#[0-9a-f]{6}$/i.test(fondo) ? mezcla(fondo, 0, 0.8) : 'rgba(244,247,249,.8)';
   function barra() {
-    if (!fila) return;
-    fila.querySelectorAll('[data-k81v2d]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k81v2d === S2.vista));
-    if (rango) { rango.max = Math.max(1, M); rango.value = Math.max(1, S2.N); rango.disabled = M < 2; }
-    if (etq) { const N = Math.max(1, Math.min(M, S2.N)); etq.textContent = M ? `Pared ${nfK.format(N)} de ${nfK.format(M)} · ${m2K(paredX1[N - 1])} m` : 'Sin carga'; etq.title = M ? `Se muestran las paredes 1 a ${N}: la carga hasta ${m2K(paredX1[N - 1])} m desde el fondo` : ''; }
-    if (rep) { rep.textContent = S2.an ? 'Omitir animación' : 'Repetir llenado'; rep.disabled = !n; }
+    if (!barraK) return;
+    barraK.querySelectorAll('[data-k81v2d]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k81v2d === S2.vista));
+    const N = Math.max(1, Math.min(M, S2.N)), largo = M ? `Se muestran las paredes 1 a ${N} de ${M}: la carga hasta ${m2K(paredX1[N - 1])} m desde el fondo` : '';
+    if (rango) { rango.max = Math.max(1, M); rango.value = Math.max(1, S2.N); rango.disabled = M < 2; rango.setAttribute('aria-valuetext', M ? `Pared ${N} de ${M}, hasta ${m2K(paredX1[N - 1])} m` : 'Sin carga'); }
+    if (etq) etq.textContent = M ? `Pared ${nfK.format(N)} de ${nfK.format(M)}` : 'Sin carga';
+    if (lblP) lblP.title = largo;
+    if (rep) { etqRep(rep, !!S2.an); rep.disabled = !n; }
   }
-  if (fila) {
-    fila.addEventListener('click', ev => {
-      const b = ev.target.closest('[data-k81v2d]');
-      if (b && b.dataset.k81v2d !== S2.vista) { S2.vista = K81.v2d = b.dataset.k81v2d; parar(); disponer(); base(); mostrar(S2.N); encima(); return; }
-      if (ev.target.closest('[data-k81rep2d]')) recargar();
-    }, o);
-    if (rango) rango.addEventListener('input', () => { parar(); mostrar(+rango.value); }, o);
-  }
-  const ley = document.createElement('div'); ley.className = 'k81-ley2d';
-  { const g = new Map(); cajas.forEach(b => { const x = g.get(b.it.color) || { its: new Set(), n: 0 }; x.its.add(b.it); x.n++; g.set(b.it.color, x); });
-    const xs = [...g.entries()].sort((a, b) => b[1].n - a[1].n);
-    ley.innerHTML = (n ? xs.map(([c, x]) => `<span><i class="k81-sw" style="background:${escK(c)}"></i>${escK(nombreGrupo([...x.its]))} <b>${nfK.format(x.n)}</b></span>`).join('') : '<span>Sin carga con estos filtros</span>')
-      + `<span class="k81-ley-p"><i class="k81-sw k81-sw-p" aria-hidden="true"></i>Puerta <b>${m2K(pA)} × ${m2K(pH)} m</b></span>` + notaLeyenda(cont); }
-  el.after(ley);
+  const ley = leyendaK81(cont, k, key => { if (S2.an || key === S2.hlK) return; S2.hlK = key; encima(); });
+  ley.pintar(modoC); el.after(ley.dom);
   // ---- llenado animado (un solo rAF a la vez)
   let raf = 0;
   function parar() { if (!S2.an) return; S2.an = null; cancelAnimationFrame(raf); raf = 0; extender(n); S2.N = M; volcar(); barra(); }
@@ -3474,6 +3652,7 @@ function escena2D(el, plan, cont, ops) {
   }
   function recargar() {
     if (S2.an) { parar(); return; }      // mientras corre, el botón la omite
+    if (S2.hlK != null) { S2.hlK = null; ley.soltar(); encima(); }      // el resaltado de la leyenda se suelta al repetir el llenado
     if (!n || MOV_REDUCIDO()) { mostrar(M); return; }
     base(); S2.N = 1; S2.an = { t0: performance.now(), iFin: 0 }; barra(); raf = requestAnimationFrame(cuadro);
   }
@@ -3491,7 +3670,7 @@ function escena2D(el, plan, cont, ops) {
     S2.hl = i; encima();
     if (i < 0) { if (tip) tip.hidden = true; return; }
     const it = cajas[i].it;
-    if (tip) { tip.innerHTML = ops.tipHtml ? ops.tipHtml(it, cont.porItem.get(it) || 0, k) : ''; ponerTipK(tip, cx, cy); }
+    if (tip) { tip.innerHTML = ops.tipHtml ? ops.tipHtml(it, cont.porItem.get(it) || 0, k) : ''; marcarTip(tip, colorItem(it, modoC)); ponerTipK(tip, cx, cy); }
   }
   el.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse') return; pend = ev; if (!rafH) rafH = requestAnimationFrame(() => { rafH = 0; const e = pend; pend = null; if (e) resaltar(buscar(e.clientX, e.clientY), e.clientX, e.clientY); }); }, o);
   el.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { pend = null; resaltar(-1); } }, o);
@@ -3505,14 +3684,19 @@ function escena2D(el, plan, cont, ops) {
   ro.observe(el);
   return {
     modo: '2d', camara() {}, recargar, animando: () => !!S2.an,
-    destruir() { ro.disconnect(); ac.abort(); cancelAnimationFrame(raf); cancelAnimationFrame(rafH); S2.an = null; [cv, cvE, cache].forEach(c => { c.width = c.height = 0; }); cv.remove(); cvE.remove(); ley.remove(); el.style.height = ''; el.style.minHeight = ''; el.style.touchAction = ''; if (tip) tip.hidden = true; },
-    medir: () => ({ cajas: n, paredes: M, pared: S2.N, vista: S2.vista, pintadas: S2.cacheN, msDibujo: K81.ms2D, alto: S2.h, dpr: S2.dpr, fuente: S2.fuente, nodos: el.getElementsByTagName('*').length }),
+    destruir() { ro.disconnect(); ac.abort(); cancelAnimationFrame(raf); cancelAnimationFrame(rafH); S2.an = null; [cv, cvE, cache].forEach(c => { c.width = c.height = 0; }); cv.remove(); cvE.remove(); ley.destruir(); el.style.height = ''; el.style.minHeight = ''; el.style.touchAction = ''; if (tip) tip.hidden = true; },
+    medir: () => ({ cajas: n, paredes: M, pared: S2.N, vista: S2.vista, pintadas: S2.cacheN, msDibujo: K81.ms2D, alto: S2.h, dpr: S2.dpr, fuente: S2.fuente, nodos: el.getElementsByTagName('*').length, colorModo: modoC, resaltado: S2.hlK }),
+    // 0.10.4: cambiar de modo de color vuelve a pintar la caché una vez (mismas posiciones); resaltar solo pinta la capa de encima
+    color(c) { if (c !== 'cat' && c !== 'prod') return modoC; if (c === modoC) return modoC; modoC = c; S2.hlK = null; ley.pintar(c); const N = S2.an ? M : S2.N; parar(); base(); mostrar(N); encima(); if (tip) tip.hidden = true; return modoC; },
+    resaltar(key) { if (S2.an) return; S2.hlK = key == null ? null : key; encima(); },
+    claves: () => [...new Set(modoC === 'prod' ? kP : kC)],
     redibujar() { parar(); disponer(); base(); mostrar(S2.N); S2.hl = -1; encima(); },
     vista(v) { if (VISTAS2D[v]) { S2.vista = K81.v2d = v; parar(); disponer(); base(); mostrar(S2.N); encima(); } return S2.vista; },
     pared(N) { parar(); mostrar(Math.max(0, Math.min(M, N))); return S2.N; },
   };
 }
-  return { cargarTres, empacar, escena3D, escena2D, pintarVista, barraHtml, lineasCaja, notaLeyenda, modo, hayWebGL, textoMedida: textoMedidaK, tipoMedida: tipoMedidaK, cmCaja: cmCajaK };
+  return { cargarTres, empacar, escena3D, escena2D, pintarVista, barraHtml, lineasCaja, notaLeyenda, modo, hayWebGL, textoMedida: textoMedidaK, tipoMedida: tipoMedidaK, cmCaja: cmCajaK,
+    modoColor, colorProducto, claveProducto, muestra: muestraK, paletaProducto: PAL_PROD.slice() };      // 0.10.4: color por producto (un estándar)
 }
 
 /* app_5_contenedor.js · ÓRDENES Y CONTENEDOR DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
@@ -3619,7 +3803,7 @@ function itemsCarga() {
       else { if (c.cod !== p.principal || !c.pzPorU) return; u = ms.reduce((a, m) => a + (p.alg[m] || 0), 0) / c.pzPorU; }
       pz = u * (c.pzPorU || 1); cajas = Math.ceil(pz / (e.pzCaja || 1) - 1e-9);
     }
-    if (cajas > 0) out.push(Object.assign({ p, c, cajas, piezas: Math.round(pz), color: colorDe(p) }, e));
+    if (cajas > 0) out.push(Object.assign({ p, c, cajas, piezas: Math.round(pz), color: colorCatC3(p.cat || 'Sin categoría') }, e));      // 0.10.4: it.color = categoría; el color por producto lo pone la escena (N3.colorProducto)
   }));
   return out.sort((a, b) => b.alto - a.alto || b.largo * b.ancho - a.largo * a.ancho);
 }
@@ -3664,7 +3848,7 @@ function planPedido3D(ped, lista) {
     const cod = (p.caja && p.caja.cod) || p.principal, c = p.codigos.find(cc => cc.cod === cod) || p.codigos[0] || { cod, pzPorU: p.uPz };
     let e = empaque(p, c); const lado = Math.cbrt(x.m3Caja) * 1000;
     if (e.cubo || e.estimada || e.ejemplo) e = Object.assign({}, e, { largo: lado, ancho: lado, alto: lado, cubo: true, estimada: false, ejemplo: false });      // el mismo m³ por caja que usó el motor
-    return Object.assign({}, e, { p, c, cajas: x.cajas, piezas: x.pz, pzCaja: x.pz / x.cajas, m3Caja: x.m3Caja, color: colorDe(p) }); }).filter(Boolean);
+    return Object.assign({}, e, { p, c, cajas: x.cajas, piezas: x.pz, pzCaja: x.pz / x.cajas, m3Caja: x.m3Caja, color: colorCatC3(p.cat || 'Sin categoría') }); }).filter(Boolean);
   const resto = items.map(it => it.cajas), n = ped.tipos.length;
   const unidades = ped.tipos.map((t, j) => {
     const cap = ped.caps[j], k = kDe(t, cap), ult = j === n - 1, asig = new Map(); let m3 = 0;
@@ -3676,11 +3860,7 @@ function planPedido3D(ped, lista) {
   });
   return { pedido: true, unidades, conts: unidades.map(u => u.sub.conts[0]), k: unidades.length ? unidades[0].k : lista[0], vol: unidades.length ? unidades[0].sub.vol : 1, noCaben: [], items };
 }
-function leyendaPedido(plan) {
-  const g = new Map();
-  plan.items.forEach(it => { const k = C3.color === 'cat' ? (it.p.cat || 'Sin categoría') : it.p.nombre; const o = g.get(k) || { color: it.color, cajas: 0 }; o.cajas += it.cajas; g.set(k, o); });
-  return [...g.entries()].sort((a, b) => b[1].cajas - a[1].cajas).map(([k, o]) => `<span><i class="sw col" style="background:${o.color}"></i>${esc(C3.color === 'cat' ? nombreCat(k) : k)} · ${fN(o.cajas)} cajas</span>`).join('');
-}
+/* 0.10.4: la leyenda (por categoría o por producto) la dibuja la escena de app_6 debajo del dibujo, en 2D y en 3D (leyendaPedido y leyenda3 se fueron). */
 function fuentesHtml3() {
   const fs = fuentes3();
   return `<div class="c3-f c3-fuentes"><span id="c3-fuente-l">Qué cargar</span><div class="seg" role="group" aria-labelledby="c3-fuente-l">${fs.map(([v, dis, mot]) => `<button type="button" data-c3fuente="${esc(v)}" aria-pressed="${v === C3.fuente}"${dis ? ' disabled' : ''} title="${esc(FUENTES3_TXT[v][1] + (dis && mot ? ' · ' + mot : ''))}">${esc(FUENTES3_TXT[v][0])}</button>`).join('')}</div></div>`;
@@ -3706,7 +3886,6 @@ function pintarPedido3D(box, ms, lista, ejemplo) {
     <div class="c3-filtros">
       ${sel('c3-desde', C3.fuente === 'orden' ? 'Mes de la orden' : 'Mes', ms.map(m => [m, ml(m)]), C3.desde)}
       ${sel('c3-clase', 'Distribuidor', D.clases.map(c => [c, c]), C3.clase)}
-      ${sel('c3-color', 'Color por', [['cat', 'Categoría'], ['prod', 'Producto']], C3.color)}
       ${C3.fuente === 'orden' ? `<div class="c3-f"><span>&nbsp;</span><button type="button" class="btn" data-c3verorden="${esc(C3.clase)}" data-mes="${esc(C3.desde)}">Ver la orden completa</button></div>` : ''}
     </div>
     <div class="c3-kpis">
@@ -3720,14 +3899,9 @@ function pintarPedido3D(box, ms, lista, ejemplo) {
       ${N3.barraHtml()}
       <div id="c3-escena" class="c3-escena" role="img" aria-label="${esc(`${u.tipo}, contenedor ${C3.idx + 1} de ${n}: ${u.cajas} cajas, ${pct(u.m3 / u.cap)} de la capacidad útil. El detalle está en la tabla Plan de carga.`)}"><p class="c3-msg">Cargando…</p></div>
       <div class="c3-tip" id="c3-tip" hidden></div>
-      <div class="c3-ctrl">
-        <button type="button" class="btn" data-c3cam="34">Vista 3/4</button><button type="button" class="btn" data-c3cam="puerta">Desde la puerta</button><button type="button" class="btn" data-c3cam="planta">Planta</button>
-        <button type="button" class="btn" id="c3-anim" data-c3anim>Repetir carga</button>
-        ${n > 1 ? `<button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button>` : ''}
-      </div>
+      ${n > 1 ? `<div class="c3-ctrl"><button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button></div>` : ''}
     </div>
-    <div class="legend c3-ley">${leyendaPedido(plan)}</div>
-    <p class="small muted">Los colores son los mismos del dibujo de la barra de arriba. <span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span>Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.</p>
+    <p class="small muted">Por categoría, los colores son los mismos del dibujo de la barra de arriba; por producto, cada producto tiene su color en todo el portal. <span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span>Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.</p>
     <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${tablaPlanPedido(plan)}</details>
   </section>`;
   dibujar3D(plan);
@@ -3736,7 +3910,7 @@ function tablaPlanPedido(plan) {
   const filas = []; plan.unidades.forEach((u, i) => (u.sub.conts[0].porItem || new Map()).forEach((nC, it) => filas.push([i + 1, u.tipo, it, nC])));
   if (!filas.length) return '<p class="small muted">Sin carga.</p>';
   return `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Tipo</th><th class="l">Producto</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th></tr></thead><tbody>
-    ${filas.map(([i, t, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(t)}</td><td class="l" style="white-space:normal">${esc(descB(it.c))}</td><td>${fN(nC)}</td><td>${fN(Math.round(nC * it.pzCaja))}</td><td class="l">${nf.format(it.largo / 10)} × ${nf.format(it.ancho / 10)} × ${nf.format(it.alto / 10)}${etiquetaMedida(it)}</td></tr>`).join('')}
+    ${filas.map(([i, t, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(t)}</td><td class="l" style="white-space:normal">${N3.muestra(it)}${esc(descB(it.c))}</td><td>${fN(nC)}</td><td>${fN(Math.round(nC * it.pzCaja))}</td><td class="l">${nf.format(it.largo / 10)} × ${nf.format(it.ancho / 10)} × ${nf.format(it.alto / 10)}${etiquetaMedida(it)}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
 
@@ -3778,7 +3952,6 @@ function pintarContenedor() {
       ${sel('c3-prod', 'Producto', [['', 'Todos los productos']].concat(prods.map(p => [p.id, p.nombre])), C3.prod)}
       ${sel('c3-pres', 'Presentación', [['', 'Todas']].concat(pres.map(x => [x, x.charAt(0).toUpperCase() + x.slice(1)])), C3.pres)}
       ${esFuenteOrden(C3.fuente) ? sel('c3-orden', 'Orden', [['', 'Todas las órdenes']].concat(ordenesClase(C3.fuente, C3.clase, ms.filter(m => m >= C3.desde && m <= C3.hasta)).map(o => [o.orden, o.orden + (o.cliente ? ' · ' + o.cliente : '') + ' · ' + fN(o.cajas) + ' cajas'])), C3.orden) : ''}
-      ${sel('c3-color', 'Color por', [['cat', 'Categoría'], ['prod', 'Producto']], C3.color)}
     </div></details>
     <div class="c3-kpis">
       <div><span>Cajas a cargar</span><b>${fN(totC)}</b><small>${fN(totPz)} pz · ${nf1.format(volT)} m³ · ${items.length && items.every(i => i.sinPeso) ? 'peso sin dato' : fN(pesoT) + ' kg'}</small></div>
@@ -3791,29 +3964,18 @@ function pintarContenedor() {
       ${N3.barraHtml()}
       <div id="c3-escena" class="c3-escena" role="img" aria-label="${esc(cu ? `${k.nombre}, contenedor ${C3.idx + 1} de ${n}: ${cu.cajas.length} cajas, ${pct(cu.vol / plan.vol)} del volumen. El detalle está en la tabla Plan de carga.` : 'Contenedor vacío con estos filtros')}"><p class="c3-msg">Cargando…</p></div>
       <div class="c3-tip" id="c3-tip" hidden></div>
-      <div class="c3-ctrl">
-        <button type="button" class="btn" data-c3cam="34">Vista 3/4</button><button type="button" class="btn" data-c3cam="puerta">Desde la puerta</button><button type="button" class="btn" data-c3cam="planta">Planta</button>
-        <button type="button" class="btn" id="c3-anim" data-c3anim>Repetir carga</button>
-        ${n > 1 ? `<button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button>` : ''}
-      </div>
+      ${n > 1 ? `<div class="c3-ctrl"><button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button></div>` : ''}
     </div>
-    <div class="legend c3-ley">${leyenda3(cu)}</div>
     <p class="small muted"><span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span><span class="k81-solo2d">Planta y lateral a escala, con la misma carga que la vista 3D. </span>Al pasar el mouse o tocar una caja se muestran su producto, sus medidas, m³ y piezas. Las cajas no se acuestan: solo giran sobre su base. La carga va del fondo hacia la puerta, piso por piso, sin pasar la altura útil.</p>
     <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${tablaPlan(plan)}</details>
   </section>`;
   dibujar3D(plan);
 }
-function leyenda3(cu) {
-  if (!cu) return '';
-  const g = new Map();
-  cu.porItem.forEach((nC, it) => { const k = C3.color === 'cat' ? (it.p.cat || 'Sin categoría') : it.p.nombre; const o = g.get(k) || { color: it.color, cajas: 0 }; o.cajas += nC; g.set(k, o); });
-  return [...g.entries()].sort((a, b) => b[1].cajas - a[1].cajas).map(([k, o]) => `<span><i class="sw col" style="background:${o.color}"></i>${esc(C3.color === 'cat' ? nombreCat(k) : k)} · ${fN(o.cajas)} cajas</span>`).join('') + N3.notaLeyenda(cu);      // 081-CONT
-}
 function tablaPlan(plan) {
   const filas = []; plan.conts.forEach((x, i) => x.porItem.forEach((nC, it) => filas.push([i + 1, it, nC])));
   if (!filas.length) return '<p class="small muted">Sin carga con estos filtros.</p>';
   return `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Producto</th><th class="l">Presentación</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th><th>Kg por caja</th></tr></thead><tbody>
-    ${filas.map(([i, it, nC]) => `<tr><td>${i}</td><td class="l" style="white-space:normal">${esc(descB(it.c))}</td><td class="l">${esc(cNom(it.c))}</td><td>${fN(nC)}</td><td>${fN(nC * it.pzCaja)}</td><td class="l">${nf.format(it.largo / 10)} × ${nf.format(it.ancho / 10)} × ${nf.format(it.alto / 10)}${etiquetaMedida(it)}</td><td>${nf1.format(it.peso)}</td></tr>`).join('')}
+    ${filas.map(([i, it, nC]) => `<tr><td>${i}</td><td class="l" style="white-space:normal">${N3.muestra(it)}${esc(descB(it.c))}</td><td class="l">${esc(cNom(it.c))}</td><td>${fN(nC)}</td><td>${fN(nC * it.pzCaja)}</td><td class="l">${nf.format(it.largo / 10)} × ${nf.format(it.ancho / 10)} × ${nf.format(it.alto / 10)}${etiquetaMedida(it)}</td><td>${nf1.format(it.peso)}</td></tr>`).join('')}
     </tbody></table></div>${plan.noCaben.length ? `<p class="aviso" style="margin-top:8px">No caben por medida en este contenedor: ${plan.noCaben.map(i => esc(descB(i.c))).join(', ')}.</p>` : ''}`;
 }
 
@@ -3836,7 +3998,8 @@ async function dibujar3D(plan) {
    su próxima orden y la orden del país elegido; sin él (portal de revisión), una lista simple y debajo la vista Contenedores de antes.
    ordCarga(el, clase, mes, fuente) = sección "Cómo va cargado" de la orden: la orden (o mi pedido) en sus contenedores con la escena de app_6
    (2D isométrico por defecto; 3D con su botón). Mismo plan que antes: O11.pedido3D + planPedido3D (sin cambios). La escena queda en C3.escena,
-   así vista() la libera al salir de la pestaña y los botones data-c3cam / data-c3anim de app_9 siguen sirviendo. */
+   así vista() la libera al salir de la pestaña. 0.10.4: vistas, repetir, color y leyenda van en la barra y debajo de la escena (app_6 › barraHtml,
+   leyendaK81); los data-c3cam / data-c3anim de app_9 quedan sin uso aquí. */
 const ORDC = { idx: 0, clave: '', plan: null, modoIni: false };
 function ordCarga(el, cl, m, f) {
   const o = P3D(); if (!el || !o) return;
@@ -3856,9 +4019,7 @@ function ordCarga(el, cl, m, f) {
       ${N3.barraHtml()}
       <div id="ord-escena" class="c3-escena" role="img" aria-label="${esc(`${u.tipo}, contenedor ${ORDC.idx + 1} de ${n}: ${u.cajas} cajas, ${pct(u.m3 / u.cap)} de la capacidad útil. El detalle está en la tabla Plan de carga.`)}"><p class="c3-msg">Cargando…</p></div>
       <div class="c3-tip" id="ord-tip" hidden></div>
-      <div class="c3-ctrl k81-solo3d"><button type="button" class="ui-btn sec" data-c3cam="34">Vista 3/4</button><button type="button" class="ui-btn sec" data-c3cam="puerta">Desde la puerta</button><button type="button" class="ui-btn sec" data-c3cam="planta">Planta</button><button type="button" class="ui-btn sec" id="ord-anim" data-c3anim>Repetir carga</button></div>
     </div>
-    <div class="legend c3-ley">${leyendaPedido(plan)}</div>
     <p class="small muted">Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja. El acomodo real lo define logística.</p>
     <details class="ui-mas"><summary>Plan de carga (tabla)</summary><div class="ui-mas-b">${tablaPlanPedido(plan)}</div></details>
   </div>`;
@@ -6221,7 +6382,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       const ordSel = S.c3.orden ? S.doc.ordenes.find(o => o.id === S.c3.orden) : null;
       const opts = visibles().map(o => [o.id, `${o.cliente} · OC ${o.oc}`]);
       if (ordSel && !opts.some(x => x[0] === ordSel.id)) opts.unshift([ordSel.id, `${ordSel.cliente} · OC ${ordSel.oc}`]);
-      const g = new Map(); if (cu) cu.porItem.forEach((nC, it) => { const o = g.get(it.cat) || { color: it.color, cajas: 0 }; o.cajas += nC; g.set(it.cat, o); });
+      // 0.10.4: la leyenda (categoría o producto), las vistas, repetir y el color van en la barra y debajo de la escena del núcleo (app_6)
       const filasPlan = []; plan.conts.forEach((x, i) => x.porItem.forEach((nC, it) => filasPlan.push([i + 1, it, nC])));
       box.innerHTML = `<section class="panel c3" aria-labelledby="ord-c3-t">
         <div class="panel-h"><h2 id="ord-c3-t">Contenedor</h2><span class="nota">${esc(ordSel ? `${ordSel.cliente} · OC ${ordSel.oc}` : (S.mes ? mll(S.mes) : 'todos los meses') + (S.estados.size ? ' · ' + [...S.estados].map(cap).join(', ') : ''))} · ${esc(k.nombre)} · interior ${nf2.format(k.largo / 1000)} × ${nf2.format(k.ancho / 1000)} × ${nf2.format(k.alto / 1000)} m</span></div>
@@ -6241,10 +6402,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
           ${N3.barraHtml()}
           <div id="ord-c3-escena" class="c3-escena" role="img" aria-label="${esc(cu ? `${k.nombre}, contenedor ${S.c3.idx + 1} de ${n}: ${cu.cajas.length} cajas, ${pct(cu.vol / plan.vol)} del volumen. El detalle está en la tabla Plan de carga.` : 'Contenedor vacío con estos filtros')}"><p class="c3-msg">Cargando…</p></div>
           <div class="c3-tip" id="ord-c3-tip" hidden></div>
-          <div class="c3-ctrl"><button type="button" class="btn" data-oc3cam="34">Vista 3/4</button><button type="button" class="btn" data-oc3cam="puerta">Desde la puerta</button><button type="button" class="btn" data-oc3cam="planta">Planta</button><button type="button" class="btn" id="ord-c3-anim" data-oc3anim>Repetir carga</button></div>
         </div>
-        <div class="legend c3-ley">${[...g.entries()].sort((a, b) => b[1].cajas - a[1].cajas).map(([c, o]) => `<span><i class="sw col" style="background:${o.color}"></i>${esc(c)} · ${fN(o.cajas)} cajas</span>`).join('')}${N3.notaLeyenda(cu)}</div>
-        <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${filasPlan.length ? `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Código</th><th class="l">Producto</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th></tr></thead><tbody>${filasPlan.map(([i, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(it.cod)}</td><td class="l" style="white-space:normal">${esc(it.desc)}</td><td>${fN(nC)}</td><td>${it.pzCaja ? fN(nC * it.pzCaja) : '—'}</td><td class="l">${nf0.format(it.largo / 10)} × ${nf0.format(it.ancho / 10)} × ${nf0.format(it.alto / 10)}${it.medida === 'cubo' ? ' (cubo del m³)' : it.medida === 'estimada' ? ' (estimada)' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Sin carga con estos filtros.</p>'}</details>
+        <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${filasPlan.length ? `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Código</th><th class="l">Producto</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th></tr></thead><tbody>${filasPlan.map(([i, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(it.cod)}</td><td class="l" style="white-space:normal">${N3.muestra ? N3.muestra(it) : ''}${esc(it.desc)}</td><td>${fN(nC)}</td><td>${it.pzCaja ? fN(nC * it.pzCaja) : '—'}</td><td class="l">${nf0.format(it.largo / 10)} × ${nf0.format(it.ancho / 10)} × ${nf0.format(it.alto / 10)}${it.medida === 'cubo' ? ' (cubo del m³)' : it.medida === 'estimada' ? ' (estimada)' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Sin carga con estos filtros.</p>'}</details>
       </section>`;
       dibujarC3(plan);
     }
@@ -7151,24 +7310,40 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ${card('Llenado', pct(llT), A ? `sugerida ${pct(o.llenado)}` : `de la capacidad útil${ok(pc.llenadoMin) ? ' · mínimo ' + pct(pc.llenadoMin) : ''}`)}
     </div>`;
   }
-  function otrasOrdenes(cl, pc, m) {
-    const xs = (pc.ordenes || []).filter(x => x.mes !== m); if (!xs.length) return '';
-    return `<h4 class="ord-h4">Las órdenes siguientes de ${esc(cl)}</h4><div class="ui-tabla-w"><table class="ui-tabla compacta">
-      <colgroup><col class="w-80"><col class="w-96"><col><col class="w-80"><col class="w-80"></colgroup>
-      <thead><tr><th scope="col">Mes</th><th scope="col" class="n">OC límite</th><th scope="col">Contenedor</th><th scope="col" class="n">Cajas</th><th scope="col" class="n">Llenado</th></tr></thead>
-      <tbody>${xs.map(x => `<tr><th scope="row">${ml(x.mes)}</th><td class="n">${fF(ocDe(x))}</td><td>${esc(x.combinacion || '—')}</td><td class="n">${fN(x.cajas)}</td><td class="n">${pct(x.llenado)}</td></tr>`).join('')}</tbody></table></div>`;
+  /* 9-dic-2026 (0.10.4, pedido de la usuaria): "Órdenes de los próximos meses" a la vista en la orden del país (antes, plegado en "¿Por qué <mes>?").
+     Una fila por mes desde el mes en curso: si pide o espera, cajas, contenedor, OC límite y por qué. Resaltado: el primer mes que cumple las
+     condiciones (la próxima orden); "viendo" = la orden abierta. Tocar un mes con orden abre esa orden (data-ordmes). */
+  function mesesHtml(cl, pc, o) {
+    const ords = pc.ordenes || [], esps = pc.esperas || []; if (!ords.length && !esps.length) return '';
+    const filasM = ords.map(x => ({ m: x.mes, x })).concat(esps.filter(e => !ords.some(x => x.mes === e.mes)).map(e => ({ m: e.mes, e })))
+      .sort((a, b) => a.m < b.m ? -1 : a.m > b.m ? 1 : 0);
+    const prim = ords[0] && ords[0].mes;
+    const fila = r => {      // dos filas por mes: los datos y, debajo y a lo ancho, por qué (gris, chico)
+      if (r.x) { const x = r.x, es1 = x.mes === prim, ve = o && x.mes === o.mes, cls = `ord-mrow${es1 ? ' ord-m1' : ''}${ve ? ' ord-mver' : ''}`;
+        return `<tr data-ordmes="${esc(x.mes)}" tabindex="0" class="${cls}" title="Abrir la orden de ${esc(ml(x.mes))}">
+          <th scope="row">${ml(x.mes)}</th><td>${es1 ? '<span class="pill good" title="El primer mes que cumple las condiciones: es la próxima orden">Próxima orden</span>' : 'Pide'}${ve && !es1 ? ' <span class="pill">viendo</span>' : ''}</td>
+          <td class="n">${fN(x.cajas)}</td><td>${esc(x.combinacion || '—')}</td><td class="n">${fF(ocDe(x))}</td></tr>
+          <tr data-ordmes="${esc(x.mes)}" class="${cls} ord-msub"><td colspan="5">${esc(fechasTxt(x.razonMes || x.motivo || ''))}</td></tr>`; }
+      const e = r.e, fp = ok(e.faltaTardePz) && e.faltaTardePz > 0 ? e.faltaTardePz : e.faltaPz;
+      return `<tr class="ord-mesp"><th scope="row">${ml(e.mes)}${e.enCurso ? ' <span class="muted">(en curso)</span>' : ''}</th>
+        <td>${e.regla === 'tarde' ? 'Tarde: no pide' : 'Espera'}</td><td class="n">—</td><td>—</td><td class="n">${e.ocLimite ? fF(e.ocLimite) : '—'}</td></tr>
+        <tr class="ord-mesp ord-msub"><td colspan="5">${esc(fechasTxt(e.motivo || ''))}${ok(fp) && fp > 0 ? ` · lo que falta (${fN(fp)} pz) pasa a la orden siguiente` : ''}</td></tr>`;
+    };
+    return `<section class="ui-sec ord-sec" aria-labelledby="ord-mes-t"><h3 class="ui-h3" id="ord-mes-t">Órdenes de los próximos meses <span class="muted">· toca un mes para ver su orden</span></h3>
+      <div class="ui-tabla-w"><table class="ui-tabla compacta ord-meses"><colgroup><col class="w-96"><col class="w-144"><col class="w-80"><col><col class="w-96"></colgroup>
+      <thead><tr><th scope="col">Mes</th><th scope="col">Qué pasa</th><th scope="col" class="n">Cajas</th><th scope="col">Contenedor</th><th scope="col" class="n">OC límite</th></tr></thead>
+      <tbody>${filasM.map(fila).join('')}</tbody></table></div></section>`;
   }
   function porQueHtml(cl, pc, o) {
     const m = o.mes, tc = tardeCurso(pc);
-    const esp = (pc.esperas || []).length ? `<ul class="ord-esl">${pc.esperas.map(e => { const fp = ok(e.faltaTardePz) && e.faltaTardePz > 0 ? e.faltaTardePz : e.faltaPz;
-      return `<li><b>${ml(e.mes)}</b>${e.enCurso ? ' (mes en curso)' : ''} ${e.regla === 'tarde' ? 'tarde' : 'no pide'}: ${esc(fechasTxt(e.motivo))}${ok(fp) && fp > 0 ? ` · lo que falta (${fN(fp)} pz) pasa a la orden siguiente` : ''}.</li>`; }).join('')}</ul>` : '';
+    /* 0.10.4: la lista de esperas pasó a "Órdenes de los próximos meses" (mesesHtml), a la vista */
     const ult = pc.ultimaOrden ? `<p class="small">Orden anterior de ${esc(cl)}: <b>${fF(pc.ultimaOrden)}</b>.</p>` : '';
     return `${o.razonMes ? `<p><b>Mes sugerido: ${ml(m)}.</b> ${esc(fechasTxt(o.razonMes))}</p>` : ''}
       ${tc ? `<p class="ui-aviso bad"><span>${esc(tc)}</span></p>` : ''}
       ${condiciones(cl, pc, o)}
       <div class="ord-dib">${svgTiempo(cl, pc, m)}</div>
       <p class="small muted">Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, al cierre de cada mes antes de pedir. La flecha es lo que sube con la orden.${pc.frecuenciaResultado ? ' Frecuencia que sale del cálculo: ' + esc(pc.frecuenciaResultado.texto) + '.' : ''}</p>
-      ${ult}${esp}${otrasOrdenes(cl, pc, m)}`;
+      ${ult}`;      // 0.10.4: esperas y órdenes siguientes, a la vista en mesesHtml (sin duplicar)
   }
   function detalleHtml(cl) {
     const pc = pcDe(cl), o = ordDe(cl, st.mes) || (pc.ordenes || [])[0];
@@ -7176,6 +7351,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       const e = estadoPais(cl);
       return `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">Compra cada mes</p></header>
         <p class="ui-aviso nota"><span><b>Sin orden en estos meses.</b> ${esc(e.tit)}.</span></p>
+        ${mesesHtml(cl, pc, null)}
         <section class="ui-sec ord-sec"><h3 class="ui-h3">Tránsito de ${esc(cl)}</h3>${yaPedidoHtml(cl)}</section>
         <div class="ord-dib">${svgTiempo(cl, pc, null)}</div>`;
     }
@@ -7186,6 +7362,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         <p class="small muted">Compra cada mes · ${fN(filas(o).length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></p></header>
       ${tarjetas(cl, pc, o, A)}
       ${al.length ? `<div class="ord-avisos">${al.map(a => `<p class="ui-aviso${a[0] === 'bad' ? ' bad' : ''}"><span><b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}</span></p>`).join('')}</div>` : ''}
+      ${mesesHtml(cl, pc, o)}
       <section class="ui-sec ord-sec" aria-labelledby="ord-prod-t">
         <div class="ord-sec-h"><h3 class="ui-h3" id="ord-prod-t">Productos de la orden</h3>
           ${armarListo(o) ? `<label class="ord-sw"><input type="checkbox" role="switch" id="ord-editar"${ed ? ' checked' : ''}> <span>Editar cantidades</span></label>` : ''}</div>
@@ -7267,7 +7444,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     if (d && foco) { if (matchMedia('(max-width: 1100px)').matches) d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); const h = $('#ord-t'); if (h) h.focus({ preventScroll: true }); }
   }
   function clicOrd(ev) {
-    const t = ev.target.closest && ev.target.closest('button,tr[data-ordpais]'); if (!t) return;
+    const t = ev.target.closest && ev.target.closest('button,tr[data-ordpais],tr[data-ordmes]'); if (!t) return;
+    if (t.dataset.ordmes) { abrir(st.cl, t.dataset.ordmes); return; }      // 0.10.4: un mes de "Órdenes de los próximos meses"
     if (t.dataset.ordpais) { elegir(t.dataset.ordpais, true); return; }
     if (t.tagName === 'BUTTON' && eventoArmar(t)) return;
     if (t.dataset.o11col) { ordenar(t); return; }
@@ -7278,7 +7456,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     if (!box._ord) {
       box._ord = true;
       box.addEventListener('click', clicOrd); box.addEventListener('change', cambioOrd);
-      box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('tr[data-ordpais]')) elegir(ev.target.dataset.ordpais, true); });
+      box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('tr[data-ordpais]')) elegir(ev.target.dataset.ordpais, true);
+        if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('tr[data-ordmes]')) abrir(st.cl, ev.target.dataset.ordmes); });
       box.addEventListener('pointermove', tip); box.addEventListener('pointerdown', tip); box.addEventListener('pointerleave', () => tip(null));
     }
     if (!X7()) { box.innerHTML = '<p class="ui-aviso nota"><span>No hay propuesta de compra por país en estos datos.</span></p>'; return; }

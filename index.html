@@ -342,6 +342,17 @@ details.mas-info>summary{cursor:pointer;font-weight:600;font-size:var(--fs-13);m
 .legend .ser[aria-pressed="true"] .ck::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .ser[aria-pressed="false"]{color:var(--ink-3);background:var(--surface-2);border-style:dashed}
 .ser[aria-pressed="false"] .sw{opacity:.3}
+/* 9-dic-2026 (0.10.4): en el celular la leyenda del gráfico ocupaba media pantalla (5 botones en 3 renglones + notas). Ahora: las series en
+   un solo renglón que se desliza de lado (degradado al borde = hay más), botones compactos sin el cuadrito (el estado se ve igual: apagada =
+   gris y borde punteado; aria-pressed para lectores de pantalla) y las notas más chicas. */
+@media (max-width:620px){
+  .legend{gap:2px var(--sp-12);font-size:var(--fs-11)}
+  .legend .ser-l{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:6px;padding:2px 24px 4px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .legend .ser-l::-webkit-scrollbar{display:none}
+  .ser{min-height:32px;padding:2px 10px;font-size:var(--fs-12);white-space:nowrap;flex:none}
+  .legend .ser .ck{display:none}
+}
 .unid-g{position:sticky;left:8px;display:flex;flex-direction:column;gap:6px;max-width:min(900px,calc(100vw - 56px));white-space:normal}
 .unid-g:empty{display:none}
 .unid-av{background:var(--bad-bg);color:#7A1A12;border-radius:8px;padding:6px 10px;font-size:var(--fs-12);line-height:1.45;border-left:3px solid #C0392B}
@@ -1045,6 +1056,8 @@ details.cat .gp-d:last-child{border-bottom:0}
   .res-tabla .ui-inv,.res-av{justify-content:flex-start}
   .res-mas .ui-tabla-w{max-width:none}
 }
+/* 0.10.4: la barra de la orden del país en el gráfico principal se puede tocar (abre la orden en Órdenes) */
+#ch-total .g-ord{cursor:pointer}
 /* estilos_capturar.css · CAPTURAR (dueño: agente de Capturar; especificación §2.2 y §4).
    Rediseño 8-dic: grilla de captura con una retícula única (--cx-cols) y filas de 48 px (--fila-cap), encabezado fijo, tarjeta por producto en el
    celular, tooltip de la casilla, avisos (.ux-avt, .ux-avo), y la barra Guardar/Descartar (.k82-barra).
@@ -1452,6 +1465,15 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
   .ord-t{min-width:960px}
   .ord-t[data-modo="mio"]{min-width:780px}
 }
+/* 0.10.4: Órdenes de los próximos meses (a la vista en la orden del país) */
+.ord-meses tr.ord-mrow{cursor:pointer}
+.ord-meses tr.ord-mrow:hover{background:var(--surface-2)}
+.ord-meses tr.ord-mrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ord-meses tr.ord-m1{box-shadow:inset 3px 0 0 var(--good, #1E8E3E)}
+.ord-meses tr.ord-mver{background:var(--accent-soft)}
+.ord-meses tr.ord-mesp{color:var(--ink-3)}
+.ord-meses tr.ord-mrow:not(.ord-msub)>*,.ord-meses tr.ord-mesp:not(.ord-msub)>*{border-bottom:0}
+.ord-meses tr.ord-msub>td{font-size:var(--fs-12);color:var(--ink-3);white-space:normal;padding-top:0;line-height:1.4}
 /* estilos_contenedor.css · CONTENEDOR 2D/3D (dueño: agente de contenedor/órdenes; especificación §5).
    Vista Contenedores (.c3-*) y escena 3D/2D (.k81-*). Va AL FINAL de la cascada, como hoy. */
 /* ---------- 0.5.0 · contenedores 3D ---------- */
@@ -1494,7 +1516,7 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 @media (max-width:900px){.c3-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){
   .c3-filtros-box>summary{display:block}
-  .c3-escena{height:56vh;min-height:260px}
+  .c3-escena{height:min(56vh,82vw);min-height:240px}      /* 0.10.4: en el celular, alto según el ancho (el contenedor es largo): sin tanto espacio vacío */
   .c3-f select{max-width:100%}
   .c3-filtros .c3-f{flex:1 1 140px}
   .c3-ctrl .btn{padding:4px 8px;font-size:var(--fs-12)}
@@ -1503,8 +1525,17 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 /* 081-CONT inicio */
 /* contenedor 3D / 2D: barra con llenado y selector, rótulos de cotas en 3D, lienzo 2D */
 .c3-escena{position:relative}
-.k81-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
-.k81-llenado{font-size:var(--fs-13);color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:0}
+/* 0.10.4: UNA barra fina arriba de la escena con los controles agrupados (barraHtml de app_6). Con la escena angosta (container query, celular)
+   los botones quedan con su ícono (el nombre sigue en aria-label y title) y la barra se envuelve: nunca tapa la carga. */
+.c3-escena-box{container:k81 / inline-size}
+.k81-barra{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.k81-barra .seg{flex-wrap:nowrap}
+.k81-barra .seg button{gap:6px;padding:0 10px}
+.k81-ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.k81-seg-t{display:inline-flex;align-items:center;padding:0 4px 0 8px;font-size:var(--fs-12);font-weight:500;color:var(--ink-3)}
+.k81-rep:disabled{opacity:.45;cursor:default}
+.c3-escena-box[data-k81vista="2d"] .k81-solo3d,.c3-escena-box[data-k81vista="3d"] .k81-solo2d{display:none}
+.k81-llenado{margin-left:auto;font-size:var(--fs-13);color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:0;text-align:right}
 .k81-llenado b{color:var(--ink);font-weight:600}
 .k81-modo button{min-width:48px}
 .k81-modo button:disabled{opacity:.45;cursor:not-allowed}
@@ -1524,25 +1555,51 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .k81-rot{position:absolute;left:0;top:0;white-space:nowrap;font-family:var(--f-cota,"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace);font-size:12px;font-weight:500;line-height:1.3;
   font-variant-numeric:tabular-nums;border-radius:4px;padding:2px 6px}
 .k81-rot-caja{background:var(--ink);color:#fff;z-index:1}
-/* vista 2D isométrica: fila de controles (vista, pared N de M, repetir) y leyenda por color */
-.k81-barra2d{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px;border-bottom:1px solid var(--line);background:var(--surface)}
-.k81-barra2d .seg button{white-space:nowrap}
-.k81-pared{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0;font-size:var(--fs-12);color:var(--ink-2);font-variant-numeric:tabular-nums}
-.k81-pared-n{white-space:nowrap;min-width:150px}
-.k81-pared input{flex:1;min-width:80px;accent-color:var(--accent);height:24px;margin:0}
-.k81-ley2d{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px 10px;border-top:1px solid var(--line);background:var(--surface);font-size:var(--fs-12);color:var(--ink-2)}
-.k81-ley2d span{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.k81-ley2d b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+/* vista 2D: "Pared N de M" (corte) dentro de la barra */
+.k81-pared{display:flex;align-items:center;gap:8px;flex:0 1 250px;min-width:0;font-size:var(--fs-12);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.k81-pared-n{white-space:nowrap}
+.k81-pared input{flex:1;min-width:72px;accent-color:var(--accent);height:24px;margin:0}
+/* 0.10.4: leyenda única de la escena (2D y 3D; leyendaK81): un renglón por color con sus cajas en este contenedor; por producto, rejilla compacta,
+   los 8 con más cajas y el resto plegado con buscador. Pasar el mouse, enfocar o tocar un renglón resalta sus cajas. */
+.k81-ley{padding:6px 8px 8px;border-top:1px solid var(--line);background:var(--surface);font-size:var(--fs-12);color:var(--ink-2)}
+.k81-ley-l{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 4px}
+.k81-ley[data-modo="prod"] .k81-ley-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 8px}
+.k81-li{display:flex;align-items:center;gap:6px;width:100%;min-height:var(--target);padding:2px 8px;border:1px solid transparent;border-radius:6px;background:transparent;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.k81-li:hover{background:var(--surface-2)}
+.k81-li[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.k81-li:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.k81-li-n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k81-ley[data-modo="prod"] .k81-li-n{flex:1}
+.k81-li b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.k81-ley-mas>summary{display:flex;align-items:center;min-height:var(--target);padding:2px 8px;font-size:var(--fs-13);font-weight:600;color:var(--accent);width:max-content}
+.k81-ley-mas>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
+.k81-ley-q{display:block;margin:4px 8px 6px;width:min(320px,calc(100% - 16px));height:var(--ctl);min-height:var(--target);padding:0 var(--sp-12);border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;font-size:max(14px,1em)}
+.k81-ley-pie{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:4px 8px 0;color:var(--ink-3)}
+.k81-ley-pie>span{display:inline-flex;align-items:center;gap:6px}
+.k81-ley-ay{color:var(--ink-3)}
 .k81-sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
 .k81-sw-p{background:transparent;border:2px solid var(--accent);border-radius:2px}
 .k81-ley-p{color:var(--accent)}
-.c3[data-k81vista="2d"] .c3-ley{display:none}      /* en 2D la leyenda va dentro del dibujo (k81-ley2d), con el mismo color por caja */
+.k81-ley-p b{color:var(--accent);font-weight:600}
+/* el mismo color en el tooltip y en la tabla "Plan de carga" (la tabla sigue el modo vigente sin volver a dibujarse) */
+.k81-sw-tip{width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.k81-sw-t{width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--k81-cc)}
+[data-k81color="prod"] .k81-sw-t{background:var(--k81-cp)}
+@container k81 (max-width:600px){
+  .k81-barra{gap:6px}
+  .k81-barra .k81-tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .k81-barra .seg button{padding:0 9px}
+  .k81-seg-t{display:none}
+  .k81-pared{flex:1 1 100%;order:5}
+  .k81-llenado{flex-basis:100%;margin-left:0;text-align:left;order:6;font-size:var(--fs-12)}
+  .k81-ley[data-modo="prod"] .k81-ley-l{grid-template-columns:minmax(0,1fr)}
+}
 .k81-ley-est{color:var(--ink-3)}
 .k81-sw-est{display:inline-block;width:11px;height:11px;border:1.5px dashed var(--ink-3);border-radius:2px}
 .c3[data-k81vista="2d"] [data-c3cam],.c3[data-k81vista="2d"] [data-c3anim],.c3[data-k81vista="2d"] [data-oc3cam],.c3[data-k81vista="2d"] [data-oc3anim]{display:none}
 .c3[data-k81vista="2d"] .c3-ctrl{position:static;padding:0 8px 8px;max-width:none}
 .c3[data-k81vista="2d"] .k81-solo3d,.c3:not([data-k81vista="2d"]) .k81-solo2d{display:none}
-@media (max-width:620px){.k81-llenado{font-size:var(--fs-12)}.k81-rot{font-size:11px;padding:1px 4px}.k81-barra2d{gap:8px}.k81-barra2d .seg{width:100%}.k81-barra2d .seg button{flex:1}.k81-ley2d{gap:4px 12px}}
+@media (max-width:620px){.k81-rot{font-size:11px;padding:1px 4px}}
 </style>
 <style>
 body.cargando>header,body.cargando>section,body.cargando>main{display:none}
@@ -1754,7 +1811,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=7a2e0311"></script>
+<script src="app.js?v=6043b0b5"></script>
 <script src="portal.js?v=e519468c"></script>
 </body>
 </html>
