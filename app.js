@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.4 (9-dic-2026: el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.5 (9-dic-2026: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -5199,7 +5199,7 @@ function k82GuardarTodo() {
 }
 function k82Descartar() {
   const n = k82N(); local = {};
-  $$('.inp').forEach(x => { const L = LINES[x.dataset.line]; if (L) x.value = kamU(L.c, x.dataset.mes); });      // también la casilla que tiene el foco
+  $$('.inp').forEach(x => { const L = LINES[x.dataset.line]; if (L) x.value = Math.round(kamU(L.c, x.dataset.mes)); });      // también la casilla que tiene el foco · 9-dic: el formulario puede traer decimales (Mónica): la casilla muestra el entero
   sincronizarInputs(); $$('textarea[data-nota]').forEach(x => { x.value = k82NotaG(x.dataset.nota); x.classList.remove('k82-sg'); });
   $$('.inp').forEach(x => { if (x.dataset.line) totFila(x.dataset.line); }); pieGrid();
   if (S.vista === 'capturar') prodGrid.forEach(refrescarGrupo);
@@ -5459,7 +5459,7 @@ document.addEventListener('input', ev => {
   if (el.dataset.nota) { const id = el.dataset.nota; local[id] = local[id] || { meses: {} }; local[id].nota = el.value; el.classList.toggle('k82-sg', k82Pend(id) > 0); k82Cambio(); return; }
   if (el.classList.contains('inp')) {
     const id = el.dataset.line, m = el.dataset.mes;
-    if (!editable(m)) { el.value = kamU(LINES[id].c, m); return; }
+    if (!editable(m)) { el.value = Math.round(kamU(LINES[id].c, m)); return; }      // 9-dic: entero en la casilla aunque el formulario traiga decimales
     const raw = el.value.replace(/[^\d]/g, ''); if (raw !== el.value) el.value = raw;
     const v = raw === '' ? 0 : parseInt(raw, 10);
     setKam(id, m, v);
