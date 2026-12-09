@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.0 (8/9-dic-2026: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.1 (9-dic-2026: sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -2185,7 +2185,7 @@ const OC_K = {
   va: { i: ocSvg('<circle cx="12" cy="12" r="9"/><path d="m8.2 12.4 2.6 2.6 5-5.2"/>'), t: 'Con pedido', lt: 'N cajas', c: 'oc-va', ley: 'con pedido: le falta inventario para llegar a sus días objetivo, y el pedido sugerido de ese mes lleva esas cajas.' },
   alcanza: { i: ocSvg('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'), t: 'Cubierto', c: 'oc-alc', ley: 'sin pedido: con su inventario y lo que ya viene en camino cubre sus días objetivo.' },
   max: { i: ocSvg('<path d="M5 4.5h14"/><path d="M12 20V9"/><path d="m7.5 13.5 4.5-4.5 4.5 4.5"/>'), t: 'Sobrestock', c: 'oc-max', ley: 'sin pedido: sin pedir ya cierra el mes con más días de inventario que el máximo del distribuidor; pedir lo subiría más.' },
-  espera: { i: ocSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'), t: 'En espera', c: 'oc-esp', ley: 'sin pedido ese mes: le falta, pero el país no pide (junta carga para llenar el contenedor o el lote, o pidió hace poco); va en el pedido siguiente.' },
+  espera: { i: ocSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'), t: 'En espera', c: 'oc-esp', ley: 'sin pedido ese mes: le falta, pero no llena el contenedor; se junta con el pedido del mes siguiente.' },
   tarde: { i: ocSvg('<path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/>'), t: 'Fuera de plazo', c: 'oc-tar', ley: 'sin pedido ese mes: para que llegue a tiempo la OC ya tenía que estar hecha; lo que falta pasa al pedido siguiente.' },
   sin: { i: ocSvg('<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 3.2"/><path d="M12 11.5v5"/><path d="M12 8h.01"/>'), t: 'Sin datos', c: 'oc-sin', ley: 'falta un dato para calcular el pedido (por ejemplo, el inventario del distribuidor): el detalle del producto dice cuál.' },
   sininv: { i: ocSvg('<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 3.2"/><path d="M8 12h8"/>'), t: 'Sin inventario', c: 'oc-sin', ley: 'sin pedido: no hay inventario reportado (venta directa o sin reporte), así que no se pueden medir los días ni calcular el pedido.', nac: true },
@@ -2194,8 +2194,8 @@ const OC_K = {
    Pedido del usuario: "mejorar la interfaz de Julio, Martha y Francisco con las mejoras en el DOH que tiene Mónica para saber qué forecastear o
    no; como son clientes nacionales su DOH ideal son 30 días; todas las interfaces excepto la de Mónica deben tener coherencia".
    - Los días (mínimo, objetivo, máximo) salen de datos.json (parametrosRestriccion / productos[].restriccion), nunca del código.
-   - Nacional = clase que no es de exportación (porClase.tipo LOCAL o CADENA): entrega local, lead time 0, sin tramos, contenedor, espera ni lote.
-     Leyenda y textos sin "país", "contenedor" ni "lote"; los tres KAM ven lo mismo porque sale del mismo código.
+   - Nacional = clase que no es de exportación (porClase.tipo LOCAL o CADENA): entrega local, lead time 0, sin tramos, contenedor ni espera.
+     Leyenda y textos sin "país" ni "contenedor"; los tres KAM ven lo mismo porque sale del mismo código.
    - Sin inventario (venta directa o sin reporte: OTROS, SALVADOR RAMIREZ, INTERMARCA): un solo mensaje, igual en las tres webs (ocSinInvTxt),
      y la etiqueta "Sin inventario" en vez de "Sin datos".
    - Cadenas: qué es su inventario se dice en una línea (ocTiendasTxt → invCadTxt de app_1): sus tiendas (foto semanal) y, desde la 0.9.18, su CEDI
@@ -2249,9 +2249,9 @@ function ocEst(p, m) {
   const f = ocF(p, m), x = { r, f, ppc: r.pzPorCaja || 1 };
   if (!f || f.sugeridoPz == null) return Object.assign(x, { k: 'sin', f: null, por: 'no hay cálculo del pedido para ' + ml(m) });
   const cam = f.enCaminoPz > 0 ? ' (contando lo que ya viene en camino)' : '';
-  if (f.sugeridoPz > 0) return Object.assign(x, { k: 'va', por: f.faltaPz > 0 ? `sin pedir cerraría ${ml(m)} con ${diasTxt(Math.max(0, f.alcanzaDias || 0))} de inventario${cam}; para llegar a su objetivo de ${diasTxt(f.objetivoDias)} le faltan ${fN(f.faltaPz)} pz` : `no le falta, pero se suma para ${ocPc(p).lotePz ? 'completar el lote' : 'llenar el contenedor'} del país` });
+  if (f.sugeridoPz > 0) return Object.assign(x, { k: 'va', por: f.faltaPz > 0 ? `sin pedir cerraría ${ml(m)} con ${diasTxt(Math.max(0, f.alcanzaDias || 0))} de inventario${cam}; para llegar a su objetivo de ${diasTxt(f.objetivoDias)} le faltan ${fN(f.faltaPz)} pz` : 'no le falta, pero se suma para llenar el contenedor del país' });
   if (f.tarde && f.faltaTardePz > 0) return Object.assign(x, { k: 'tarde', por: `la OC tenía que crearse a más tardar el ${fFecha(f.ocLimite)} y ya pasó: faltan ${fN(f.faltaTardePz)} pz (${ocCj(Math.ceil(f.faltaTardePz / x.ppc - 1e-9))})` });
-  if (f.faltaPz > 0) return Object.assign(x, { k: 'espera', por: `le faltan ${fN(f.faltaPz)} pz, pero ese mes ${p.clase} no pide: ${ocPorPais(p, m) || 'junta carga para llenar el contenedor o el lote'}` });
+  if (f.faltaPz > 0) return Object.assign(x, { k: 'espera', por: `le faltan ${fN(f.faltaPz)} pz, pero ese mes ${p.clase} no pide: ${ocPorPais(p, m) || 'junta carga para llenar el contenedor'}` });
   if (f.alcanzaDias != null && r.dohMax != null && f.alcanzaDias > r.dohMax) return Object.assign(x, { k: 'max', por: `sin pedir cierra ${ml(m)} con ${diasTxt(f.alcanzaDias)} de inventario${cam}, más que el máximo de ${diasTxt(r.dohMax)}` });
   return Object.assign(x, { k: 'alcanza', por: f.alcanzaDias == null ? 'no tiene venta reciente: no hace falta pedir' : `sin pedir cierra ${ml(m)} con ${diasTxt(f.alcanzaDias)} de inventario${cam} y su objetivo es ${diasTxt(f.objetivoDias)}` });
 }
@@ -2293,7 +2293,7 @@ function ocBarra() {
   const porCl = o => S.dist === 'TODOS' && Object.keys(o).length > 1 ? ` (${D.clases.filter(c => o[c]).map(c => c + ' ' + fN(o[c])).join(', ')})` : '';
   const partes = [[n.alcanza, n.alcanza === 1 ? 'cubierto' : 'cubiertos'], [n.max, 'en sobrestock'], [n.espera, 'en espera'], [n.tarde, 'fuera de plazo'], [n.sin, 'sin datos' + porCl(sinCls)], [n.sininv, 'sin inventario' + (S.dist === 'TODOS' && Object.keys(invCls).length ? ` (${D.clases.filter(c => invCls[c]).map(c => Object.keys(invCls).length > 1 ? c + ' ' + fN(invCls[c]) : c).join(', ')})` : '')]].filter(x => x[0]).map(x => fN(x[0]) + ' ' + x[1]);
   /* 0.9.17: Costa Rica (ninguna clase de exportación en la selección): "(3 distribuidores)" o "(2 cadenas)", no "países"; leyenda sin espera, fuera de
-     plazo, contenedor ni lote (con lead time 0 no pasan); una línea de las tiendas en las cadenas. Con exportación, igual que la 0.9.16. */
+     plazo ni contenedor (con lead time 0 no pasan); una línea de las tiendas en las cadenas. Con exportación, igual que la 0.9.16. */
   const nac = !ps.some(p => ocExpo(p.clase)), clsOc = [...n.cls];
   const paises = S.dist === 'TODOS' && n.cls.size > 1 ? ` (${n.cls.size} ${!nac ? 'países' : clsOc.every(esTiendas) ? 'cadenas' : 'distribuidores'})` : '';
   if (ocTodoSin()) {
@@ -2314,7 +2314,7 @@ function ocBarra() {
     + (ti ? `<p class="small muted oc-tiendas">${esc(ti)}</p>` : '')
     + `<details class="oc-ley"><summary>Qué significa cada etiqueta</summary><ul>${ley.map(([k, t]) => `<li><span class="oc-tag ${k.c}"><span class="oc-i" aria-hidden="true">${k.i}</span><span class="oc-t">${esc(k.lt || k.t)}</span></span> ${esc(t)}</li>`).join('')}</ul>`
     + (nac ? `<p class="small muted">Sale del cálculo del pedido sugerido con los días objetivo, mínimo y máximo de cada ${clsOc.length && clsOc.every(esTiendas) ? 'cadena' : 'cliente'}. Entrega local: cada mes se pide lo que falta, sin tránsito ni contenedor. Es una sugerencia: no bloquea tu captura.</p></details>`
-      : `<p class="small muted">Sale del mismo cálculo del pedido sugerido y de la orden del país (días objetivo, mínimo y máximo, lead time, contenedor o lote). Es una sugerencia: no bloquea tu captura.</p></details>`);
+      : `<p class="small muted">Sale del mismo cálculo del pedido sugerido y de la orden del país (días objetivo, mínimo y máximo, lead time, contenedor). Es una sugerencia: no bloquea tu captura.</p></details>`);
 }
 /* rediseño 8-dic (INTEGRACION): sin #ocx, ocExplica, ocPaisTxt, ocAbrir ni ocDet. El cálculo del mes vive en el detalle del producto
    (app_3 › «¿Por qué este pedido?»: detCalcMes, detPaisTxt), al que se llega desde la fila de Capturar. */
@@ -3619,7 +3619,7 @@ function empacar(items, k) { return N3.empacar(items, k, factorLlenado()); }
 const P3D = () => (window.O11 && window.O11.pedido3D) ? window.O11 : null;
 const esFuentePedido = f => f === 'orden' || f === 'mipedido';
 const FUENTES3_TXT = {
-  orden: ['Próxima orden (propuesta)', 'Las cajas de la próxima orden del país según el cálculo de pedido sugerido: cuándo pedir (cobertura y punto de reorden), cuánto (lo que falta para el objetivo) y en qué contenedores (contenedor óptimo). Propuesta sin validar.'],
+  orden: ['Próxima orden (propuesta)', 'Las cajas de la próxima orden del país según el cálculo de pedido sugerido: cuándo pedir (cobertura y días mínimos), cuánto (lo que falta para el objetivo) y en qué contenedores (contenedor óptimo). Propuesta sin validar.'],
   mipedido: ['Mi pedido (simulación)', 'Lo que armaste en "Armar mi pedido": tus contenedores y su carga. Se guarda solo en este navegador.'],
   kam: ['Tu forecast (lo que capturaste)', 'Lo que capturaste en "Capturar forecast" para los meses elegidos, pasado a cajas. No es una orden: sirve para ver cuánto espacio ocupa tu forecast.'],
   alg: ['Pronóstico del algoritmo', 'Lo que el modelo estadístico proyecta con la venta de 3, 6 y 12 meses y la temporada, sin el ajuste del KAM. Sirve para comparar con tu forecast.'],
@@ -3979,9 +3979,9 @@ function detEst(p, m) {
   const f = r92Mes(p, m), x = { r, f, ppc: r.pzPorCaja || 1 };
   if (!f || f.sugeridoPz == null) return Object.assign(x, { k: 'sin', f: null, por: 'no hay cálculo del pedido para ' + ml(m) });
   const cam = f.enCaminoPz > 0 ? ' (contando lo que ya viene en camino)' : '';
-  if (f.sugeridoPz > 0) return Object.assign(x, { k: 'va', por: f.faltaPz > 0 ? `sin pedir cerraría ${ml(m)} con ${diasTxt(Math.max(0, f.alcanzaDias || 0))} de inventario${cam}; para llegar a su objetivo de ${diasTxt(f.objetivoDias)} le faltan ${fN(f.faltaPz)} pz` : `no le falta, pero se suma para ${detPc(p).lotePz ? 'completar el lote' : 'llenar el contenedor'} del país` });
+  if (f.sugeridoPz > 0) return Object.assign(x, { k: 'va', por: f.faltaPz > 0 ? `sin pedir cerraría ${ml(m)} con ${diasTxt(Math.max(0, f.alcanzaDias || 0))} de inventario${cam}; para llegar a su objetivo de ${diasTxt(f.objetivoDias)} le faltan ${fN(f.faltaPz)} pz` : 'no le falta, pero se suma para llenar el contenedor del país' });
   if (f.tarde && f.faltaTardePz > 0) return Object.assign(x, { k: 'tarde', por: `la OC tenía que crearse a más tardar el ${fFecha(f.ocLimite)} y ya pasó: faltan ${fN(f.faltaTardePz)} pz (${detCjTxt(Math.ceil(f.faltaTardePz / x.ppc - 1e-9))})` });
-  if (f.faltaPz > 0) return Object.assign(x, { k: 'espera', por: `le faltan ${fN(f.faltaPz)} pz, pero ese mes ${p.clase} no pide: ${detPorPais(p, m) || 'junta carga para llenar el contenedor o el lote'}` });
+  if (f.faltaPz > 0) return Object.assign(x, { k: 'espera', por: `le faltan ${fN(f.faltaPz)} pz, pero ese mes ${p.clase} no pide: ${detPorPais(p, m) || 'junta carga para llenar el contenedor'}` });
   if (f.alcanzaDias != null && r.dohMax != null && f.alcanzaDias > r.dohMax) return Object.assign(x, { k: 'max', por: `sin pedir cierra ${ml(m)} con ${diasTxt(f.alcanzaDias)} de inventario${cam}, más que el máximo de ${diasTxt(r.dohMax)}` });
   return Object.assign(x, { k: 'alcanza', por: f.alcanzaDias == null ? 'no tiene venta reciente: no hace falta pedir' : `sin pedir cierra ${ml(m)} con ${diasTxt(f.alcanzaDias)} de inventario${cam} y su objetivo es ${diasTxt(f.objetivoDias)}` });
 }
@@ -4147,7 +4147,7 @@ function detCalcMes(p, m) {      // = ocExplica(p, m, true) de app_2a, con las f
   const X = (calc, sig) => `<b>Cálculo:</b> ${calc}<br><b>Qué significa:</b> ${sig}`;
   const cab = t => `<thead><tr><th scope="col">${t}</th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas de ${fN(ppc)} pz</th></tr></thead>`;
   const ven = r.ventaDiariaFuente ? 'venta estimada de lanzamiento' : r.ventana && r.ventana.meses && r.ventana.meses.length ? 'promedio de ' + fMeses(r.ventana.meses) : 'venta de los últimos meses';
-  const bruto = (f.objetivoPz || 0) - (f.proyectadoPz || 0) - (f.enCaminoPz || 0), lote = !!detPc(p).lotePz;
+  const bruto = (f.objetivoPz || 0) - (f.proyectadoPz || 0) - (f.enCaminoPz || 0);
   const faltaCel = e.k === 'tarde' ? [pz(f.faltaTardePz) + '<small>la OC ya no llega</small>', cj(f.faltaTardePz)] : f.faltaPz > 0 ? [pz(f.faltaPz), cj(f.faltaPz)] : ['0 pz' + (bruto < 0 ? `<small>sobran ${fN(-bruto)} pz</small>` : ''), '0'];
   h += `<div class="det-x-w"><table class="det-x">${cab('1. Lo que pasa en ' + esc(ml(m)) + ' sin pedir nada')}<tbody>
     ${fila('Inventario al empezar el mes' + (f.notaInicial ? `<small>${esc(detFechas(f.notaInicial))}</small>` : ''), pz(f.inicialPz), cj(f.inicialPz), '',
@@ -4171,8 +4171,8 @@ function detCalcMes(p, m) {      // = ocExplica(p, m, true) de app_2a, con las f
     ${fila('= Falta', faltaCel[0], faltaCel[1], 'tot',
       X(`${fN(f.objetivoPz)} ${negQ ? '+ ' + fN(-f.proyectadoPz) : '− ' + fN(f.proyectadoPz)}${f.enCaminoPz > 0 ? ' − ' + fN(f.enCaminoPz) : ''} = ${menos(fN(bruto))} pz${bruto <= 0 ? ' → 0' : ''}.`,
         e.k === 'tarde' ? 'le falta, pero la OC ya no llega a tiempo: pasa a la orden siguiente.' : bruto > 0 ? 'lo que le hace falta para llegar a su objetivo.' : 'ya tiene lo que pide el objetivo: no le falta nada.'))}
-    ${f.completaPz ? fila(`${f.completaPz > 0 ? '+' : '−'} Ajuste del país<small>${f.completaPz > 0 ? (lote ? 'para completar el lote' : 'para llenar el contenedor') : 'para que la carga quepa en el contenedor'}</small>`, pz(Math.abs(f.completaPz)), cj(Math.abs(f.completaPz)), '',
-      X(`${f.completaPz > 0 ? '+' : '−'}${pz(Math.abs(f.completaPz))}.`, f.completaPz > 0 ? `el pedido de todo ${esc(p.clase)} no llenaba el ${lote ? 'lote' : 'contenedor'} al mínimo: se reparten los mismos días de venta entre sus productos.` : 'para que la carga quepa en el contenedor se le resta esto, sin bajar de su mínimo.')) : ''}
+    ${f.completaPz ? fila(`${f.completaPz > 0 ? '+' : '−'} Ajuste del país<small>${f.completaPz > 0 ? 'para llenar el contenedor' : 'para que la carga quepa en el contenedor'}</small>`, pz(Math.abs(f.completaPz)), cj(Math.abs(f.completaPz)), '',
+      X(`${f.completaPz > 0 ? '+' : '−'}${pz(Math.abs(f.completaPz))}.`, f.completaPz > 0 ? `el pedido de todo ${esc(p.clase)} no llenaba el contenedor al mínimo: se reparten los mismos días de venta entre sus productos.` : 'para que la carga quepa en el contenedor se le resta esto, sin bajar de su mínimo.')) : ''}
     ${fila(`Pedido sugerido<small>${e.k === 'va' ? 'redondeado hacia arriba a cajas completas' : e.k === 'espera' ? 'este mes el país no pide' : e.k === 'tarde' ? 'la OC ya no llega a tiempo' : 'no falta nada'}</small>`, '<b>' + pz(f.sugeridoPz) + '</b>', '<b>' + fN(f.sugeridoCajas) + '</b>', 'tot det-x-sug',
       f.sugeridoPz > 0 ? X(`${fN(f.faltaPz)}${f.completaPz ? (f.completaPz > 0 ? ' + ' : ' − ') + fN(Math.abs(f.completaPz)) : ''} pz ÷ ${fN(ppc)} pz por caja = ${(((f.faltaPz || 0) + (f.completaPz || 0)) / ppc).toLocaleString('es-CR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} → <b>${fN(f.sugeridoCajas)} cajas = ${pz(f.sugeridoPz)}</b> (hacia arriba: no se mandan cajas partidas).`, 'lo que conviene pedir para llegar al objetivo.')
         : X('0 cajas.', e.k === 'espera' ? 'el país no pide este mes: lo que falta va en la orden siguiente.' : e.k === 'tarde' ? 'la OC ya no llega a tiempo.' : 'no le falta nada este mes.'))}
@@ -4189,13 +4189,13 @@ function detCalcMes(p, m) {      // = ocExplica(p, m, true) de app_2a, con las f
   return h;
 }
 function detPaisTxt(p, m, e) {      // = ocPaisTxt de app_2a (solo con propuesta del país o lead time)
-  const f = e.f, r = e.r, pc = detP097(p.clase), o = pc ? (pc.ordenes || []).find(x => x.mes === m) : null, lote = !!detPc(p).lotePz;
+  const f = e.f, r = e.r, pc = detP097(p.clase), o = pc ? (pc.ordenes || []).find(x => x.mes === m) : null;
   const sig = pc ? (pc.ordenes || []).map(x => x.mes).filter(x => x > m).sort()[0] : null;
   if (!pc && !(r.lt > 0)) return '';
   const ord = o ? `La orden de ${p.clase} de ${ml(m)} lleva ${detCjTxt(o.cajas)} (${fN(o.pz)} pz)${detCont(pc, o) ? ' en ' + detCont(pc, o) : ''}; la OC se crea a más tardar el ${fFecha(f.ocLimite || (o.fechas || {}).oc)}.` : '';
   if (e.k === 'va') return (ord || `Para que llegue en ${ml(m)}, la OC se crea a más tardar el ${fFecha(f.ocLimite)}.`)
-    + (f.completaPz > 0 ? ` A este producto se le suman ${fN(f.completaPz)} pz para ${lote ? 'completar el lote' : 'llenar el contenedor'}.` : f.completaPz < 0 ? ` Para que la carga quepa en el contenedor se le restan ${fN(-f.completaPz)} pz, sin bajar de su mínimo.` : '');
-  if (e.k === 'espera') return `${p.clase} no pide en ${ml(m)}: ${detPorPais(p, m) || 'junta carga para llenar el contenedor o el lote'}. Lo que falta (${fN(f.faltaPz)} pz) va en la orden siguiente${sig ? ', la de ' + ml(sig) : ''}.`;
+    + (f.completaPz > 0 ? ` A este producto se le suman ${fN(f.completaPz)} pz para llenar el contenedor.` : f.completaPz < 0 ? ` Para que la carga quepa en el contenedor se le restan ${fN(-f.completaPz)} pz, sin bajar de su mínimo.` : '');
+  if (e.k === 'espera') return `${p.clase} no pide en ${ml(m)}: ${detPorPais(p, m) || 'junta carga para llenar el contenedor'}. Lo que falta (${fN(f.faltaPz)} pz) va en la orden siguiente${sig ? ', la de ' + ml(sig) : ''}.`;
   if (e.k === 'tarde') return `Para que llegue en ${ml(m)}, la OC tenía que crearse a más tardar el ${fFecha(f.ocLimite)} (fin de mes − ${fN(r.lt)} días de lead time), y esa fecha ya pasó. Faltan ${fN(f.faltaTardePz)} pz, que pasan a la orden siguiente${sig ? ', la de ' + ml(sig) : ''}.`;
   return ord ? ord + ' Este producto no la necesita.' : '';
 }
@@ -4331,10 +4331,10 @@ function r92TipMes(p, m) {
   if (!r92Calc(x)) return [`Pedido sugerido: ${ml(m)} está en curso; no se sugiere pedido (solo se lee lo que ya pasó).`];      // datos anteriores a la 0.9.16
   if (x.enCurso) L.push(r92CursoTxt(x));      // 0.9.16: el mes en curso no se captura, pero su pedido se calcula igual que los demás
   if (x.decision === 'esperar' && x.faltaPz > 0) {
-    L.push(`Pedido sugerido: 0. Este mes no se pide: ${r92DecTxt(p, m) || 'el país espera a completar el lote o el contenedor'}.`);
+    L.push(`Pedido sugerido: 0. Este mes no se pide: ${r92DecTxt(p, m) || 'junta carga para llenar el contenedor'}.`);
     L.push(`Lo que falta (${fN(x.faltaPz)} pz ≈ ${fN(Math.ceil(x.faltaPz / (r.pzPorCaja || 1)))} cajas) se junta con el próximo pedido.`);
   } else if (x.sugeridoPz > 0) {
-    L.push(`Pedido sugerido: ${cj(x.sugeridoCajas)} = ${fN(x.sugeridoPz)} pz${x.completaPz > 0 ? ` (incluye ${fN(Math.round(x.completaPz / (r.pzPorCaja || 1)))} cajas para completar ${r92Pc(p).lotePz ? 'el lote' : 'el contenedor'})` : ''}.`);
+    L.push(`Pedido sugerido: ${cj(x.sugeridoCajas)} = ${fN(x.sugeridoPz)} pz${x.completaPz > 0 ? ` (incluye ${fN(Math.round(x.completaPz / (r.pzPorCaja || 1)))} cajas para llenar el contenedor)` : ''}.`);
     const fx = r92Fechas(r, x, m);      // UX-1130: "se factura en" y "llega en" por separado; fechas del motor (ocLimite, mesFactura, llegaLimite) si vienen
     if (fx) L.push(`${fx.motor ? 'Fechas' : 'Fechas estimadas'}: ${r92FechasTxt(r, x, m, prueba)}.`);
     else L.push(`Entrega local: sin tránsito; el pedido cubre ${diasTxt(r.doh)} de venta${prueba}.`);
@@ -4622,7 +4622,7 @@ const PR92 = D.parametrosRestriccion || null, TV92 = D.transitoValidado || null;
 const r92 = p => (p && p.restriccion && p.restriccion.aplica && Array.isArray(p.restriccion.meses)) ? p.restriccion : null;
 const r92Mes = (p, m) => { const r = r92(p); return r ? r.meses.find(f => f.mes === m) || null : null; };
 /* 0.9.16 (3-dic-2026, pedido del usuario: "si ya tengo las ventas y el inventario, ¿por qué no tengo una OC sugerida para diciembre?"): el mes en
-   curso no se captura, pero la restricción lo calcula igual que los meses de captura (pedido, OC límite, tarde, espera o lote). Tu forecast
+   curso no se captura, pero la restricción lo calcula igual que los meses de captura (pedido, OC límite, tarde o espera). Tu forecast
    oficial de ese mes solo se compara, contra lo sugerido que se factura en el mes + lo ya facturado o pedido en el mes (yaCompradoPz). */
 function r92Ms() { return [MC].concat(MK.filter(m => m !== MC)); }      // meses con pedido calculado: el mes en curso + los de captura
 const r92Calc = f => !!f && (!f.enCurso || f.sugeridoPz != null);      // datos anteriores a la 0.9.16: el mes en curso venía sin pedido (solo lectura)
@@ -4655,22 +4655,20 @@ function r92Estado(p, m) {
     return k > ref + tol ? 'recortado' : k < ref - tol ? 'corto' : 'coincide';
   }
   if (f.estado === 'tarde') return 'tarde';
-  if (f.decision === 'esperar' && f.faltaPz > 0) return 'espera';      // 097-LOTE: el país no pide este mes (lote o contenedor sin llenar)
+  if (f.decision === 'esperar' && f.faltaPz > 0) return 'espera';      // el país no pide este mes (junta carga: el contenedor no se llena)
   const pide = (f.faltaPz || 0) + (f.completaPz || 0);
   if (!(pide > 0)) return nuevoSinRef(k > 0.5 ? 'exceso' : 'sinPedido');
   return k > f.sugeridoPz + tol ? 'recortado' : k < f.sugeridoPz - tol ? 'corto' : 'coincide';
 }
-/* 097-LOTE: por qué el país pide o espera ese mes, en palabras del KAM (parametrosRestriccion.porClase[clase].decisiones) */
+/* por qué el país pide o espera ese mes, en palabras del KAM (parametrosRestriccion.porClase[clase].decisiones).
+   097-LOTE retirado el 9-dic-2026: ya no hay reglas intervalo, reorden ni lote (si un datos.json viejo las trae, no se explican) */
 const r92Pc = p => ((PR92 || {}).porClase || {})[p.clase] || {};
 function r92DecTxt(p, m) {
   const pc = r92Pc(p), d = (pc.decisiones || []).find(x => x.mes === m); if (!d) return '';
-  const cl = quienLlama(p.clase), pr = d.puntoReordenDias != null ? fN(d.puntoReordenDias) : null, cob = d.coberturaDias != null ? fN(d.coberturaDias) : null;
+  const cl = quienLlama(p.clase);
   const ll = d.llenadoNecesidad != null ? nf.format(Math.round(d.llenadoNecesidad * 100)) + ' %' : null;
   switch (d.regla) {
-    case 'intervalo': return `${cl} pidió hace poco: todavía no pasan los ${fN(pc.intervaloMin || pc.frecuencia || 0)} días mínimos entre pedidos`;
-    case 'reorden': return `${cl} tiene ${cob} días de inventario contando lo que viene en camino y pide cuando baja a ${pr} días`;
     case 'contenedor': return `lo que falta llena el ${ll} del contenedor más chico permitido: se junta con el pedido del mes siguiente`;      // 2-dic (E): sin contenedor fijo
-    case 'lote': return pc.lotePz ? `${cl} pide por lote: este mes toca pedir y se completa el lote de ${fN(pc.lotePz)} pz` : `${cl} pide por lote: este mes toca pedir y se completa el contenedor`;
     case 'esperaMax': return `ya esperó ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} a llenar el contenedor: se embarca igual`;
     case 'proteccion': return `esperar otro mes dejaría a ${cl} bajo su inventario mínimo: se embarca aunque el contenedor no se llene`;
     default: return '';
@@ -4726,7 +4724,7 @@ function r92Texto(p, m, conKam) {
   else if (f.alcanzaDias == null) t = `En ${ml(m)} no hay venta reciente para medir días; con el inventario que tiene, no hace falta pedir.`;
   else if (!(f.faltaPz > 0) && !(f.completaPz > 0)) t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)}; el objetivo es ${obj}, así que te sobran ${diasTxt(Math.max(0, f.alcanzaDias - r.objetivoDias))}: no hace falta pedir.`;
   else t = `En ${ml(m)} tu inventario alcanza para ${diasTxt(f.alcanzaDias)}; el objetivo es ${obj}, así que te faltan ${diasTxt(f.faltaDias)} = ${fN(f.sugeridoCajas)} ${f.sugeridoCajas === 1 ? 'caja' : 'cajas'}.`
-    + (f.completaPz > 0 ? ` Incluye ${r92Cj(f.completaPz, r)} cajas para completar ${r92Pc(p).lotePz ? 'el lote' : 'el contenedor'}${dec ? ' (' + dec + ')' : ''}.` : '');
+    + (f.completaPz > 0 ? ` Incluye ${r92Cj(f.completaPz, r)} cajas para llenar el contenedor${dec ? ' (' + dec + ')' : ''}.` : '');
   if (f.tarde && f.faltaTardePz > 0) t = t.replace(': lo que falta pasa al mes siguiente.', `: faltan ${r92Cj(f.faltaTardePz, r)} cajas (${fN(f.faltaTardePz)} pz), que pasan al mes siguiente.`);
   if (conKam) {
     const k = kamPz(p, m), e = r92Estado(p, m), kc = k / (r.pzPorCaja || 1), tu = f.enCurso ? `Tu forecast oficial de ${ml(m)} (no se captura) es de` : 'Tú pusiste';      // 0.9.16
@@ -4745,7 +4743,7 @@ function r92Resumen(p) {
   const sug = MS.reduce((a, m) => a + ((r92Mes(p, m) || {}).sugeridoCajas || 0), 0), k = kamPzM(p, MS) / (r.pzPorCaja || 1);
   const ex = MS.filter(m => r92Estado(p, m) === 'exceso').length, rc = MS.filter(m => r92Estado(p, m) === 'recortado').length, es = MS.filter(m => r92Estado(p, m) === 'espera').length;
   const ta = MS.filter(m => r92Estado(p, m) === 'tarde'), taTxt = ta.length ? 'La OC para que llegue en ' + ta.map(m => ml(m)).join(', ') + ' ya tenía que estar hecha (' + ta.map(m => fFecha((r92Mes(p, m) || {}).ocLimite || '')).join(', ') + '): lo que falta pasa al mes siguiente.' : '';      // 0911: "tarde" visible en la grilla
-  return `<span class="r92-res" data-r92res="${esc(p.id)}">Pedido sugerido <b>${fN(sug)}</b> cajas · tú ${k83Cant(k)}${ex ? ` · ${pill('bad', ex + (ex === 1 ? ' mes' : ' meses') + ' exceso: no pedir')}` : ''}${r92Expo(p) ? (() => { const t = r92Total(p); return t && t.e !== 'coincide' && R92E[t.e] ? ` · <span title="${esc(r92TotalTxt(p))}">${pill(R92E[t.e][0], 'en el total, ' + R92T[t.e])}</span>` : ''; })() : rc ? ` · ${pill('warn', rc + (rc === 1 ? ' mes recortado' : ' meses recortados'))}` : ''}${es ? ` · ${pill('acc', es + (es === 1 ? ' mes' : ' meses') + ' sin pedido (por lote)')}` : ''}${ta.length ? ` · <span title="${esc(taTxt)}">${pill('bad', '⚠ ' + ta.map(m => ml(m)).join(', ') + ' tarde: la OC ya no llega')}</span>` : ''}</span>`;
+  return `<span class="r92-res" data-r92res="${esc(p.id)}">Pedido sugerido <b>${fN(sug)}</b> cajas · tú ${k83Cant(k)}${ex ? ` · ${pill('bad', ex + (ex === 1 ? ' mes' : ' meses') + ' exceso: no pedir')}` : ''}${r92Expo(p) ? (() => { const t = r92Total(p); return t && t.e !== 'coincide' && R92E[t.e] ? ` · <span title="${esc(r92TotalTxt(p))}">${pill(R92E[t.e][0], 'en el total, ' + R92T[t.e])}</span>` : ''; })() : rc ? ` · ${pill('warn', rc + (rc === 1 ? ' mes recortado' : ' meses recortados'))}` : ''}${es ? ` · ${pill('acc', es + (es === 1 ? ' mes' : ' meses') + ' sin pedido (junta carga)')}` : ''}${ta.length ? ` · <span title="${esc(taTxt)}">${pill('bad', '⚠ ' + ta.map(m => ml(m)).join(', ') + ' tarde: la OC ya no llega')}</span>` : ''}</span>`;
 }
 /* PF-0911 (2.ª vuelta): r92Resumen ya no se pinta en la grilla de la 094, así que su píldora "tarde" no se veía. La misma píldora va en la
    línea de cada producto de Capturar (app_2 › fila de la grilla). "Tarde" no depende de lo que escribe el KAM: no hace falta refrescarla. */
@@ -4855,8 +4853,8 @@ function r92Html(p) {
       ${fila('Falta', f => nc(f) ? '' : f.faltaPz > 0 ? r92Cj(f.faltaPz, r) + `<small style="display:block">${diasTxt(f.faltaDias)}</small>` : f.faltaTardePz > 0 ? `<span class="down" title="La OC para que llegue en ${esc(ml(f.mes))} tenía que crearse a más tardar el ${esc(fFecha(f.ocLimite || ''))}: no se sugiere; lo que falta pasa al mes siguiente.">${r92Cj(f.faltaTardePz, r)}</span><small style="display:block">tarde</small>` : '0', '', '',
         { t: 'Lo que le hace falta para llegar al objetivo: objetivo − queda (− lo que ya viene en camino). Si da negativo, no le falta nada.',
           c: f => `${cjx(f.objetivoPz)} − ${cjp(f.proyectadoPz)}${f.enCaminoPz > 0 ? ' − ' + cjx(f.enCaminoPz) : ''} = ${f.faltaPz > 0 ? '<b>' + cjx(f.faltaPz) + '</b>' : f.faltaTardePz > 0 ? cjx(f.faltaTardePz) + ' (la OC ya no llega)' : '0'}` })}
-      ${ms.some(f => f.completaPz > 0) ? fila('+ Completa contenedor o lote', f => nc(f) || !(f.completaPz > 0) ? '' : '+' + r92Cj(f.completaPz, r), '', 'Cuando el país pide por lote, se suman los mismos días de venta a cada producto hasta completar el contenedor o el lote.',
-        { t: `El pedido de todo ${esc(p.clase)} no llenaba el contenedor (o el lote) al mínimo: se reparten los mismos días de venta entre sus productos.`,
+      ${ms.some(f => f.completaPz > 0) ? fila('+ Llenar contenedor', f => nc(f) || !(f.completaPz > 0) ? '' : '+' + r92Cj(f.completaPz, r), '', 'Se suman los mismos días de venta a cada producto hasta llenar el contenedor.',
+        { t: `El pedido de todo ${esc(p.clase)} no llenaba el contenedor al mínimo: se reparten los mismos días de venta entre sus productos.`,
           c: f => f.completaPz > 0 ? `+${cjx(f.completaPz)} cajas para llenar la carga de ${esc(p.clase)}` : '—' }) : ''}
       ${fila('Pedido sugerido' + (PR92 && PR92.ficticio ? ' <span class="pill warn" title="Días objetivo, lead time y contenedor todavía son de prueba">prueba</span>' : ''), f => nc(f) ? '' : `<b>${fN(f.sugeridoCajas)}</b>`, 'r92-sug', 'Lo que falta, redondeado hacia arriba a cajas completas',
         { t: 'Lo que falta (+ el ajuste del país), redondeado hacia arriba a cajas completas: no se mandan cajas partidas.',
@@ -4868,7 +4866,7 @@ function r92Html(p) {
           c: f => f.ocLimite ? `fin de ${esc(ml(f.mes))} − ${fN(r.lt)} días = ${esc(fFecha(f.ocLimite))}` : '—' }) : ''}
       ${ms.some(f => f.sugeridoFacturaPz != null) && ms.some(f => !nc(f) && Math.abs((+f.sugeridoFacturaPz || 0) - (f.sugeridoPz || 0)) > 0.5) ? fila('Sugerido que se factura en el mes', f => nc(f) ? '' : r92Cj(+f.sugeridoFacturaPz || 0, r), '', 'Tu forecast es por mes de factura: el estado compara tu número con esta fila.') : ''}
       ${ms.some(f => f.pasaHorizontePz > 0) ? fila('Llega después del horizonte', f => f.pasaHorizontePz > 0 ? fN(f.pasaHorizontePz) + ' pz' : '', '', 'No cuenta como inventario de ningún mes visible.') : ''}
-      ${ms.some(f => f.decision) ? fila('¿' + esc(p.clase) + ' pide este mes?', f => nc(f) || !f.decision ? '' : `<span title="${esc(r92DecTxt(p, f.mes))}">${f.decision === 'esperar' ? pill('acc', 'No: espera') : pill('good', 'Sí')}</span>`, '', 'Con modo lote o espera de contenedor, el país decide cada mes si pide. Pasa el mouse por cada mes para ver por qué.') : ''}
+      ${ms.some(f => f.decision) ? fila('¿' + esc(p.clase) + ' pide este mes?', f => nc(f) || !f.decision ? '' : `<span title="${esc(r92DecTxt(p, f.mes))}">${f.decision === 'esperar' ? pill('acc', 'No: espera') : pill('good', 'Sí')}</span>`, '', 'Si lo que falta no llena el contenedor, el país espera un mes. Pasa el mouse por cada mes para ver por qué.') : ''}
       ${fila('Inventario final (con el sugerido)', f => r92Cj(f.finalPz, r), '', 'Queda + sugerido. Es el inventario inicial del mes siguiente.',
         { siempre: true, t: 'Lo que le queda + el pedido sugerido. Es el inventario inicial del mes siguiente.', c: f => `${cjx(f.proyectadoPz)} + ${fN(f.sugeridoCajas || 0)} = <b>${cjx(f.finalPz)}</b>` })}
       ${fila('Días con el sugerido', f => nc(f) || f.diasFinal == null ? '' : diasTxt(f.diasFinal) + (f.quiebreDohMin ? '<small class="warn" style="display:block">bajo el mínimo</small>' : ''), '', '',
@@ -4904,13 +4902,13 @@ if (!window.__r92xTog) {
     const t = ev.target; if (t && t.matches && t.matches('tr.r92-x, tr.oc-x-row')) { ev.preventDefault(); r92Tog(t); }
   });
 }
-/* 097-LOTE: cómo compra el país (solo si la clase usa la decisión conjunta: MODO_COMPRA = LOTE o ESPERA_MAX_MESES en los parámetros) */
+/* cómo compra el país (solo si la clase usa la decisión conjunta: ESPERA_MAX_MESES en los parámetros). 097-LOTE retirado el 9-dic-2026:
+   todos compran cada mes; si un datos.json viejo trae modo/lotePz/puntoReorden/intervaloMin, se ignoran */
 function r92Modo(p) {
   const pc = r92Pc(p); if (!pc.decisiones || !pc.decisiones.length) return '';
-  const cl = quienLlama(p.clase), meses = pc.decisiones.map(d => `${ml(d.mes)} ${d.accion === 'esperar' ? 'espera' : 'pide'}`).join(' · ');
-  const t = pc.modo === 'LOTE'
-    ? `${cl} compra por lote: pide cuando su inventario, contando lo que viene en camino, baja a ${fN(pc.puntoReorden || ((pc.dohMin || 0) + (pc.lt || 0)))} días${pc.intervaloMin ? ` y pasaron al menos ${fN(pc.intervaloMin)} días desde la última orden` : ''}${pc.ultimaOrden ? ' (' + fFecha(pc.ultimaOrden) + ')' : ''}. Cada pedido ${pc.lotePz ? 'es un lote de unas ' + fN(pc.lotePz) + ' pz' : 'llena los contenedores que elige el sistema entre los permitidos'}, repartido en los mismos días de venta para cada producto.`
-    : `${cl} pide todos los meses, pero si lo que falta no llena el ${nf.format(Math.round((pc.llenadoMin || 0) * 100))} % del contenedor más chico permitido, el pedido espera hasta ${fN(pc.esperaMax || 1)} ${pc.esperaMax === 1 ? 'mes' : 'meses'} y se junta con el siguiente (nunca si eso lo deja bajo el inventario mínimo).`;
+  const meses = pc.decisiones.map(d => `${ml(d.mes)} ${d.accion === 'esperar' ? 'espera' : 'pide'}`).join(' · ');
+  const em = pc.esperaMax || 1;
+  const t = `Pide cada mes lo que le falta a cada producto para llegar a sus días objetivo. Si eso no llena ${pc.llenadoMin ? 'el ' + nf.format(Math.round(pc.llenadoMin * 100)) + ' % d' : ''}el contenedor más chico permitido, espera hasta ${fN(em)} ${em === 1 ? 'mes' : 'meses'} y lo junta con el pedido siguiente, salvo que esperar lo deje bajo su inventario mínimo.`;
   return `<p class="prosa r92-modo"><b>Cómo pide ${esc(p.clase)}.</b> ${esc(t)} <span class="muted">${esc(meses)}.</span></p>`;
 }
 /* rediseño 8-dic (pedido de ORDENES): sin el manejador [data-r92ver] ni el cierre de #o10; la orden se abre solo desde la pestaña Órdenes y el cálculo vive en «¿Por qué este pedido?» */
@@ -6641,7 +6639,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const paises = () => { const x = X7(); return x ? (C.D.clases || Object.keys(x.porClase)).filter(c => x.porClase[c] && (x.porClase[c].ordenes || []).length) : []; };
   const tcDe = o => { const x = X7(); return (x && x.tc) || (o && o.crc && o.usd ? o.crc / o.usd : null); };
   const usdDe = o => ok(o.usd) ? o.usd : (tcDe(o) ? o.crc / tcDe(o) : null);
-  const esLote = pc => pc.modo === 'LOTE';
+  /* 097-LOTE retirado el 9-dic-2026: todos los países de exportación compran cada mes, con espera de contenedor.
+     Si un datos.json viejo trae modo/lotePz/puntoReorden/intervaloMin, se ignoran. */
   /* PF-0911: ¿el objetivo de la propuesta suma el lead time? Con el motor 0911 el objetivo es solo el DOH (el lead time adelanta la OC);
      con datos anteriores (0.9.10) objetivoDias = DOH + lead time. Se mira en el detalle de la primera orden: solo cambia el texto, no el cálculo. */
   const conLt = pc => { const o = ((pc && pc.ordenes) || [])[0], f = o ? filas(o)[0] : null; return !!(f && ok(f.objetivoDias) && pc.lt > 0 && Math.abs(f.objetivoDias - (pc.dohObj || 0) - pc.lt) < 0.6); };
@@ -6743,30 +6742,27 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   }
   function avisosCont(o, pc) {
     const el = elegidaDe(o), us = unidades(el, pc, o), cap = us.reduce((a, u) => a + u.cap, 0), L = [];
-    if (cap && o.m3 < cap * 0.98) L.push(['info', `Sobra espacio: quedan ${f1(cap - o.m3)} m³ libres (${pct(1 - o.m3 / cap)} de la capacidad útil). ${esLote(pc) ? '' : 'En compra mensual se pide lo que falta, sin rellenar el contenedor.'}`]);
+    if (cap && o.m3 < cap * 0.98) L.push(['info', `Sobra espacio: quedan ${f1(cap - o.m3)} m³ libres (${pct(1 - o.m3 / cap)} de la capacidad útil). En compra mensual se pide lo que falta, sin rellenar el contenedor.`]);
     if (cap && o.m3 > cap * 1.0005) L.push(['info', `Va ${pct(o.m3 / cap - 1)} por encima de la capacidad útil (${f1(o.m3)} de ${f1(cap)} m³): el m³ por caja es estimado y hasta 3 % cuenta como lleno.`]);
     if (o.extraDias < -0.5) L.push(['warn', `Recortado: lo que faltaba (${f1(((o.contenedor || {}).ventana || {}).m3Objetivo)} m³) no entraba en ${esc(o.combinacion)}; se restaron ${fN(-o.extraDias)} días de venta a cada producto, sin bajar del inventario mínimo.`]);
-    if (o.extraDias > 0.5) L.push(['info', `Completado: se sumaron ${fN(o.extraDias)} días de venta a cada producto para ${pc.lotePz ? 'completar el lote fijo' : 'llenar ' + esc(o.combinacion)}, sin pasar el inventario máximo.`]);
+    if (o.extraDias > 0.5) L.push(['info', `Completado: se sumaron ${fN(o.extraDias)} días de venta a cada producto para llenar ${esc(o.combinacion)}, sin pasar el inventario máximo.`]);
     return L.map(([t, s]) => `<p class="aviso ${t === 'warn' ? '' : 'info'} o11-av">${s}</p>`).join('');
   }
 
   /* ---------- línea de tiempo: cobertura del país (días con lo que viene en camino) mes a mes ---------- */
   const anchoDisp = () => { const d = document.getElementById('ord-det'), w = d && d.clientWidth ? d.clientWidth - 8 : (window.innerWidth || 1000) - ((window.innerWidth || 1000) < 640 ? 56 : 140); return Math.max(320, Math.min(960, w)); };      // rediseño 8-dic: el ancho del panel de la orden (el SVG no agranda ni achica el texto)
   function svgTiempo(cl, pc, mesSel) {
-    // 0911: en lote la cobertura se mide al crear la OC (cierre del mes sin pedido + lead time), igual que el motor la compara con el punto de reorden
-    const alOc = esLote(pc) && [...(pc.ordenes || []), ...(pc.esperas || [])].some(x => ok(x.coberturaOcDias)), sh = alOc && !conLt(pc) ? (pc.lt || 0) : 0;
-    const cobDe = x => alOc && ok(x.coberturaOcDias) ? x.coberturaOcDias : x.coberturaDias;
-    const pts = (pc.ordenes || []).map(o => ({ mes: o.mes, cob: cobDe(o), con: ok(o.coberturaConOrden) ? o.coberturaConOrden + sh : null, pide: true, o }))
-      .concat((pc.esperas || []).map(e => ({ mes: e.mes, cob: cobDe(e), pide: false, e }))).filter(p => ok(p.cob)).sort((a, b) => a.mes.localeCompare(b.mes));
+    // 9-dic: cobertura al cierre de cada mes antes de pedir (sin la línea del punto de reorden: el modo lote se retiró)
+    const pts = (pc.ordenes || []).map(o => ({ mes: o.mes, cob: o.coberturaDias, con: ok(o.coberturaConOrden) ? o.coberturaConOrden : null, pide: true, o }))
+      .concat((pc.esperas || []).map(e => ({ mes: e.mes, cob: e.coberturaDias, pide: false, e }))).filter(p => ok(p.cob)).sort((a, b) => a.mes.localeCompare(b.mes));
     if (pts.length < 1) return '';
-    const minD = diasMas(pc, pc.dohMin) + sh, pr = pc.puntoReorden, vals = pts.flatMap(p => [p.cob, p.con]).concat([minD, pr]).filter(ok);
+    const minD = diasMas(pc, pc.dohMin), vals = pts.flatMap(p => [p.cob, p.con]).concat([minD]).filter(ok);
     const W = anchoDisp(), H = W < 500 ? 230 : 210, L = 40, R = 10, T = 16, B = 34, top = Math.ceil(Math.max(...vals) * 1.12 / 20) * 20, n = pts.length, bw = (W - L - R) / n;
     const y = v => T + (H - T - B) * (1 - v / top), xc = i => L + bw * (i + 0.5);
     let g = '';
     for (let v = 0; v <= top; v += top > 200 ? 50 : top > 100 ? 25 : 20) g += `<line class="o11-gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="o11-ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
     pts.forEach((p, i) => { if (p.mes === mesSel) g += `<rect class="o11-tsel" x="${L + bw * i + 2}" y="${T - 6}" width="${bw - 4}" height="${H - T - B + 10}" rx="4"/>`; });
-    if (ok(pr)) g += `<line class="o11-lpr" x1="${L}" x2="${W - R}" y1="${y(pr)}" y2="${y(pr)}"/><text class="o11-lt pr" x="${W - R}" y="${y(pr) - 5}" text-anchor="end">punto de reorden ${fN(pr)} días: pide cuando baja a esto</text>`;
-    if (minD) g += `<line class="o11-lmin" x1="${L}" x2="${W - R}" y1="${y(minD)}" y2="${y(minD)}"/><text class="o11-lt mn" x="${W - R}" y="${y(minD) + 13}" text-anchor="end">mínimo ${fN(minD)} días${conLt(pc) || sh ? ` (${fN(pc.dohMin)} de inventario + ${fN(pc.lt)} de tránsito${sh ? ', medido al crear la OC' : ''})` : ' de inventario'}</text>`;
+    if (minD) g += `<line class="o11-lmin" x1="${L}" x2="${W - R}" y1="${y(minD)}" y2="${y(minD)}"/><text class="o11-lt mn" x="${W - R}" y="${y(minD) + 13}" text-anchor="end">mínimo ${fN(minD)} días${conLt(pc) ? ` (${fN(pc.dohMin)} de inventario + ${fN(pc.lt)} de tránsito)` : ' de inventario'}</text>`;
     g += `<polyline class="o11-lcob" points="${pts.map((p, i) => xc(i) + ',' + y(p.cob)).join(' ')}"/>`;
     pts.forEach((p, i) => {
       const tt = p.pide ? `${ml(p.mes)}: cobertura ${fN(p.cob)} días → pide${ok(p.con) ? ' y sube a ' + fN(p.con) + ' días con la orden' : ''}` : `${ml(p.mes)}: cobertura ${fN(p.cob)} días → espera: ${p.e.motivo}`;
@@ -6780,19 +6776,9 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   function condiciones(cl, pc, o) {
     const L = [], ck = (b, t) => `<li class="${b ? 'si' : 'no'}"><span aria-hidden="true">${b ? '✓' : '✗'}</span> ${t}</li>`;
     const falta = filas(o).reduce((a, r) => a + (+r.falta || 0), 0), m3n = ((o.contenedor || {}).ventana || {}).m3Objetivo;
-    if (esLote(pc)) {
-      const cOc = ok(o.coberturaOcDias) ? o.coberturaOcDias : o.coberturaDias;      // 0911: cobertura al crear la OC (la que usa el motor)
-      if (ok(cOc) && ok(pc.puntoReorden)) L.push(ck(cOc <= pc.puntoReorden, `Al crear la OC su cobertura es de <b>${fN(cOc)} días</b> (inventario + lo que viene en camino): está en o bajo el punto de reorden de ${fN(pc.puntoReorden)} días.`));
-      if (ok(o.diasDesdeUltima) && ok(pc.intervaloMin)) L.push(ck(o.diasDesdeUltima >= pc.intervaloMin, `Esta orden se factura <b>${fN(o.diasDesdeUltima)} días</b> después de la anterior: pasa el mínimo de ${fN(pc.intervaloMin)} días entre facturas.`));
-      // 2-dic (E): si el intervalo o el punto de reorden decían esperar y la orden igual sale, es la protección del inventario mínimo del motor
-      if ((ok(o.diasDesdeUltima) && ok(pc.intervaloMin) && o.diasDesdeUltima < pc.intervaloMin) || (ok(cOc) && ok(pc.puntoReorden) && cOc > pc.puntoReorden))
-        L.push(ck(true, `Pide igual: esperar un mes más dejaría a ${esc(cl)} bajo su inventario mínimo de ${fN(pc.dohMin)} días (al cierre del mes, sin esta orden, le quedan ${fN(o.coberturaDias)} días).`));
-      L.push(ck(true, `Le faltan ${fN(falta)} pz${ok(m3n) ? ' (' + f1(m3n) + ' m³)' : ''} para su objetivo: ${pc.lotePz ? 'pide el lote fijo de unas ' + fN(pc.lotePz) + ' pz' : 'pide lo que llena ' + esc(o.combinacion || 'el contenedor')}.`));
-    } else {
-      L.push(ck(true, `${esc(cl)} compra cada mes: pide lo que le falta a cada producto para llegar a ${fN(diasMas(pc, pc.dohObj))} días${conLt(pc) ? ` (${fN(pc.dohObj)} de inventario + ${fN(pc.lt)} de tránsito)` : ` de inventario al cierre del mes (la OC sale ${fN(pc.lt)} días antes para que llegue a tiempo)`}. Este mes: <b>${fN(falta)} pz</b>${ok(m3n) ? ' (' + f1(m3n) + ' m³)' : ''}.`));
-      if (ok(o.coberturaDias)) L.push(ck(true, `Antes de pedir le alcanza para <b>${fN(o.coberturaDias)} días</b>${ok(o.coberturaConOrden) ? '; con esta orden sube a ' + fN(o.coberturaConOrden) + ' días' : ''}.`));
-      if (pc.esperaMax != null && pc.llenadoMin) L.push(ck(o.regla !== 'proteccion' && o.regla !== 'esperaMax', o.regla === 'proteccion' ? 'No llena el mínimo del contenedor, pero esperar un mes lo dejaría bajo su inventario mínimo: se embarca igual.' : o.regla === 'esperaMax' ? 'No llena el mínimo del contenedor, pero ya esperó lo máximo: se embarca igual.' : `Llena al menos el ${pct(pc.llenadoMin)} del contenedor más chico: no hace falta esperar.`));
-    }
+    L.push(ck(true, `${esc(cl)} compra cada mes: pide lo que le falta a cada producto para llegar a ${fN(diasMas(pc, pc.dohObj))} días${conLt(pc) ? ` (${fN(pc.dohObj)} de inventario + ${fN(pc.lt)} de tránsito)` : ` de inventario al cierre del mes (la OC sale ${fN(pc.lt)} días antes para que llegue a tiempo)`}. Este mes: <b>${fN(falta)} pz</b>${ok(m3n) ? ' (' + f1(m3n) + ' m³)' : ''}.`));
+    if (ok(o.coberturaDias)) L.push(ck(true, `Antes de pedir le alcanza para <b>${fN(o.coberturaDias)} días</b>${ok(o.coberturaConOrden) ? '; con esta orden sube a ' + fN(o.coberturaConOrden) + ' días' : ''}.`));
+    if (pc.esperaMax != null && pc.llenadoMin) L.push(ck(o.regla !== 'proteccion' && o.regla !== 'esperaMax', o.regla === 'proteccion' ? 'No llena el mínimo del contenedor, pero esperar un mes lo dejaría bajo su inventario mínimo: se embarca igual.' : o.regla === 'esperaMax' ? 'No llena el mínimo del contenedor, pero ya esperó lo máximo: se embarca igual.' : `Llena al menos el ${pct(pc.llenadoMin)} del contenedor más chico: no hace falta esperar.`));
     return `<ul class="o11-ck">${L.join('')}</ul>`;
   }
 
@@ -6841,7 +6827,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const COLS = [['nombre', 'Producto', 't', 'Producto'], ['vd', 'Venta diaria', 'n', 'Vende por día: venta diaria del producto, en piezas'],
     ['queda', 'Le queda', 'n', 'Le queda antes de pedir: inventario inicial + lo que llega − venta proyectada del mes'], ['enCamino', 'En camino', 'n', 'Ya viene en camino: comprado, llega después'],
     ['objetivo', 'Necesita', 'n', 'Necesita = vende por día × días objetivo'], ['falta', 'Le falta', 'n', 'Le falta = necesita − le queda − en camino'],
-    ['completa', 'Ajuste', 'n', 'Ajuste por contenedor o lote'], ['cajas', 'Cajas', 'n', 'Cajas de la orden'], ['pz', 'Piezas', 'n', 'Piezas = le falta + ajuste, redondeado a cajas completas'],
+    ['completa', 'Ajuste', 'n', 'Ajuste por contenedor'], ['cajas', 'Cajas', 'n', 'Cajas de la orden'], ['pz', 'Piezas', 'n', 'Piezas = le falta + ajuste, redondeado a cajas completas'],
     ['m3', 'm³', 'n', 'm³ de la carga del producto'], ['crc', 'Monto', 'n', 'Piezas × precio de lista'], ['diasFinal', 'Días', 'n', 'Días de inventario con la orden, contando lo que viene en camino']];
   const ANCHO = { nombre: '', vd: 'w-96', queda: 'w-96', enCamino: 'w-96', objetivo: 'w-96', falta: 'w-96', completa: 'w-80', cajas: 'w-80', pz: 'w-96', m3: 'w-64', crc: 'w-96', diasFinal: 'w-64' };
   const thSort = (k, t, ty, tit) => `<th scope="col"${ty === 'n' ? ' class="n"' : ''} data-type="${ty}" title="${esc(tit)}"><button type="button" class="ord-sort" data-o11col="${k}">${t}</button></th>`;
@@ -6897,7 +6883,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
           <tfoot><tr><th scope="row">Total</th><td></td><td class="n">${fN(o.cajas)}</td><td class="n" data-o11ar-cajas="${A.tot.cajas}">${fN(A.tot.cajas)}</td><td class="n">${dif(A.tot.cajas, o.cajas)}</td>
             <td class="n" data-o11ar-pz="${A.tot.pz}">${fN(A.tot.pz)}</td><td class="n" data-o11ar-m3="${A.tot.m3}">${nf2.format(A.tot.m3)}</td><td class="n" data-o11ar-crc="${A.tot.crc}">${crcC(A.tot.crc)}</td><td></td></tr></tfoot>
         </table></div>
-      <p class="small muted">${A.igualSug ? 'Carga: la de la sugerencia, sin cambios.' : `Carga: ${A.esSug && AR.llenar === llenarDef(pc) ? 'la meta del motor para la combinación sugerida' : AR.llenar ? 'llenar la capacidad útil elegida' : 'lo que falta, recortado a la capacidad'} (${f1(A.meta)} m³), repartida con los mismos días de venta para cada producto y redondeada a cajas.`} Días con mi pedido = (lo que le queda + lo que viene en camino + mi pedido) ÷ venta diaria.</p>`;
+      <p class="small muted">${A.igualSug ? 'Carga: la de la sugerencia, sin cambios.' : `Carga: ${AR.llenar ? 'llenar la capacidad útil elegida' : 'lo que falta, recortado a la capacidad'} (${f1(A.meta)} m³), repartida con los mismos días de venta para cada producto y redondeada a cajas.`} Días con mi pedido = (lo que le queda + lo que viene en camino + mi pedido) ÷ venta diaria.</p>`;
   }
   const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
   function ordenar(btn) {
@@ -6928,7 +6914,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ${li('Inventario del distribuidor', cortes.length ? cortes.map(([f, n]) => `corte del <b>${fLarga(f)}</b>${n ? ' (' + fN(n) + ' productos)' : ''}`).join('; ') + `${lin.fuente ? ' · reporte ' + esc(lin.fuente) + (lin.reporta ? ' de ' + esc([].concat(lin.reporta).join(', ')) : '') : ''}. Se le resta la venta hasta el día 1 y se proyecta mes a mes.` : 'sin dato')}
       ${li('Ya viene en camino', Object.keys(lle).length ? Object.entries(lle).map(([k, g]) => `<b>${k === 'pedido' ? 'pedidos sin facturar' : k === 'tránsito' ? 'facturas que todavía no llegan' : esc(k)}</b>: ${fN(g.pz)} pz en ${fN(g.ordenes)} orden${g.ordenes === 1 ? '' : 'es'} (llegada estimada ${g.desde === g.hasta ? fCorta(g.desde) : fCorta(g.desde) + ' a ' + fCorta(g.hasta)})`).join('; ') + '. Del libro de validación de órdenes de exportación; las llegadas simuladas por fechas las confirma Melissa.' : 'nada en camino en los datos.')}
       ${li('Venta diaria', ven.length ? ven.map(([s, n]) => `promedio de ${rango(s)} (${fN(n)} productos)`).join('; ') + '. La venta de cada mes que viene es el pronóstico estimado (o la venta diaria × días si no hay pronóstico).' : 'promedio de la venta de los últimos meses; la venta de cada mes que viene es el pronóstico estimado.')}
-      ${li('Días objetivo y mínimos', `${fN(pc.dohObj)} días de inventario${conLt(pc) ? ' + ' + fN(pc.lt) + ' de tránsito' : ' al cierre del mes (lead time ' + fN(pc.lt) + ' días: adelanta la OC)'}; mínimo ${fN(pc.dohMin)}${ok(pc.dohMax) ? ', máximo ' + fN(pc.dohMax) : ''}${esLote(pc) ? `; punto de reorden ${fN(pc.puntoReorden)} días e intervalo mínimo ${fN(pc.intervaloMin)} días` : ''}. Del libro ${esc(String(x7.archivo || 'de la propuesta de compra').split('/').pop())} (propuesta, sin validar).`)}
+      ${li('Días objetivo y mínimos', `${fN(pc.dohObj)} días de inventario${conLt(pc) ? ' + ' + fN(pc.lt) + ' de tránsito' : ' al cierre del mes (lead time ' + fN(pc.lt) + ' días: adelanta la OC)'}; mínimo ${fN(pc.dohMin)}${ok(pc.dohMax) ? ', máximo ' + fN(pc.dohMax) : ''}. Del libro ${esc(String(x7.archivo || 'de la propuesta de compra').split('/').pop())} (propuesta, sin validar).`)}
       ${li('m³ por caja', m3Txt)}
       ${li('Capacidad útil de los contenedores', ((pc.opciones || []).map(x => `${esc(x.tipo)} ${f1(x.m3Util)} m³`).join(' · ') || '—') + '. Los tipos permitidos para el país <span class="solo-bi">(hoja CONTENEDORES del libro de parámetros)</span>; volumen interior × factor de llenado<span class="solo-bi"> (T_CONTENEDORES)</span>; hasta 3 % más cuenta como lleno.')}
       ${li('Monto', `piezas × precio de lista del distribuidor${(F.sinPrecio || []).length ? '; sin precio: ' + F.sinPrecio.map(id => esc(nomP(id))).join(', ') : ''}. US$ con el tipo de cambio ${tcDe(o) ? nf2.format(tcDe(o)) : '—'}.`)}
@@ -6986,7 +6972,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const conteo = ts => ts.reduce((a, t) => { a[t] = (a[t] || 0) + 1; return a; }, {});
   const mismaSel = (a, b) => { const ka = Object.keys(a).filter(k => a[k] > 0), kb = Object.keys(b).filter(k => b[k] > 0); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
   const regla = () => (X7() || {}).reglaContenedor || {};
-  const llenarDef = pc => esLote(pc) ? !pc.lotePz && regla().completarLote !== false : regla().completarMensual === true;
+  const llenarDef = pc => regla().completarMensual === true;      // 9-dic: sin modo lote, siempre la regla mensual
   const claveAR = (cl, m) => `o11-armar|${(C && C.D && C.D.kam) || ''}|${cl}|${m}`;
   function guardarAR() { try { localStorage.setItem(claveAR(AR.cl, AR.mes), JSON.stringify({ sel: AR.sel, modo: AR.modo, llenar: AR.llenar })); } catch (e) { } }
   function leerAR(cl, m) { try { const x = JSON.parse(localStorage.getItem(claveAR(cl, m)) || 'null'); return x && x.sel ? x : null; } catch (e) { return null; } }
@@ -7017,11 +7003,11 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const sugSel = conteo(tiposSug(o)), esSug = mismaSel(AR.sel, sugSel), v = (o.contenedor || {}).ventana || {}, tcap = ok(v.toleranciaCapacidad) ? v.toleranciaCapacidad : ok(regla().toleranciaCapacidad) ? regla().toleranciaCapacidad : 0.03;
     const sugPorId = new Map(filas(o).map(f => [f.id, f]));
     let meta = null, delta = null, cajas;
-    const igualSug = AR.modo === 'mantener' || (esSug && AR.llenar === llenarDef(pc) && R.loteFijo);
+    const igualSug = AR.modo === 'mantener' || (esSug && AR.llenar === llenarDef(pc));
     if (igualSug) cajas = rows.map(r => ((sugPorId.get(r.id) || {}).cajas) || 0);
     else {
       const qObj = ok(v.m3Objetivo) ? v.m3Objetivo : o.m3, qMin = ok(v.m3MinDoh) ? v.m3MinDoh : 0;
-      meta = esSug && AR.llenar === llenarDef(pc) ? R.meta : AR.llenar ? cap : Math.min(Math.max(qObj, qMin), cap * (1 + tcap));
+      meta = AR.llenar ? cap : Math.min(Math.max(qObj, qMin), cap * (1 + tcap));
       const rp = repartirJS(rows, R.diasObj, meta, R.med); delta = rp.delta;
       cajas = rp.cajas.map((c, i) => Math.max(0, c + (rows[i].ajusteCajas || 0)));
     }
@@ -7155,19 +7141,19 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const m = o.mes, tc = tardeCurso(pc);
     const esp = (pc.esperas || []).length ? `<ul class="ord-esl">${pc.esperas.map(e => { const fp = ok(e.faltaTardePz) && e.faltaTardePz > 0 ? e.faltaTardePz : e.faltaPz;
       return `<li><b>${ml(e.mes)}</b>${e.enCurso ? ' (mes en curso)' : ''} ${e.regla === 'tarde' ? 'tarde' : 'no pide'}: ${esc(fechasTxt(e.motivo))}${ok(fp) && fp > 0 ? ` · lo que falta (${fN(fp)} pz) pasa a la orden siguiente` : ''}.</li>`; }).join('')}</ul>` : '';
-    const ult = pc.ultimaOrden ? `<p class="small">Orden anterior de ${esc(cl)}: <b>${fF(pc.ultimaOrden)}</b>${esLote(pc) && ok(pc.intervaloMin) ? ` · entre órdenes tienen que pasar al menos ${fN(pc.intervaloMin)} días` : ''}.</p>` : '';
+    const ult = pc.ultimaOrden ? `<p class="small">Orden anterior de ${esc(cl)}: <b>${fF(pc.ultimaOrden)}</b>.</p>` : '';
     return `${o.razonMes ? `<p><b>Mes sugerido: ${ml(m)}.</b> ${esc(fechasTxt(o.razonMes))}</p>` : ''}
       ${tc ? `<p class="ui-aviso bad"><span>${esc(tc)}</span></p>` : ''}
       ${condiciones(cl, pc, o)}
       <div class="ord-dib">${svgTiempo(cl, pc, m)}</div>
-      <p class="small muted">Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, ${esLote(pc) && [...(pc.ordenes || []), ...(pc.esperas || [])].some(x => ok(x.coberturaOcDias)) ? 'medida al crear la OC de cada mes (la del cierre sin pedir + los días de tránsito, que todavía no se venden)' : 'al cierre de cada mes antes de pedir'}. La flecha es lo que sube con la orden.${pc.frecuenciaResultado ? ' Frecuencia que sale del cálculo: ' + esc(pc.frecuenciaResultado.texto) + '.' : ''}</p>
+      <p class="small muted">Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, al cierre de cada mes antes de pedir. La flecha es lo que sube con la orden.${pc.frecuenciaResultado ? ' Frecuencia que sale del cálculo: ' + esc(pc.frecuenciaResultado.texto) + '.' : ''}</p>
       ${ult}${esp}${otrasOrdenes(cl, pc, m)}`;
   }
   function detalleHtml(cl) {
     const pc = pcDe(cl), o = ordDe(cl, st.mes) || (pc.ordenes || [])[0];
     if (!o) {      // el país espera todos los meses (sin orden): por qué y su cobertura
       const e = estadoPais(cl);
-      return `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">${esLote(pc) ? 'Compra por lote' : 'Compra cada mes'}</p></header>
+      return `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">Compra cada mes</p></header>
         <p class="ui-aviso nota"><span><b>Sin orden en estos meses.</b> ${esc(e.tit)}.</span></p>
         <section class="ui-sec ord-sec"><h3 class="ui-h3">Tránsito de ${esc(cl)}</h3>${yaPedidoHtml(cl)}</section>
         <div class="ord-dib">${svgTiempo(cl, pc, null)}</div>`;
@@ -7176,7 +7162,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const ed = editando(cl, o), A = ed ? (iniciarAR(cl, o.mes, o, pc), calcularAR(o, pc)) : null;
     const al = alertas(o, pc).filter(a => a[1] !== 'Tarde' && a[1] !== 'OC vencida');      // la OC vencida o tarde ya la dice la tarjeta "OC límite"
     return `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${(pc.ordenes || [])[0] === o ? 'Próxima orden' : 'Orden'} de ${esc(cl)}</h2>
-        <p class="small muted">${esLote(pc) ? 'Compra por lote' : 'Compra cada mes'} · ${fN(filas(o).length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></p></header>
+        <p class="small muted">Compra cada mes · ${fN(filas(o).length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></p></header>
       ${tarjetas(cl, pc, o, A)}
       ${al.length ? `<div class="ord-avisos">${al.map(a => `<p class="ui-aviso${a[0] === 'bad' ? ' bad' : ''}"><span><b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}</span></p>`).join('')}</div>` : ''}
       <section class="ui-sec ord-sec" aria-labelledby="ord-prod-t">
