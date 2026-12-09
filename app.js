@@ -10,11 +10,14 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.1 (9-dic-2026: sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.2 (9-dic-2026: un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
-const D = DATOS;
+/* 9-dic · vista de avance (jefatura y BI, web/portal.js): iniciarPortal({ modoCalculo: 'avance', datos, lineas }) no pinta nada; devuelve los
+   totales del Resumen de ese KAM con las mismas funciones (ver "modo cálculo" antes de los oyentes de documento, al final de este archivo). */
+const CALCULO = DATOS && DATOS.modoCalculo === 'avance' ? DATOS : null;
+const D = CALCULO ? CALCULO.datos : DATOS;
 const P = D.productos;
 const MH = D.mesesHist, MF = D.mesesFc;
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];      // rediseño 8-dic (§3.3): tres letras ("sep 26")
@@ -1077,6 +1080,22 @@ function expAccPm() {
 }
 /* precisión de una clase con el rango elegido (tabla de distribuidores) */
 const accPmClase = cl => AP ? accPmCalc({ clases: [cl], grupo: null, cat: '' }) : null;
+/* ---------- 9-dic · modo cálculo (vista de avance de jefatura y BI, web/portal.js › avance) ----------
+   Con la captura guardada (lineas = captura_<ciclo>.json › lineas) como "remote" y nada sin guardar, devuelve lo mismo que muestran las tarjetas del
+   Resumen con todos los distribuidores: "Tu forecast" (resumen().kam), "vs estimado" (difK contra algC) y el avance de productos listos (k72Cuenta,
+   app_9). Sale aquí, antes de cualquier oyente de documento o pintura: no toca la página. Montos en ₡ (precio de lista); los textos con fC en ₡ y,
+   si el KAM tiene tipo de cambio (exportación), también en US$ como los ve él. */
+if (CALCULO) {
+  remote = CALCULO.lineas && typeof CALCULO.lineas === 'object' ? CALCULO.lineas : {};
+  const r = resumen(P), n = k72Cuenta(k72Prods('TODOS')), mon0 = MON.usd ? 'USD' : 'CRC';
+  const usdDef = !!MON.tc && !!D.usd && D.usd.porDefecto === 'USD' && D.clases.every(c => (D.usd.clases || []).includes(c));
+  const textos = m => { monSet(m); return { kam: fC(r.kam), est: fC(r.algC), estTodo: fC(r.alg) }; };
+  const crc = textos('CRC'), usd = MON.tc ? textos('USD') : null; monSet(mon0);
+  return { kam: D.kam, ciclo: D.ciclo, generado: D.generado || null, meses: MK.slice(), mesesTxt: fMeses(MK), capturaHasta: CAP_HASTA, vencido: VENCIDO,
+    forecast: r.kam, estimado: r.algC, estimadoTodo: r.alg, dif: r.difK, difTxt: r.difK == null ? '—' : flecha(r.difK) + fP(r.difK), pz: r.pzk,
+    sinFcst: r.sinFcst.slice(), sinFcstTxt: r.sinFcst.length ? fMeses(r.sinFcst) : '', tc: MON.tc, usdPorDefecto: usdDef, crc, usd,
+    listos: n.cerrado, progreso: n.progreso, pendientes: n.pendiente, productos: n.total };
+}
 document.addEventListener('change', ev => {
   const id = ev.target && ev.target.id;
   if (AP && id === 'f-cat') { setTimeout(() => { if (S.vista === 'tendencia') pintarKpis(); }, 0); return; }      // la tarjeta sigue la categoría (S.cat lo pone app_3 › change)
@@ -5133,7 +5152,7 @@ function pintarUnidBI() {
   const filas = [];
   P.filter(p => p.cap.length).forEach(p => gruposUnid(avisosUnid(p)).forEach(g => filas.push({ p, g, a: g[0], est: g[0].conf ? 'conf' : g[0].ant ? 'ant' : 'pend' })));
   const n = k => new Set(filas.filter(f => f.est === k).map(f => f.p.id)).size, ord = { pend: 0, conf: 1, ant: 2 };      // productos (un producto puede tener dos números distintos)
-  tit.textContent = `Avisos de unidades (BI) · productos: ${n('pend')} pendientes · ${n('conf')} confirmados en este ciclo · ${n('ant')} confirmados en un ciclo anterior`;
+  tit.innerHTML = `Avisos de unidades (BI) <span class="nota" style="font-weight:400;color:var(--ink-3);font-size:var(--fs-12)">· ${n('pend')} pendientes · ${n('conf')} confirmados en este ciclo · ${n('ant')} confirmados en un ciclo anterior</span>`      // 9-dic: título como los demás plegados;
   if (!filas.length) { box.innerHTML = '<p class="small muted">Ningún producto pasa la regla.</p>'; return; }
   filas.sort((x, y) => ord[x.est] - ord[y.est] || (y.a.veces ?? -1) - (x.a.veces ?? -1));      // las veces más altas primero; sin compras al final
   box.innerHTML = `<p class="small muted" style="margin:6px 0">Regla: forecast del mes en piezas ≥ ${fVeces(RU.umbral)}× el promedio mensual facturado a ese distribuidor (${RU.meses} meses${RU.desdePrimeraVenta ? ', desde su primer mes con venta' : ''}; sin sell in de la clase, la venta real). Referencia 0 = "sin compras". Parámetros: datos.json › reglasAvisos.unidades${RA.unidades ? '' : ' (no viene: valores por defecto de la página)'}.</p>
@@ -5342,10 +5361,12 @@ const K72_ICO = {
 /* estado guardado de una línea: lo de esta sesión (local) gana a lo que trajo la captura (remote) */
 function k72Linea(id) { const l = local[id], r = remote[id], x = l && l.listo != null ? l : r && r.listo != null ? r : null; return x ? { listo: !!x.listo, en: x.listoEn || '', por: x.listoPor || '' } : { listo: false, en: '', por: '' }; }
 function k72Cuerpo(l, r) { const x = l && l.listo != null ? l : r && r.listo != null ? r : null; return x ? { listo: !!x.listo, listoEn: x.listoEn || '', listoPor: x.listoPor || '' } : {}; }
-const k72Cerrado = p => !!p && p.cap.length > 0 && p.cap.every(c => k72Linea(c.id).listo);
+/* 9-dic (vista de avance de jefatura): k72Cerrado y k72Prods son "function" (no const) para que el modo cálculo de app_1_base.js (CALCULO) pueda
+   contar los productos listos con k72Cuenta antes de llegar a este archivo (las declaraciones function se elevan; las const no). */
+function k72Cerrado(p) { return !!p && p.cap.length > 0 && p.cap.every(c => k72Linea(c.id).listo); }
 function k72Nota(p) { const id = p.princ.id, l = local[id], r = remote[id]; return String(l && l.nota != null ? l.nota : (r && r.nota) || '').trim() !== ''; }
 function k72Estado(p) { if (k72Cerrado(p)) return 'cerrado'; return p.cap.some(c => MK.some(m => editado(c, m))) || k72Nota(p) ? 'progreso' : 'pendiente'; }
-const k72Prods = cl => P.filter(p => p.cap.length && (!cl || cl === 'TODOS' || p.clase === cl));
+function k72Prods(cl) { return P.filter(p => p.cap.length && (!cl || cl === 'TODOS' || p.clase === cl)); }
 function k72Cuenta(ps) { const n = { cerrado: 0, progreso: 0, pendiente: 0, total: ps.length }; ps.forEach(p => { n[k72Estado(p)]++; }); return n; }
 const k72SoloLectura = () => document.body.classList.contains('solo-lectura');
 const k72Puede = () => !VENCIDO && !k72SoloLectura();

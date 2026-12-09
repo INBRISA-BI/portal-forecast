@@ -603,6 +603,12 @@ details.ui-mas>summary::-webkit-details-marker{display:none}
 details.ui-mas>summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin:0 2px}
 details.ui-mas[open]>summary::before{transform:rotate(45deg)}
 details.ui-mas>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+/* 9-dic-2026 (0.10.2): UN solo símbolo de abrir/cerrar en todo el portal, la flecha azul de .ui-mas (antes también el triángulo negro del
+   navegador y ▸/▾ grises). Las filas-cuadrícula (.cat-h, .gp-h) la llevan dentro del nombre (estilos_resumen.css) para no correr columnas. */
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary:not(.cat-h):not(.gp-h)::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px}
+details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
 .ui-mas-b{display:flex;flex-direction:column;gap:var(--sp-12);padding:0 0 var(--sp-16)}
 
 /* ---------- sección con título (bloques dentro de un panel o vista) ---------- */
@@ -869,8 +875,8 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 .cat-h{padding:10px;cursor:pointer;background:var(--surface-2);list-style:none}
 .cat-h::-webkit-details-marker{display:none}
 .cat-h .nm{font-weight:600;display:block}
-.cat-h .nm::before{content:"▸";display:inline-block;width:16px;color:var(--ink-3)}
-details.cat[open]>.cat-h .nm::before{content:"▾"}
+.cat-h .nm::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px}
+details.cat[open]>.cat-h .nm::before{transform:rotate(45deg)}
 .cat-h .meta{display:block;font-size:var(--fs-12);color:var(--ink-3);padding-left:16px}
 .cat-h .desc{display:block;font-size:var(--fs-12);color:var(--ink-3);padding-left:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* qué incluye (categorias.descripcion); completo en el tooltip */
 .cat-h .v{font-variant-numeric:tabular-nums;font-weight:600}
@@ -898,6 +904,12 @@ details.cat .item:last-of-type{border-bottom:0}
 /* ---------- 0.6.0 · página más simple ---------- */
 .hz-linea{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:baseline;font-size:var(--fs-13);color:var(--ink-2)}
 .notas-bi>summary{cursor:pointer;font-weight:600;min-height:var(--target)}
+details.res-bi>summary.mx-sum{display:flex;align-items:center;gap:var(--sp-8);min-height:var(--fila)}
+details.res-bi>summary.mx-sum h2{margin:0;font-size:inherit;font-weight:inherit;color:inherit}
+/* 9-dic-2026 (0.10.2): los plegados de BI del Resumen con el mismo título que los demás plegados (azul, 13 px, seminegrita; el detalle en gris) */
+details.res-bi>summary.mx-sum,details.unid-bi>summary,details.notas-bi>summary{font-size:var(--fs-13);font-weight:600;color:var(--accent)}
+details.res-bi>summary.mx-sum .nota{font-weight:400;color:var(--ink-3);font-size:var(--fs-12)}
+details.res-bi[open]>summary.mx-sum{margin-bottom:var(--sp-12)}
 .notas-bi #v-metodo{margin-top:12px}
 /* 070-DETALLE fin */
 /* 070-GRAFICO inicio · filtro de producto del gráfico, series como slicer, lista agrupada por producto y gráfico compacto de Capturar */
@@ -905,8 +917,8 @@ details.gp{border-bottom:1px solid var(--line)}
 details.cat details.gp:last-of-type{border-bottom:0}
 .gp-h{list-style:none;border-bottom:0}
 .gp-h::-webkit-details-marker{display:none}
-.gp-h .nm::before{content:"▸";display:inline-block;width:16px;color:var(--ink-3)}
-details.gp[open]>.gp-h .nm::before{content:"▾"}
+.gp-h .nm::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px}
+details.gp[open]>.gp-h .nm::before{transform:rotate(45deg)}
 details.gp[open]>.gp-h{background:var(--surface-2);border-bottom:1px solid var(--line)}
 .gp-h .meta,.gp-d .meta{padding-left:16px;white-space:normal}
 .gp-d .meta{padding-left:0}
@@ -1132,8 +1144,8 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 #grid.cx .cat-r .c-cat,#grid.cx .pie .c-cat{grid-column:span 2;flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--sp-8)}
 #grid.cx .c-cat .cat-t{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:var(--sp-8);min-width:0;max-width:100%;cursor:pointer;border-radius:4px;padding:var(--sp-4) 0}
 #grid.cx .cat-t .nm{font-weight:600;font-size:var(--fs-13);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#grid.cx .cat-t .nm::before{content:"▾";display:inline-block;width:16px;color:var(--ink-3)}
-#grid.cx .cat-t[aria-expanded="false"] .nm::before{content:"▸"}
+#grid.cx .cat-t .nm::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px;transform:rotate(45deg)}
+#grid.cx .cat-t[aria-expanded="false"] .nm::before{transform:rotate(-45deg)}
 #grid.cx .cat-t:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #grid.cx .c-cat .cx-cm{font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #grid.cx .c-cat .cx-cm b{font-weight:600;color:var(--ink-2)}
@@ -1638,8 +1650,8 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       </section>
       <section class="panel r92-dist solo-bi" id="r92-dist" aria-labelledby="r92-dt" hidden></section><!-- 092 · solo BI -->
     </div>
-    <section class="panel solo-bi res-bi" aria-labelledby="mx-t"><!-- "Productos del mix": solo BI (rediseño 8-dic) -->
-      <div class="panel-h"><h2 id="mx-t">Productos del mix</h2><span class="nota" id="nota-mix"></span></div>
+    <details class="panel solo-bi res-bi" aria-labelledby="mx-t"><!-- "Productos del mix": solo BI (rediseño 8-dic); 9-dic plegado, de consulta -->
+      <summary class="mx-sum"><h2 id="mx-t">Productos del mix</h2><span class="nota" id="nota-mix"></span><span class="nota">· consulta</span></summary>
       <div class="tools">
         <input type="search" id="q" placeholder="Buscar producto o código" aria-label="Buscar producto" autocomplete="off" spellcheck="false">
         <select id="f-cat" aria-label="Categoría"><option value="">Todas las categorías</option></select>
@@ -1657,7 +1669,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       </div>
       <div class="oc-bar" id="oc-bar" hidden></div><!-- 0.9.16: "Pedido sugerido de: <mes>", filtro y resumen del pedido (app_2a › ocBarra) -->
       <div class="lista" id="lista"></div>
-    </section>
+    </details>
     <details class="panel solo-bi unid-bi" id="unid-bi"><summary id="unid-bi-t">Avisos de unidades (BI)</summary><div id="unid-bi-c"></div></details><!-- 090-UNIDADES -->
     <details class="panel solo-bi notas-bi"><summary>Notas de cálculo (BI)</summary><div id="v-metodo"></div></details>
   </section>
@@ -1701,8 +1713,8 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=16a0a730"></script>
-<script src="portal.js?v=f080bc34"></script>
+<script src="app.js?v=8eece51a"></script>
+<script src="portal.js?v=6631272a"></script>
 </body>
 </html>
 
