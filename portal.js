@@ -146,6 +146,30 @@
 
   /* ---------- guardado: un archivo por KAM y por ciclo (captura_2026-11.json); los ciclos anteriores quedan como historia ---------- */
   const archCaptura = D => 'captura_' + (/^\d{4}-\d{2}$/.test(D.ciclo) ? D.ciclo : 'ciclo') + '.json';
+  /* 9-dic · historial liviano del avance, dentro de la misma captura (campo nuevo "historial"; ningún campo existente cambia).
+     Una entrada por guardado: {en, por, lineas (líneas guardadas), listos (productos revisados), productos (con casillas), estado}. Los guardados
+     seguidos de la misma persona en menos de 2 minutos cuentan como uno (un "Guardar" puede escribir dos veces). Máximo 200 entradas: si se pasa,
+     se quita la más vieja que tenga otra después el mismo día (queda el último guardado de cada día). Producto listo = todas sus líneas con
+     casilla tienen listo = true (la misma regla de app_9 › k72Cerrado y de recolectar_capturas.py). Capturas viejas sin historial: empiezan uno. */
+  const HIST_MAX = 200, HIST_JUNTAR_MS = 2 * 60 * 1000;
+  function listosDe(D, lineas) {
+    const n = { listos: 0, productos: 0 };
+    (D.productos || []).forEach(p => {
+      const ids = (p.codigos || []).filter(c => c.captura).map(c => p.clase + '__' + c.cod); if (!ids.length) return;
+      n.productos++; if (ids.every(id => (lineas[id] || {}).listo === true)) n.listos++;
+    });
+    return n;
+  }
+  function anotarHistorial(st, D, quien) {
+    const h = Array.isArray(st.historial) ? st.historial.filter(x => x && typeof x === 'object') : [];
+    const n = listosDe(D, st.lineas || {});
+    const e = { en: new Date().toISOString(), por: quien || '', lineas: Object.keys(st.lineas || {}).length, listos: n.listos, productos: n.productos, estado: st.estado === 'listo' ? 'listo' : 'borrador' };
+    const u = h[h.length - 1];
+    if (u && u.por === e.por && Date.parse(e.en) - Date.parse(u.en) < HIST_JUNTAR_MS) h[h.length - 1] = e; else h.push(e);
+    const dia = x => String(x.en || '').slice(0, 10);
+    while (h.length > HIST_MAX) { const i = h.findIndex((x, k) => k < h.length - 1 && dia(x) === dia(h[k + 1])); h.splice(i < 0 ? 0 : i, 1); }
+    st.historial = h;
+  }
   function almacen(c, D, previo, quien, lectura) {
     const ARCH = archCaptura(D);
     const st = Object.assign({ kam: D.kam, ciclo: D.ciclo, estado: 'borrador', en: '', por: '', lineas: {} }, previo ? previo.datos : {});
@@ -157,6 +181,7 @@
     async function escribir() {
       for (let intento = 0; ; intento++) {
         try {
+          anotarHistorial(st, D, quien);
           const r = await graph('PUT', item(c, ARCH) + ':/content', JSON.stringify(st, null, 1), etag && intento < 3 ? { 'If-Match': etag } : null);
           etag = (await r.json()).eTag; return;
         } catch (e) {
@@ -164,6 +189,7 @@
           const rem = await leerJson(c, ARCH);           // otra pestaña guardó antes: se conserva lo suyo y gana lo editado aquí
           if (rem) {
             etag = rem.etag;
+            if (Array.isArray(rem.datos.historial)) st.historial = rem.datos.historial;      // 9-dic: se conserva el historial de la otra pestaña
             Object.entries(rem.datos.lineas || {}).forEach(([id, d]) => { if (!tocadas.has(id)) st.lineas[id] = d; });
             if (rem.datos.estado === 'listo' && st.estado !== 'listo') Object.assign(st, { estado: 'listo', listoPor: rem.datos.listoPor, listoEn: rem.datos.listoEn, valorLista: rem.datos.valorLista });
           } else etag = null;
@@ -195,16 +221,26 @@
       db.doc = ruta => { const d = real(ruta); return { set: body => { (window.portalDemoGuardados = window.portalDemoGuardados || []).push({ ruta, body }); demoRecordar(ruta, body); return Promise.resolve(); }, onSnapshot: d.onSnapshot || (cb => cb({ exists: false })) }; };
       /* 090-UNIDADES (pruebas): en demostración las líneas guardadas quedan en sessionStorage de esta pestaña, para probar "Guardar y recargar".
          Nunca en OneDrive; se borra al cerrar la pestaña. En solo lectura real (BI mirando) no se recuerda nada. */
-      const demoRecordar = (ruta, body) => { const i = ruta.indexOf('/lineas/'); if (!DEMO || i < 0) return; st.lineas[ruta.slice(i + 8)] = body; try { sessionStorage.setItem(demoClave(D), JSON.stringify({ lineas: st.lineas })); } catch (e) { } };
+      /* 9-dic: la demostración hace con la captura lo mismo que el guardado real (líneas, estado listo, en/por e historial) y la deja entera en
+         sessionStorage (window.portalDemoCaptura para las pruebas); la vista de avance en demostración la lee de ahí. */
+      const demoRecordar = (ruta, body) => {
+        if (!DEMO || lectura) return;
+        const i = ruta.indexOf('/lineas/');
+        if (i >= 0) { st.lineas[ruta.slice(i + 8)] = body; st.en = body.en; st.por = quien; }
+        else Object.assign(st, { estado: body.estado, listoPor: quien, listoEn: body.en, valorLista: body.valorLista });
+        anotarHistorial(st, D, quien);
+        window.portalDemoCaptura = st;
+        try { sessionStorage.setItem(demoClave(D), JSON.stringify(st)); } catch (e) { }
+      };
     }
     return db;
   }
 
   const demoClave = D => 'portal-demo-captura-' + D.kam + '-' + D.ciclo;      // 090-UNIDADES: captura de la demostración (sessionStorage)
-  const demoPrevio = D => { try { const x = JSON.parse(sessionStorage.getItem(demoClave(D)) || 'null'); return x && x.lineas ? { datos: { lineas: x.lineas }, etag: null } : null; } catch (e) { return null; } };
+  const demoPrevio = D => { try { const x = JSON.parse(sessionStorage.getItem(demoClave(D)) || 'null'); return x && x.lineas ? { datos: x, etag: null } : null; } catch (e) { return null; } };      // 9-dic: la captura entera (antes solo las líneas)
 
   /* ---------- arranque del portal con los datos de un KAM ---------- */
-  function iniciar(D, db, persona, lista, actual, lectura, c, expo) {
+  function iniciar(D, db, persona, lista, actual, lectura, c, expo, jefe) {
     window.portalOrdenes = expo ? lectorOrdenes(expo) : null;      // 25-nov: lo usa app_3_detalle.js › órdenes en vivo
     /* Lectura a demanda de otros archivos de la carpeta del KAM (detalle/ del rastreo, linaje.json…), con el mismo leerJson.
        Una vez por archivo y por sesión; null = el archivo no existe (404). En demostración se lee del servidor local.
@@ -245,14 +281,19 @@
       if (n && !confirm(`Tienes ${n === 1 ? '1 cambio' : n + ' cambios'} sin guardar. Si sales ahora se pierden. ¿Salir sin guardar?`)) return false;
       window.portalSalidaConfirmada = true; return true;
     };
-    if (lista.length > 1) {
+    /* 9-dic · jefatura: siempre solo lectura, sin "Editar" ni detalle técnico de BI (body.como-kam); "Avance de todos" vuelve a la vista de avance */
+    if (jefe) {
+      document.body.classList.add('admin', 'como-kam', 'jefatura');
+      const bb = $('#ux-bi-b'); if (bb && bb.firstChild && bb.firstChild.nodeType === 3) { bb.firstChild.textContent = 'KAM '; bb.title = 'Cambiar de KAM o volver al avance de todos'; }
+    }
+    if (lista.length > 1 || jefe) {
       document.body.classList.add('admin');
       const sel = document.createElement('select'); sel.id = 'sel-kam'; sel.setAttribute('aria-label', 'KAM');
       lista.forEach(x => { const o = document.createElement('option'); o.value = x.kam; o.textContent = titulo(x.kam); o.selected = x.kam === actual; sel.appendChild(o); });
       sel.onchange = () => { if (!salirOk()) { sel.value = actual; return; } PARAMS.set('kam', sel.value); PARAMS.delete('editar'); location.search = PARAMS.toString(); };
-      pe.parentNode.insertBefore(boton('b-todos', 'Todos los KAM', () => { if (!salirOk()) return; PARAMS.delete('kam'); PARAMS.delete('editar'); location.search = PARAMS.toString(); }), pe);
+      pe.parentNode.insertBefore(boton('b-todos', jefe ? 'Avance de todos' : 'Todos los KAM', () => { if (!salirOk()) return; PARAMS.delete('kam'); PARAMS.delete('editar'); location.search = PARAMS.toString(); }), pe);
       pe.parentNode.insertBefore(sel, pe);
-      pe.parentNode.insertBefore(boton('b-modo', lectura ? 'Editar' : 'Dejar de editar', () => {
+      if (!jefe) pe.parentNode.insertBefore(boton('b-modo', lectura ? 'Editar' : 'Dejar de editar', () => {
         if (lectura && !confirm(`Vas a editar el forecast de ${titulo(D.kam)}. Lo que cambies queda guardado en su captura, a tu nombre.`)) return;
         if (!lectura && !salirOk()) return;      // "Dejar de editar" con cambios sin guardar
         if (lectura) PARAMS.set('editar', '1'); else PARAMS.delete('editar');
@@ -261,12 +302,12 @@
     }
     if (expo) pe.parentNode.insertBefore(boton('b-ordenes', 'Órdenes de exportación', () => { if (!salirOk()) return; PARAMS.set('ordenes', '1'); location.search = PARAMS.toString(); }), pe);
     if (pca) pe.parentNode.appendChild(boton('b-salir', 'Salir', () => { if (salirOk()) salir(); }));
-    if (lectura) soloLectura();
+    if (lectura || jefe) soloLectura(jefe ? 'Solo lectura · vista de jefatura' : null);
   }
   const salir = () => pca.logoutRedirect({ account: cuenta, postLogoutRedirectUri: location.origin + location.pathname });
 
   /* BI entra a ver, no a capturar: las casillas no se pueden cambiar hasta que elige "Editar". */
-  function soloLectura() {
+  function soloLectura(texto) {
     document.body.classList.add('solo-lectura');
     const campo = t => t && t.matches && t.matches('.inp,textarea');
     document.addEventListener('focusin', ev => { if (campo(ev.target)) ev.target.readOnly = true; }, true);
@@ -275,7 +316,7 @@
       const b = ev.target.closest && ev.target.closest('#b-listo,[data-usar-alg],[data-volver]');
       if (b) { ev.stopPropagation(); ev.preventDefault(); }
     }, true);
-    const pon = () => { $('#estado').innerHTML = '<span class="dot"></span><span>Solo lectura · vista de BI</span>'; };
+    const pon = () => { $('#estado').innerHTML = '<span class="dot"></span><span></span>'; $('#estado span:last-child').textContent = texto || 'Solo lectura · vista de BI'; };
     [0, 300, 1500].forEach(ms => setTimeout(pon, ms));
   }
 
@@ -313,6 +354,12 @@
       a.appendChild(el('span', 'abrir', 'Abrir'));
       caja.appendChild(a);
     });
+    {      // 9-dic: la vista de avance de todos los KAM (la misma que ve jefatura)
+      const a = el('a', 'fila-kam'); a.id = 'inicio-avance'; const q = new URLSearchParams(PARAMS); q.delete('kam'); q.delete('editar'); q.set('avance', '1'); a.href = '?' + q.toString();
+      a.appendChild(el('span', 'nombre', 'Avance')); a.appendChild(el('span', 'pill acc', 'Todos los KAM'));
+      a.appendChild(el('span', 'detalle', 'Forecast capturado contra el estimado, productos listos y avance por semana (lo que ve jefatura)'));
+      a.appendChild(el('span', 'abrir', 'Abrir')); caja.appendChild(a);
+    }
     if (expo) {      // 25-nov: órdenes de exportación (Melissa, Mónica y BI)
       const a = el('a', 'fila-kam'); const q = new URLSearchParams(PARAMS); q.delete('kam'); q.set('ordenes', '1'); a.href = '?' + q.toString();
       a.appendChild(el('span', 'nombre', 'Exportación')); a.appendChild(el('span', 'pill acc', 'Órdenes'));
@@ -325,15 +372,206 @@
     document.title = 'Forecast · Vista de BI';
   }
 
+  /* ---------- 9-dic · vista de AVANCE (jefatura: Johnny, Jaeson y Luis; BI desde su inicio) ----------
+     Una sola página, solo lectura, leída en vivo de OneDrive al abrirla (nada la actualiza por detrás). Por KAM: estado de la captura, productos
+     listos, líneas cambiadas, último guardado, forecast capturado contra el estimado del sistema y fecha de los datos. Los montos salen del mismo
+     código del portal (app.js › iniciarPortal en modo cálculo: resumen(), k72Cuenta) con datos.json + captura_<ciclo>.json, así que cuadran con
+     "Tu forecast" y "vs estimado" del Resumen de cada KAM. Los datos.json (2-4 MB) se leen en paralelo y cada fila dice "Cargando…" hasta tener lo suyo. */
+  /* 9-dic: config.js guarda el SHA-256 del correo (repositorio público), no el correo */
+  const JEFATURA = (Array.isArray(C.jefaturaSha256) ? C.jefaturaSha256 : []).map(s => String(s).trim().toLowerCase()).filter(Boolean);
+  const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const esJefe = async correo => { const c = String(correo || '').trim().toLowerCase(); return !!c && JEFATURA.includes(await sha256(c)); };
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const mesTxt = m => /^\d{4}-\d{2}/.test(String(m || '')) ? MESC[+m.slice(5, 7) - 1] + ' ' + m.slice(2, 4) : '—';
+  const diaTxt = f => { const d = f instanceof Date ? f : new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(f)) ? f + 'T12:00:00' : String(f || '').replace(' ', 'T')); return isNaN(d) ? '—' : d.getDate() + ' ' + MESC[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2); };
+  const horaTxt = f => { const d = new Date(String(f || '').replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T')); return isNaN(d) ? '' : d.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' }); };
+  const fino = s => String(s).replace(/ /g, ' ');
+  const nfA = new Intl.NumberFormat('es-CR', { maximumFractionDigits: 0 }), nfA1 = new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 });
+  const entero = v => fino(nfA.format(Math.round(v) || 0));
+  /* el mismo formato que fC del portal (₡ 123,4 M · ₡ 850 mil); el texto de cada KAM viene del propio portal, esto es solo para el total */
+  const monto = (v, sim) => { if (v == null || !isFinite(v)) return '—'; const a = Math.abs(v); return sim + (a >= 1e6 ? fino(nfA1.format(v / 1e6)) + ' M' : a >= 1e4 ? fino(nfA.format(v / 1e3)) + ' mil' : fino(nfA.format(v))); };
+  const pctTxt = v => { if (v == null || !isFinite(v)) return '—'; const r = Math.round(v * 100); return (r > 0 ? '▲ +' : r < 0 ? '▼ −' : '') + fino(nfA.format(Math.abs(r))) + ' %'; };
+  const quienTxt = por => String(por || '').split('@')[0];
+  const COLOR_KAM = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];      // categórica validada (dataviz), en orden fijo por KAM
+
+  async function leerAvance(c) {
+    if (DEMO) {      // demostración: datos.json local y la captura que se guardó en esta pestaña (sessionStorage)
+      const r = await fetch(`/_local/${encodeURIComponent(c.kam)}/datos.json`); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const D = await r.json(), prev = demoPrevio(D);
+      return { datos: D, datosEn: r.headers.get('Last-Modified'), captura: prev ? prev.datos : null };
+    }
+    const d = await leerJson(c, 'datos.json'); if (!d) throw new Error('No se encontró datos.json');
+    const cap = await leerJson(c, archCaptura(d.datos));
+    return { datos: d.datos, datosEn: d.modificado, captura: cap ? cap.datos : null };
+  }
+  function calcularAvance(x) {
+    const cap = x.captura, lineas = (cap && cap.lineas) || {}, listo = !!cap && cap.estado === 'listo';
+    const k = window.iniciarPortal({ modoCalculo: 'avance', datos: x.datos, lineas });      // app.js › app_1_base.js (modo cálculo)
+    if (!k || k.forecast == null) throw new Error('Esta versión de la página no trae el cálculo del avance');
+    return Object.assign(k, {
+      estado: !cap ? 'sin' : listo ? 'listo' : 'borrador', lineas: Object.keys(lineas).length,
+      en: cap ? (listo ? cap.listoEn || cap.en : cap.en) || null : null, por: cap ? (listo ? cap.listoPor || cap.por : cap.por) || null : null,
+      historial: cap && Array.isArray(cap.historial) ? cap.historial.filter(h => h && h.en) : [], datosEn: x.datosEn || null,
+    });
+  }
+  /* días que faltan para el cierre: por calendario (hoy 9-dic y cierre 31-dic = 22 días) */
+  function diasCierre(f) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f || ''))) return null;
+    const h = new Date(), hoy = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate());
+    return Math.round((Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10)) - hoy) / 864e5);
+  }
+
+  function avance(lista, persona, jefe) {
+    const raiz = $('#avance');
+    if (!raiz) { acceso('Esta versión de la página no trae la vista de avance.', 'Intentar de nuevo', () => location.reload()); return; }
+    document.title = 'Forecast · Avance de los KAM';
+    $('#acceso').hidden = true; $('#inicio').hidden = true; raiz.hidden = false;
+    const enlace = kam => { const q = new URLSearchParams(PARAMS); q.delete('avance'); q.delete('editar'); q.set('kam', kam); return '?' + q.toString(); };
+    const filas = lista.map((c, i) => ({ c, i, estado: 'cargando', r: null, error: null }));
+    const qBI = new URLSearchParams(PARAMS); qBI.delete('avance'); qBI.delete('kam');
+    raiz.innerHTML = `<div class="av-cab"><div><small>Brinova · Forecast por KAM</small><h1>Avance del forecast</h1><p id="av-sub">Leyendo OneDrive…</p></div>
+      <div class="ui-btns">${jefe ? '' : `<a class="btn" href="?${escH(qBI.toString())}" id="av-bi">Vista de BI</a>`}<button type="button" class="btn" id="av-act">Actualizar</button>${pca ? '<button type="button" class="btn" id="av-salir">Salir</button>' : ''}</div></div>
+      <div class="ui-cards" id="av-cards"></div>
+      <h2 class="av-h2">Por KAM</h2>
+      <div class="ui-tabla-w" role="region" aria-label="Avance por KAM" tabindex="0"><table class="ui-tabla av-tabla" id="av-tabla">
+        <colgroup><col class="w-112"><col class="w-112"><col class="w-160"><col class="w-96"><col><col class="w-144"><col class="w-128"><col class="w-96"><col class="w-112"></colgroup>
+        <thead><tr><th scope="col">KAM</th><th scope="col">Estado</th><th scope="col">Productos listos</th><th scope="col" class="n">Líneas cambiadas</th><th scope="col">Último guardado</th><th scope="col" class="n" id="av-th-fc">Forecast capturado</th><th scope="col" class="n">Estimado del sistema</th><th scope="col" class="n">Diferencia</th><th scope="col">Datos del</th></tr></thead>
+        <tbody id="av-filas"></tbody><tfoot id="av-total"></tfoot></table></div>
+      <p class="small muted av-nota" id="av-nota"></p>
+      <h2 class="av-h2">Avance por semana</h2>
+      <div class="av-sem" id="av-sem"></div>
+      <p class="small muted av-nota" id="av-quien"></p>`;
+    $('#av-act').onclick = () => location.reload();
+    if (pca) $('#av-salir').onclick = salir;
+    $('#av-quien').textContent = `Entraste como ${persona.nombre}${persona.correo && persona.correo !== persona.nombre ? ' (' + persona.correo + ')' : ''}. ` + (jefe ? 'Vista de solo lectura: desde aquí no se cambia nada.' : 'Vista de BI: la misma que ve jefatura.');
+    const pinta = () => pintarAvance(filas, enlace);
+    pinta();
+    filas.forEach(f => {
+      leerAvance(f.c).then(x => { f.r = calcularAvance(x); f.estado = 'ok'; }).catch(e => { f.estado = 'error'; f.error = String(e && e.message || e); }).finally(pinta);
+    });
+    const ir = ev => { const tr = ev.target.closest && ev.target.closest('tr[data-kam]'); if (!tr || ev.target.closest('a')) return; location.search = enlace(tr.dataset.kam).slice(1); };
+    $('#av-filas').addEventListener('click', ir);
+  }
+
+  function pintarAvance(filas, enlace) {
+    const ok = filas.filter(f => f.estado === 'ok').map(f => f.r), cargando = filas.filter(f => f.estado === 'cargando').length;
+    const ref = ok[0] || null;
+    /* encabezado */
+    const sub = [];
+    if (ref) sub.push(`Ciclo ${mesTxt(ref.ciclo)} · forecast de ${ref.mesesTxt}`);
+    sub.push(cargando ? `cargando ${cargando} de ${filas.length} KAM…` : 'leído en vivo de OneDrive a las ' + new Date().toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' }));
+    $('#av-sub').textContent = sub.join(' · ');
+    /* tarjetas: empresa */
+    const tot = ok.reduce((a, r) => ({ fc: a.fc + r.forecast, est: a.est + r.estimado, listos: a.listos + r.listos, prods: a.prods + r.productos, lineas: a.lineas + r.lineas }), { fc: 0, est: 0, listos: 0, prods: 0, lineas: 0 });
+    const dif = tot.est > 0 ? tot.fc / tot.est - 1 : null;
+    const nL = ok.filter(r => r.estado === 'listo').length, nB = ok.filter(r => r.estado === 'borrador').length, nS = ok.filter(r => r.estado === 'sin').length;
+    const completo = !cargando && ok.length === filas.length, parcial = completo ? '' : ` <span class="av-parcial">(${ok.length} de ${filas.length} KAM)</span>`;
+    const dias = ref ? diasCierre(ref.capturaHasta) : null;
+    const card = (l, v, n, cls) => `<div class="ui-card"><span class="ui-card-l">${l}</span><span class="ui-card-v">${v}</span><span class="ui-card-n${cls ? ' ' + cls : ''}">${n || '&nbsp;'}</span></div>`;
+    $('#av-cards').innerHTML = !ok.length ? card('Forecast capturado · empresa', '…', 'cargando') + card('Contra el estimado del sistema', '…', '') + card('KAM listos', '…', '') + card('Cierre del ciclo', '…', '')
+      : card('Forecast capturado · empresa', monto(tot.fc, '₡') + parcial, `${escH(ref.mesesTxt)} · a precio de lista`)
+      + card('Contra el estimado del sistema', escH(pctTxt(dif)), `Estimado ${monto(tot.est, '₡')}`, dif != null && Math.abs(dif) > 0.5 ? 'warn' : '')
+      + card('KAM listos', `${nL} de ${filas.length}`, [nB ? `${nB} en borrador` : '', nS ? `${nS} sin capturar` : '', cargando ? `${cargando} cargando` : ''].filter(Boolean).join(' · ') || 'todos marcaron su forecast como listo', '')
+      + card('Cierre del ciclo', dias == null ? '—' : dias > 1 ? `${dias} días` : dias === 1 ? '1 día' : dias === 0 ? 'Hoy' : 'Cerrado',
+        dias == null ? '' : (dias >= 0 ? 'la captura cierra el ' : 'la captura cerró el ') + diaTxt(ref.capturaHasta), dias != null && dias <= 5 ? 'warn' : '');
+    /* filas */
+    const hayUsd = ok.some(r => r.usdPorDefecto);
+    $('#av-filas').innerHTML = filas.map(f => {
+      const nk = f.r && f.r.kam ? f.r.kam : titulo(f.c.kam);
+      const nom = `<th scope="row"><a href="${escH(enlace(f.c.kam))}" title="Abrir el portal de ${escH(nk)} en solo lectura">${escH(nk)}</a></th>`;
+      if (f.estado === 'cargando') return `<tr data-kam="${escH(f.c.kam)}">${nom}<td colspan="8" class="muted"><span class="av-cargando" role="status">Cargando sus datos…</span></td></tr>`;
+      if (f.estado === 'error') return `<tr data-kam="${escH(f.c.kam)}">${nom}<td colspan="8" class="envuelve"><span class="pill bad">No se pudo leer</span> <small class="muted">${escH(f.error)}</small></td></tr>`;
+      const r = f.r, pill = r.estado === 'listo' ? '<span class="pill good">✓ Listo</span>' : r.estado === 'borrador' ? '<span class="pill warn">En borrador</span>' : '<span class="pill">Sin capturar</span>';
+      const pct = r.productos ? r.listos / r.productos : 0;
+      const usd = r.usdPorDefecto && r.usd;
+      const fc = usd ? `${escH(r.usd.kam)}<small class="av-sub2">${escH(r.crc.kam)}</small>` : escH(r.crc.kam);
+      const est = usd ? `${escH(r.usd.est)}<small class="av-sub2">${escH(r.crc.est)}</small>` : escH(r.crc.est);
+      const titEst = 'Pronóstico estimado del sistema para los mismos meses' + (r.sinFcstTxt ? ` (sin ${r.sinFcstTxt}, que todavía no tiene forecast; con todos los meses: ${r.crc.estTodo})` : '');
+      const lejos = r.dif != null && Math.abs(r.dif) > 0.5;
+      return `<tr data-kam="${escH(f.c.kam)}">${nom}<td>${pill}</td>`
+        + `<td><span class="av-prog" title="${escH(`${r.listos} de ${r.productos} productos marcados como listos · ${r.progreso} en progreso · ${r.pendientes} sin tocar`)}"><span class="av-barra" aria-hidden="true"><span style="width:${(pct * 100).toFixed(1)}%"></span></span><span class="n">${entero(r.listos)} de ${entero(r.productos)}</span></span></td>`
+        + `<td class="n">${entero(r.lineas)}</td>`
+        + `<td class="envuelve">${r.en ? `${escH(diaTxt(r.en))} ${escH(horaTxt(r.en))}${r.por ? `<small class="av-sub2" title="${escH(r.por)}">${escH(quienTxt(r.por))}</small>` : ''}` : '<span class="muted">todavía no ha guardado</span>'}</td>`
+        + `<td class="n envuelve"${usd ? ` title="${escH('En dólares, como lo ve el KAM; debajo en colones (tipo de cambio ' + r.tc + ')')}"` : ''}>${fc}</td>`
+        + `<td class="n envuelve" title="${escH(titEst)}">${est}</td>`
+        + `<td class="n${lejos ? ' av-lejos' : ''}"${lejos ? ' title="Más de 50 % lejos del estimado"' : ''}>${escH(r.difTxt)}</td>`
+        + `<td class="envuelve">${escH(diaTxt(r.generado || r.datosEn))}<small class="av-sub2">${escH(horaTxt(r.generado || r.datosEn))}</small></td></tr>`;
+    }).join('');
+    $('#av-th-fc').title = 'Formulario vigente más lo que el KAM guardó en el portal, a precio de lista' + (hayUsd ? '. Exportación en US$, con su equivalente en ₡ debajo' : '');
+    $('#av-total').innerHTML = ok.length ? `<tr><th scope="row">Empresa</th><td>${nL} de ${filas.length} listos</td><td><span class="av-prog"><span class="av-barra" aria-hidden="true"><span style="width:${(tot.prods ? tot.listos / tot.prods * 100 : 0).toFixed(1)}%"></span></span><span class="n">${entero(tot.listos)} de ${entero(tot.prods)}</span></span></td><td class="n">${entero(tot.lineas)}</td><td></td>`
+      + `<td class="n">${monto(tot.fc, '₡')}</td><td class="n">${monto(tot.est, '₡')}</td><td class="n">${escH(pctTxt(dif))}</td><td>${completo ? '' : '<small class="muted">parcial</small>'}</td></tr>` : '';
+    $('#av-nota').textContent = 'Toca un KAM para ver su portal en solo lectura. Forecast capturado = su formulario vigente más lo que guardó en el portal'
+      + (ref ? `, meses ${ref.mesesTxt}` : '') + ', en colones a precio de lista' + (hayUsd ? ' (exportación en dólares, con los colones debajo)' : '')
+      + '. Diferencia = contra el pronóstico estimado del sistema de los mismos meses. Productos listos = los que el KAM ya revisó y marcó.';
+    pintarSemanas(filas, completo);
+  }
+
+  /* ---------- avance por semana (captura › historial) ---------- */
+  const SEM = { metrica: 'listos' };
+  const lunesDe = f => { const d = new Date(f); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+  function semanas(filas) {
+    const con = filas.filter(f => f.estado === 'ok' && f.r.historial.length);
+    if (!con.length) return null;
+    const t0 = lunesDe(Math.min(...con.flatMap(f => f.r.historial.map(h => Date.parse(h.en))).filter(isFinite)));
+    const ws = []; for (let w = new Date(t0); w <= new Date(); w.setDate(w.getDate() + 7)) ws.push(new Date(w));
+    const series = filas.filter(f => f.estado === 'ok').map(f => {
+      const hs = f.r.historial.slice().sort((a, b) => String(a.en).localeCompare(String(b.en)));
+      const pts = ws.map(w => { const fin = +w + 7 * 864e5, h = hs.filter(x => Date.parse(x.en) < fin).pop(); if (!h) return null;
+        const prods = +h.productos || f.r.productos || 0;
+        return { listos: +h.listos || 0, productos: prods, pct: prods ? (+h.listos || 0) / prods : 0, lineas: +h.lineas || 0, en: h.en }; });
+      return { kam: f.c.kam, nombre: f.r.kam || titulo(f.c.kam), color: COLOR_KAM[f.i % COLOR_KAM.length], pts };
+    });
+    return { ws, series };
+  }
+  function pintarSemanas(filas, completo) {
+    const caja = $('#av-sem'); if (!caja) return;
+    const s = semanas(filas);
+    if (!s) { caja.innerHTML = `<p class="av-vacio">${completo ? 'El avance por semana empieza a registrarse desde hoy: cada vez que un KAM guarde, queda una marca y aquí se va dibujando semana a semana.' : 'Cargando…'}</p>`; return; }
+    const M = SEM.metrica, val = p => M === 'listos' ? p.pct * 100 : p.lineas;
+    const max = M === 'listos' ? 100 : Math.max(10, ...s.series.flatMap(x => x.pts.filter(Boolean).map(val)));
+    const top = M === 'listos' ? 100 : (() => { const e = Math.pow(10, Math.floor(Math.log10(max))), k = [1, 2, 2.5, 5, 10].find(k => k * e >= max); return k * e; })();
+    const W = 760, H = 220, L = 48, R = 150, T = 14, B = 30, pw = W - L - R, ph = H - T - B;
+    const x = i => s.ws.length === 1 ? L + pw / 2 : L + i * pw / (s.ws.length - 1), y = v => T + ph - v / top * ph;
+    const fmtV = v => M === 'listos' ? fino((v > 0 && v < 10 ? nfA1 : nfA).format(v > 0 && v < 10 ? Math.round(v * 10) / 10 : Math.round(v))) + ' %' : entero(v);
+    let g = '';
+    [0, 0.5, 1].forEach(t => { const yy = y(top * t); g += `<line x1="${L}" x2="${L + pw}" y1="${yy}" y2="${yy}" class="av-grid"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" class="av-eje">${escH(fmtV(top * t))}</text>`; });
+    const paso = Math.ceil(s.ws.length / 8);
+    s.ws.forEach((w, i) => { if (i % paso && i !== s.ws.length - 1) return; g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="av-eje">${escH(diaTxt(w).replace(/ \d{2}$/, ''))}</text>`; });
+    const etiquetas = [];
+    s.series.forEach(se => {
+      const ps = se.pts.map((p, i) => p ? [x(i), y(val(p)), p, i] : null).filter(Boolean); if (!ps.length) return;
+      if (ps.length > 1) g += `<path d="${ps.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      ps.forEach(p => { g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${se.color}" stroke="#fff" stroke-width="2"><title>${escH(`${se.nombre} · semana del ${diaTxt(s.ws[p[3]])}: ${p[2].listos} de ${p[2].productos} productos listos (${fmtV(p[2].pct * 100)}) · ${p[2].lineas} ${p[2].lineas === 1 ? 'línea cambiada' : 'líneas cambiadas'}`)}</title></circle>`; });
+      const u = ps[ps.length - 1]; etiquetas.push({ y: u[1], x: u[0], txt: `${se.nombre} ${fmtV(val(u[2]))}`, color: se.color });
+    });
+    etiquetas.sort((a, b) => a.y - b.y); etiquetas.forEach((e, i) => { e.ly = Math.max(e.y, i ? etiquetas[i - 1].ly + 15 : T + 4); });
+    const exceso = etiquetas.length ? etiquetas[etiquetas.length - 1].ly - (T + ph + 4) : 0; if (exceso > 0) etiquetas.forEach(e => { e.ly -= exceso; });
+    etiquetas.forEach(e => { g += `<circle cx="${L + pw + 14}" cy="${(e.ly - 4).toFixed(1)}" r="4" fill="${e.color}"/><text x="${L + pw + 22}" y="${e.ly.toFixed(1)}" class="av-et">${escH(e.txt)}</text>`; });
+    const tabla = `<details class="av-det"><summary>Ver en tabla</summary><div class="ui-tabla-w"><table class="ui-tabla compacta"><thead><tr><th scope="col">Semana del</th>${s.series.map(se => `<th scope="col" class="n">${escH(se.nombre)}</th>`).join('')}</tr></thead><tbody>`
+      + s.ws.map((w, i) => `<tr><th scope="row">${escH(diaTxt(w))}</th>${s.series.map(se => { const p = se.pts[i]; return `<td class="n">${p ? `${entero(p.listos)} de ${entero(p.productos)} listos · ${entero(p.lineas)} ${p.lineas === 1 ? 'línea' : 'líneas'}` : '—'}</td>`; }).join('')}</tr>`).join('') + '</tbody></table></div></details>';
+    caja.innerHTML = `<div class="av-sem-cab"><p class="small muted">${M === 'listos' ? 'Porcentaje de productos listos al cierre de cada semana (acumulado)' : 'Líneas cambiadas en el portal al cierre de cada semana (acumulado)'}${s.ws.length === 1 ? ' · primera semana con registro: los puntos se unen a medida que pasen las semanas' : ''}</p>
+      <div class="seg" role="group" aria-label="Qué medir"><button type="button" data-sem="listos" aria-pressed="${M === 'listos'}">Productos listos</button><button type="button" data-sem="lineas" aria-pressed="${M === 'lineas'}">Líneas cambiadas</button></div></div>
+      <svg class="av-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Avance por semana de cada KAM">${g}</svg>${tabla}`;
+    caja.querySelectorAll('[data-sem]').forEach(b => { b.onclick = () => { SEM.metrica = b.dataset.sem; pintarSemanas(filas, completo); }; });
+  }
+
   async function demo() {
-    const kams = await (await fetch('/_local/')).json(), lista = kams.map(k => ({ kam: k })), persona = { correo: 'demo', nombre: PARAMS.get('nombre') || 'Demostración' };
+    /* 9-dic: ?demo&jefatura simula una cuenta de jefatura (el primer correo de config.js › jefatura, o ?jefatura=<correo>). Solo existe en la
+       demostración, que a su vez solo corre en localhost: en la página publicada el rol sale del correo con que se inició sesión. */
+    const jefe = PARAMS.has('jefatura');
+    const kams = await (await fetch('/_local/')).json(), lista = kams.map(k => ({ kam: k }));
+    const persona = jefe ? { correo: (PARAMS.get('jefatura') || 'jefatura@demo').toLowerCase(), nombre: PARAMS.get('nombre') || 'Jefatura Demostración' }
+      : { correo: 'demo', nombre: PARAMS.get('nombre') || 'Demostración' };
     const expo = { kam: EXPO, demo: true };      // el servidor de pruebas sirve EXPORTACION desde 14 EXPORTACION/_pruebas
-    if (PARAMS.has('ordenes')) return abrirOrdenes(expo, persona, lista);
+    if (PARAMS.has('ordenes') && !jefe) return abrirOrdenes(expo, persona, lista);
     const kam = (PARAMS.get('kam') || '').toUpperCase();
+    if (!kam && (jefe || PARAMS.has('avance'))) return avance(lista, persona, jefe);
     if (!kam) return inicioBI(await Promise.all(lista.map(resumen)), persona, expo);
     const rD = await fetch(`/_local/${kam}/datos.json`), D = await rD.json();
     window.portalDatosEn = rD.headers.get('Last-Modified') || null;      // 094: en la demostración, la fecha del archivo local
-    iniciar(D, almacen(null, D, demoPrevio(D), 'demo'), persona, lista, kam, !PARAMS.has('editar'), null, PARAMS.has('sinOrdenes') ? null : expo);      // 090-UNIDADES: con lo guardado en esta pestaña
+    const lectura = jefe || !PARAMS.has('editar');
+    iniciar(D, almacen(null, D, demoPrevio(D), persona.correo, lectura), persona, lista, kam, lectura, null, jefe || PARAMS.has('sinOrdenes') ? null : expo, jefe);      // 090-UNIDADES: con lo guardado en esta pestaña
   }
 
   async function principal() {
@@ -356,17 +594,19 @@
     let lista;
     try { lista = await carpetas(); }
     catch (e) { informar({ paso: 'carpetas', cuenta: persona.correo, error: String(e.message || e) }); acceso('No se pudo consultar OneDrive.', 'Intentar de nuevo', () => location.reload(), String(e.message || e)); return; }
-    const prueba = { en: new Date().toISOString(), origen: location.origin, cuenta: persona.correo, carpetas: lista };
-    const expo = lista.find(x => x.kam === EXPO) || null, kams = lista.filter(x => x.kam !== EXPO);      // 25-nov: rol EXPORTACION
+    const jefe = await esJefe(persona.correo);                    // 9-dic: rol JEFATURA (config.js › jefatura): solo lectura, inicio = avance
+    const prueba = { en: new Date().toISOString(), origen: location.origin, cuenta: persona.correo, carpetas: lista, jefatura: jefe };
+    const expo = jefe ? null : lista.find(x => x.kam === EXPO) || null, kams = lista.filter(x => x.kam !== EXPO);      // 25-nov: rol EXPORTACION (jefatura no edita órdenes)
     if (expo && (PARAMS.has('ordenes') || !kams.length)) { informar(prueba); abrirOrdenes(expo, persona, kams); return; }
     lista = kams;
     if (!lista.length) {
       informar(prueba);
-      acceso(`La cuenta ${persona.correo} todavía no tiene un forecast compartido. Avisa a BI.`, 'Entrar con otra cuenta', () => pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }));
+      acceso(jefe ? `La cuenta ${persona.correo} todavía no ve las carpetas de los KAM. Avisa a BI para que te las comparta.` : `La cuenta ${persona.correo} todavía no tiene un forecast compartido. Avisa a BI.`, 'Entrar con otra cuenta', () => pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }));
       return;
     }
     const pedido = (PARAMS.get('kam') || '').toUpperCase();
     const admin = lista.length > 1;                         // BI: acceso a varias carpetas
+    if ((jefe || (admin && PARAMS.has('avance'))) && !lista.some(x => x.kam === pedido)) { informar(prueba); avance(lista, persona, jefe); return; }
     if (admin && !lista.some(x => x.kam === pedido)) {
       informar(prueba);
       acceso('Revisando el estado de cada KAM…', null);
@@ -374,7 +614,7 @@
       return;
     }
     const c = lista.find(x => x.kam === pedido) || lista[0];
-    const lectura = admin && !PARAMS.has('editar');
+    const lectura = jefe || (admin && !PARAMS.has('editar'));      // jefatura: siempre solo lectura (?editar no cuenta)
     try {
       acceso(`Cargando el forecast de ${titulo(c.kam)}…`, null);
       const t0 = performance.now();
@@ -382,7 +622,7 @@
       if (!datos) throw new Error('No se encontró datos.json en la carpeta de ' + c.kam);
       const captura = await leerJson(c, archCaptura(datos.datos));
       prueba.lectura = { kam: datos.datos.kam, ciclo: datos.datos.ciclo, productos: datos.datos.productos.length, ms: Math.round(performance.now() - t0), capturaPrevia: !!captura };
-      if (LOCAL && PARAMS.has('prueba')) {      // prueba de escritura, solo desde la PC de BI y a pedido: http://localhost:5500/?kam=JULIO&prueba
+      if (LOCAL && PARAMS.has('prueba') && !jefe) {      // prueba de escritura, solo desde la PC de BI y a pedido: http://localhost:5500/?kam=JULIO&prueba
         try {
           await graph('PUT', item(c, 'prueba_escritura.json') + ':/content', JSON.stringify({ prueba: true, en: prueba.en }));
           const v = await leerJson(c, 'prueba_escritura.json');
@@ -392,7 +632,7 @@
       }
       informar(prueba);
       window.portalDatosEn = datos.modificado || null;      // 094: cuándo llegó datos.json a OneDrive (la línea de BI lo muestra)
-      iniciar(datos.datos, almacen(c, datos.datos, captura, persona.correo, lectura), persona, lista, c.kam, lectura, c, expo);
+      iniciar(datos.datos, almacen(c, datos.datos, captura, persona.correo, lectura), persona, lista, c.kam, lectura, c, expo, jefe);
     } catch (e) {
       prueba.error = String(e.message || e); informar(prueba);
       acceso('No se pudo cargar el forecast.', 'Intentar de nuevo', () => location.reload(), String(e.message || e));

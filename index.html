@@ -1573,6 +1573,46 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 .fila-kam .detalle{color:var(--ink-2);font-size:13px}
 .fila-kam .abrir{color:var(--accent);font-weight:500}
 @media (max-width:640px){.fila-kam{grid-template-columns:1fr auto}.fila-kam .detalle{grid-column:1/-1}.fila-kam .abrir{display:none}}
+/* 9-dic · vista de avance (jefatura y BI; portal.js › avance) con el sistema visual del portal 0.10: tarjetas .ui-card y tabla .ui-tabla */
+#avance{max-width:1240px;margin:0 auto;padding:32px var(--margen) 48px}
+#avance small{color:var(--ink-3);font-size:var(--fs-12);letter-spacing:.04em;text-transform:uppercase}
+#avance h1{font-size:var(--fs-24);font-weight:600;margin:4px 0 4px}
+#avance .av-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--sp-16);flex-wrap:wrap;margin-bottom:var(--sp-24)}
+#av-sub{color:var(--ink-2);margin:0;font-variant-numeric:tabular-nums}
+#avance a.btn{text-decoration:none;color:inherit}
+.av-h2{font-size:var(--fs-16);font-weight:600;margin:var(--sp-32) 0 var(--sp-12)}
+.av-parcial{font-size:var(--fs-13);font-weight:500;color:var(--ink-3)}
+.av-tabla tbody tr[data-kam]{cursor:pointer}
+.av-tabla tbody tr[data-kam]:hover>*{background:var(--accent-soft)}
+.av-tabla tbody th a{color:var(--ink);font-weight:600;text-decoration:none}
+.av-tabla tbody th a:hover,.av-tabla tbody th a:focus-visible{color:var(--accent-ink);text-decoration:underline}
+.av-tabla{min-width:1060px}      /* en el celular la tabla se desliza de lado; el nombre del KAM queda fijo */
+.av-tabla td,.av-tabla th{padding-top:6px;padding-bottom:6px}
+.av-tabla thead th{white-space:normal;line-height:1.25}
+.av-tabla tbody th,.av-tabla tfoot th,.av-tabla thead th:first-child{position:sticky;left:0;z-index:2;background:var(--surface)}
+.av-tabla thead th:first-child{z-index:3;background:var(--surface-2)}.av-tabla tfoot th{background:var(--surface-2)}
+#avance .av-sub2{display:block;font-size:var(--fs-12);font-weight:400;color:var(--ink-3);text-transform:none;letter-spacing:0}
+.av-lejos{color:var(--warn)}
+.av-prog{display:flex;align-items:center;gap:var(--sp-8)}
+.av-barra{flex:0 0 56px;height:6px;border-radius:3px;background:var(--neutral-bg);overflow:hidden}
+.av-barra>span{display:block;height:100%;background:var(--good);border-radius:3px}
+.av-cargando::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:av-gira .9s linear infinite;vertical-align:-1px}
+@keyframes av-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.av-cargando::before{animation:none}}
+.av-nota{margin:var(--sp-8) 0 0}
+.av-sem{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-16)}
+.av-sem-cab{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);flex-wrap:wrap;margin-bottom:var(--sp-8)}
+.av-sem-cab p{margin:0}
+.av-vacio{margin:0;color:var(--ink-2)}
+.av-graf{width:100%;height:auto;max-height:260px;display:block}
+.av-graf .av-grid{stroke:var(--line);stroke-width:1}
+.av-graf .av-eje{font-size:11px;fill:var(--ink-3);font-variant-numeric:tabular-nums}
+.av-graf .av-et{font-size:12px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.av-det{margin-top:var(--sp-8)}
+.av-det summary{cursor:pointer;color:var(--accent);font-weight:500;font-size:var(--fs-13)}
+.av-det .ui-tabla-w{margin-top:var(--sp-8)}
+/* jefatura dentro del portal de un KAM: sin "Ver como KAM", sin detalle técnico de BI ni barra de guardado */
+.jefatura #b-comokam,.jefatura #ux-bi-info,.jefatura #k82-barra{display:none!important}
 </style>
 </head>
 <body class="cargando">
@@ -1592,6 +1632,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
   <div id="inicio-lista"></div>
   <button type="button" class="btn" id="inicio-salir" hidden>Salir</button>
 </div>
+<div id="avance" hidden></div>
 <header class="top">
 <!-- rediseño 8-dic (BASE, especificación §1): UNA barra superior para los 4 KAM. Fila 1: marca y KAM · selector de distribuidor/país (segmentado si
      cabe, lista si no; en el celular siempre lista: es el mismo componente #ui-dist) · ciclo, cierre y avance (#t-ciclo) · ₡/US$ (solo exportación)
@@ -1712,9 +1753,9 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
-<script src="config.js?v=c3db3218"></script>
-<script src="app.js?v=8eece51a"></script>
-<script src="portal.js?v=6631272a"></script>
+<script src="config.js?v=be4599d6"></script>
+<script src="app.js?v=7a2e0311"></script>
+<script src="portal.js?v=e519468c"></script>
 </body>
 </html>
 

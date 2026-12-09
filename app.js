@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.2 (9-dic-2026: un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.3 (9-dic-2026: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -1957,7 +1957,7 @@ function pintarDistribuidores() {
     const dias = cl ? resDias(cl, r2) : r2.doh == null ? htmlInv(null, null, { sinDias: '—' }) : htmlInv(r2.doh, reglaInventario(cls), { titulo: 'Todos juntos: inventario en piezas ÷ venta diaria en piezas' });
     const ped = cl ? resPedCel(cl, ps, m) : expo ? (() => { const xs = cls.map(resProx).filter(Boolean), m0 = xs.map(x => x.mes).sort()[0]; return m0 ? `${esc(ml(m0))} · ${xs.filter(x => x.mes === m0).length} ${palabraClase({ plural: xs.filter(x => x.mes === m0).length !== 1, min: true })}` : '—'; })()
       : ocHay() ? (() => { const n = ocCuenta(ps, m); return n.va ? esc(ocCj(n.cajas)) : '<span class="res-mut">sin pedido</span>'; })() : '—';
-    return `<tr${cl && claseInactiva(cl) ? ' class="res-inact"' : ''}><th scope="row"><span class="res-nom">${esc(nom)}</span>${ce ? `<small class="res-ce">${esc(ce)}</small>` : ''}${cl && claseInactiva(cl) ? `<small class="res-tag">${esc(claseEstTxt(cl))}</small>` : ''}</th>`
+    return `<tr${cl && claseInactiva(cl) ? ' class="res-inact"' : ''}><th scope="row"><span class="res-nom">${esc(nom)}</span>${ce ? `<small class="res-ce">${esc(ce)}</small>` : ''}${cl && claseInactiva(cl) ? `<small class="res-tag">${esc(claseEstTxt(cl))}</small>` : ''}${cl && (D.distribuidores[cl] || {}).vigente ? (v => `<small class="res-tag" title="${esc([v.texto, v.inventario].filter(Boolean).join(' '))}">venta heredada de ${esc(String(v.anterior || v.claseOrigen || '').split(' (')[0])}</small>`)(D.distribuidores[cl].vigente) : ''}</th>`
       + `<td class="n" data-l="Venta 3 meses"${v3.nota || v3.etiqueta ? ` title="${esc(v3.etiqueta + (v3.nota ? ' · ' + v3.nota : '') + (v3.var != null ? ' · ' + fP(v3.var) + ' contra el año anterior' : ''))}"` : ''}>${fC(v3.valor)}</td>`
       + `<td class="n res-dias" data-l="Días de inventario">${av ? htmlAvisoIco(av) : ''}${dias}</td>`
       + `<td class="n" data-l="Tu forecast">${fC(r2.kam)}</td>`
