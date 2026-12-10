@@ -5998,7 +5998,7 @@ function detPintarCalc(p) {      // repinta la tarjeta sin cerrar «Explicación
 /* ---------- 6) Ver más ---------- */
 function detHistorialHtml(p) {
   if (!p.cap.length) return '';
-  const ant = detK82('ant'), sig = detK82('sig'), ms = ant.concat([MC], sig), s = sesgoProducto(p);
+  const ant = detK82('ant'), sig = detK82('sig'), ms = [...new Set(ant.concat([MC], sig))], s = sesgoProducto(p);      // 0.10.22: sin repetir el mes en curso (salía «dic 26» dos veces)
   const quien = c => { const r = remote[c.id]; return r && r.en ? 'guardado el ' + fFecha(r.en) + (r.por ? ' · ' + k72Quien(r.por) : '') : 'sin guardar en este ciclo'; };
   return `<div class="det-sh"><h3>Historial de capturas</h3><span class="det-mut">forecast registrado de cada mes (oficial en su momento) y formulario vigente</span></div>
     <div class="det-mm-w"><table class="ui-tabla compacta det-hist" style="--det-n:${ms.length}"><colgroup><col class="det-c-l">${ms.map(() => '<col class="det-c-m">').join('')}</colgroup>
@@ -6094,7 +6094,7 @@ function detTabsHtml(p, act) {
 function detPanHtml(p, k) {
   if (k === 'ped') return `<div class="det-calc-w" id="det-calc-w">${detCalcHtml(p)}</div>`;
   if (k === 'mm') return `<section class="det-sec det-tabla" aria-label="Mes a mes"><p class="det-mut det-mm-l">${esc(detUn(p))} · 12 meses atrás, ${esc(ml(MC))} en curso y los de captura · toca un mes con cálculo para ver su pedido${detMeses().length > 8 ? ' · desliza a la izquierda para ver los meses anteriores' : ''}</p><div id="det-mm">${detTablaHtml(p)}</div></section>`;
-  if (k === 'mas') return `<div class="det-mas-b">${detMasHtml(p)}</div>`;
+  if (k === 'mas') return `<div class="det-masd">${detMasHtml(p)}</div>`;      // 0.10.22: antes det-mas-b, el mismo nombre del botón «más» (heredaba azul, subrayado y sin salto de línea)
   const sinCalc = !r92(p) && p.restriccion && PR92 ? `<p class="det-sin"><b>Sin pedido sugerido</b> <span>${detSinCalcTxt(p)}</span></p>` : '';
   return `<div class="det-cif" id="det-cif">${detCifrasHtml(p)}</div>${sinCalc}
     <section class="det-sec det-graf" aria-labelledby="det-graf-t"><div class="det-sh"><h4 id="det-graf-t">Gráfico mes a mes</h4><span class="det-mut">${esc(detUn(p))} · 12 meses atrás, ${esc(ml(MC))} en curso y los de captura</span></div><div class="chart" id="ch-prod"></div><div class="legend" id="lg-prod"></div></section>`;
