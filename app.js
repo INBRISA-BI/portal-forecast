@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.15 (10-dic-2026: Capturar sin nada que se abra en la lista: panel fijo abajo con el gráfico, los avisos y las acciones del producto donde estás; vuelve la tendencia de 12 meses + estimado en cada fila, con tu forecast; varios códigos: el principal en la fila; 0.10.14: 10-dic-2026: auditoría UI/UX completa por áreas con control final independiente: celular a 360 px, velocidad (abrir categoría, Listo), estado real del guardado, jefatura en celular, editor de Melissa recuperado, errores en palabras; ninguna cifra cambia; 0.10.13: 9/10-dic-2026: el cálculo del pedido de un vistazo (tiene → vende → pedido → cierra con N días, una frase) y la cuenta paso a paso plegada; Capturar con casillas a la vista (campo blanco con contorno), franja de la fila debajo de la casilla activa (usar pedido sugerido o estimado en toda la fila, solo may 27, copiar a la derecha, volver a mi formulario, el aviso en palabras y los datos del globo), sin globo flotante, deshacer y rehacer, pegar un rango de Excel, Mayús+flechas y Supr, «Llenar may 27 vacíos con el pedido sugerido» con confirmación, mes nuevo «vacío», pista sin repetir, columnas de ancho fijo, barra de Guardar abajo en el celular; «Volver a mi formulario» deja vacío el mes sin formulario; 0.10.12: 9-dic-2026: el inventario se rotula en todo el portal con el día real de la foto (INTERMARCA: 7 dic 26), sin «30 nov 26 (foto real del …)»; 0.10.11: 9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.16 (10-dic-2026: sin panel fijo: lo del producto va en su detalle, que se abre solo al tocar el nombre, la fila o el aviso; «Mes a mes» plegado; detalle sin cajas dentro de cajas; 0.10.15: Capturar sin nada que se abra en la lista; vuelve la tendencia de 12 meses + estimado en cada fila, con tu forecast; varios códigos: el principal en la fila; 0.10.14: 10-dic-2026: auditoría UI/UX completa por áreas con control final independiente: celular a 360 px, velocidad (abrir categoría, Listo), estado real del guardado, jefatura en celular, editor de Melissa recuperado, errores en palabras; ninguna cifra cambia; 0.10.13: 9/10-dic-2026: el cálculo del pedido de un vistazo (tiene → vende → pedido → cierra con N días, una frase) y la cuenta paso a paso plegada; Capturar con casillas a la vista (campo blanco con contorno), franja de la fila debajo de la casilla activa (usar pedido sugerido o estimado en toda la fila, solo may 27, copiar a la derecha, volver a mi formulario, el aviso en palabras y los datos del globo), sin globo flotante, deshacer y rehacer, pegar un rango de Excel, Mayús+flechas y Supr, «Llenar may 27 vacíos con el pedido sugerido» con confirmación, mes nuevo «vacío», pista sin repetir, columnas de ancho fijo, barra de Guardar abajo en el celular; «Volver a mi formulario» deja vacío el mes sin formulario; 0.10.12: 9-dic-2026: el inventario se rotula en todo el portal con el día real de la foto (INTERMARCA: 7 dic 26), sin «30 nov 26 (foto real del …)»; 0.10.11: 9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -2561,8 +2561,6 @@ const k82Valor = (c, m) => m < MC ? ((c.kamPasado && c.kamPasado[m] != null) ? c
    (S.capOrden: valor del estimado, caída de venta, días de inventario, distancia al estimado), "juntar los países de cada producto" (S.capJuntar,
    con Todos) y el pedido sugerido de un mes con Todos / Con pedido / Sin pedido (ocMes, S.ocFil, pasaOc de app_2a). */
 let filasGrid = [], prodGrid = [];
-/* 0.10.15 · el producto del panel fijo de abajo (cxDock): pid = producto, id = su línea (código), m = el mes. Queda aunque el foco salga de la grilla */
-const DOCK = { pid: null, id: null, m: null, key: '', leido: false, minE: false, minC: true, avPid: null, avAb: null };
 Object.assign(S, { capCat: '', capOrden: 'valor', capJuntar: false, ocFil: S.ocFil || 'todos' });
 const CAP_ORD = {      // los mismos órdenes que tenía la lista del Resumen
   valor: (a, b) => pv(b, algPz6(b)) - pv(a, algPz6(a)),
@@ -2654,7 +2652,7 @@ function uxAvLista(p) {      // [tipo, texto corto, texto completo]
   return a.sort((x, y) => ord[x[0]] - ord[y[0]]);
 }
 const uxAvIco = (k, n) => { const t = UXT[k]; return `<span class="av ux-avt ${t[0]}" title="${esc(t[2] + ': ' + t[3])}"><span class="ux-avi" aria-hidden="true">${t[1]}</span>${n != null ? '<b>' + n + '</b>' : ''}</span>`; };
-const uxLeyItems = () => `<ul class="cx-ley">${Object.keys(UXT).map(k => `<li>${uxAvIco(k)}<span><b>${esc(UXT[k][2])}.</b> ${esc(UXT[k][3])}</span></li>`).join('')}</ul><p class="small muted">El número junto al ícono es cuántos avisos tiene el producto; toca el ícono para leerlos en el panel de abajo. Los avisos de unidades se resuelven ahí mismo con "Es correcto" o "Corregir".</p>`;
+const uxLeyItems = () => `<ul class="cx-ley">${Object.keys(UXT).map(k => `<li>${uxAvIco(k)}<span><b>${esc(UXT[k][2])}.</b> ${esc(UXT[k][3])}</span></li>`).join('')}</ul><p class="small muted">El número junto al ícono es cuántos avisos tiene el producto; toca el ícono para abrir el detalle del producto con sus avisos. Los avisos de unidades se resuelven ahí mismo con "Es correcto" o "Corregir".</p>`;
 ayudaAgregar('numeros', 'Íconos de la columna Aviso (Capturar)', uxLeyItems);
 ayudaAgregar('capturar', 'La fila de cada producto', () => `<ul class="ayuda-l">
   <li>Cada producto ocupa una fila con las mismas columnas: <b>Listo</b> · <b>Producto</b> · <b>Tendencia</b> (venta real de 12 meses, el estimado y tu forecast, en piezas) · <b>Venta 3M</b> (los 3 últimos meses completos) · <b>Días</b> de inventario · <b>Estimado</b> de ${esc(rango(MK))} · <b>Tu forecast</b> mes a mes · <b>Pedido sugerido</b> · <b>Aviso</b>. Una raya (—) quiere decir que ese dato no aplica.</li>
@@ -2662,15 +2660,16 @@ ayudaAgregar('capturar', 'La fila de cada producto', () => `<ul class="ayuda-l">
   <li>Cada categoría tiene su fila de subtotal en ${esc(monTxt())} a precio de lista; la última fila es el total de lo que muestra la lista.</li>
   <li>Marca la casilla <b>Listo</b> cuando termines un producto: se guarda enseguida y sus casillas quedan bloqueadas hasta que la desmarques.</li>
   <li>Debajo de cada casilla van el pedido sugerido (barra verde) y el estimado (raya morada) de ese mes; si son iguales, una sola cifra con los dos glifos. Tócalos para ponerlos en ese mes.</li>
-  <li>En la lista no se abre nada al tocar. El producto donde estás (la casilla, la fila o su ícono de avisos) se ve en el <b>panel fijo de abajo</b>: su gráfico, sus avisos con "Es correcto" / "Corregir", las acciones de la fila (pedido sugerido o estimado en toda la fila, solo el último mes, copiar el mes a la derecha, volver a tu formulario) y los datos de la casilla (tu forecast anterior, el año pasado, el sell in de 12 meses, el valor). El panel se minimiza con la flecha. El nombre del producto abre su detalle completo debajo de la fila. Alt+Enter: ¿de dónde sale?</li>
+  <li>Al entrar a una casilla no se abre nada. Pasa el mouse por una casilla para ver sus datos (el aviso del pedido de ese mes, tu forecast anterior, el año pasado, el sell in de 12 meses, el valor); Alt+Enter: ¿de dónde sale?</li>
+  <li>El nombre del producto, la fila o su ícono de avisos abren el <b>detalle</b> debajo de la fila (uno a la vez): avisos con "Es correcto" / "Corregir", las acciones (pedido sugerido o estimado en toda la fila, solo el último mes, volver a tu formulario), cifras, gráfico y cálculo del pedido. «Mes a mes» y «Ver más» se despliegan al tocarlos.</li>
   <li>Estado de cada casilla: fondo ámbar con raya = cambiada sin guardar; raya azul = cambiada y guardada; «!» = aviso (tu forecast queda corto, en exceso o la orden va tarde; o posible error de unidades); «vacío» = mes nuevo todavía sin forecast tuyo.</li>
-  <li>Teclado: Tab, Enter (Mayús+Enter sube) y flechas para moverte · Ctrl+V pega un rango copiado de Excel · Mayús+flechas elige varias casillas (Supr las pone en 0, Ctrl+C las copia) · Ctrl+R copia el mes a los meses de la derecha · Ctrl+Z deshace y Ctrl+Y rehace · Esc deja la casilla como estaba · F6 lleva a las acciones del panel de abajo.</li></ul>`);
-/* 0.10.15: el ícono de avisos de la fila ya no abre nada debajo de la fila: lleva el producto al panel fijo de abajo (cxDockIr), donde van sus
-   avisos con su texto, «Es correcto» / «Corregir» y las acciones (antes los avisos se abrían debajo y quedaban abiertos: "se hace un despiche") */
+  <li>Teclado: Tab, Enter (Mayús+Enter sube) y flechas para moverte · Ctrl+V pega un rango copiado de Excel · Mayús+flechas elige varias casillas (Supr las pone en 0, Ctrl+C las copia) · Ctrl+R copia el mes a los meses de la derecha · Ctrl+Z deshace y Ctrl+Y rehace · Esc deja la casilla como estaba · F6 abre el detalle del producto.</li></ul>`);
+/* 0.10.15–0.10.16: el ícono de avisos de la fila ya no despliega los avisos debajo de la fila (quedaban abiertos: "se hace un despiche"): abre el
+   detalle del producto, donde van sus avisos con su texto, «Es correcto» / «Corregir» y las acciones de la fila */
 function k95Avisos(p) {
   const a = uxAvLista(p); if (!a.length) return '';
   const t = UXT[a[0][0]], todo = a.map(([, c, x]) => c === x ? c : c + ': ' + x).join(' · ');
-  return `<button type="button" class="av ux-avt ${t[0]}" data-uxav="${esc(p.id)}" aria-controls="cx-dock" title="${esc(t[2] + (a.length > 1 ? ' y ' + (a.length - 1) + ' aviso' + (a.length > 2 ? 's' : '') + ' más' : '') + ' · ' + todo + '. Toca para verlos en el panel de abajo.')}"><span class="ux-avi" aria-hidden="true">${t[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'} (${esc(t[2])}): ${esc(todo)}. Toca para verlos en el panel de abajo.</span></button>`;
+  return `<button type="button" class="av ux-avt ${t[0]}" data-uxav="${esc(p.id)}" aria-controls="det" title="${esc(t[2] + (a.length > 1 ? ' y ' + (a.length - 1) + ' aviso' + (a.length > 2 ? 's' : '') + ' más' : '') + ' · ' + todo + '. Toca para abrir el detalle con sus avisos.')}"><span class="ux-avi" aria-hidden="true">${t[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'} (${esc(t[2])}): ${esc(todo)}. Toca para abrir el detalle con sus avisos.</span></button>`;
 }
 
 /* ---------- categorías: el mismo orden que Resumen (datos.categorias o más pronóstico estimado arriba); plegadas = las que el KAM cerró ---------- */
@@ -2788,7 +2787,7 @@ const cxEs = (p, u) => cxCel('c-es', 'Estimado', cxEsIn(p, u));
    lleva las casillas del código PRINCIPAL (su código y su unidad a la vista, «+1 código ↓») y los otros códigos van debajo, una línea cada uno, en
    su unidad. Nunca se suman códigos de unidades distintas. Antes (0.10.8–0.10.14, "bloque sin suma") el producto era un encabezado sin números y
    cada código una fila: 3 filas por producto. Venta, días, estimado y pedido de la fila son del producto completo, en la unidad del principal.
-   Sin franja ni avisos debajo: lo del producto donde estás va en el panel fijo de abajo (cxDock). */
+   Sin franja ni avisos debajo de la fila: lo del producto va en su detalle (0.10.16). */
 const cxPrinc = p => p.cap.find(c => c.cod === p.principal) || p.cap[0];
 function cxFilaProd(p) {
   const multi = p.cap.length > 1, c0 = cxPrinc(p), u = (c0 && c0.pzPorU) || 1, est = k72Estado(p), nm = nombreProducto(p), otros = p.cap.length - 1;
@@ -2811,7 +2810,7 @@ function cxFilaCod(p, c) {
 function cxProd(p) {
   const c0 = cxPrinc(p), otros = p.cap.filter(c => c !== c0);
   filasGrid.push(c0.id); otros.forEach(c => filasGrid.push(c.id));
-  let h = `<div class="pr${k72Cerrado(p) ? ' listo' : ''}${otros.length ? ' multi' : ''}${S.abierto === p.id ? ' det-on' : ''}${DOCK.pid === p.id ? ' cx-act' : ''}" data-g="${esc(p.id)}" role="rowgroup">` + cxFilaProd(p);
+  let h = `<div class="pr${k72Cerrado(p) ? ' listo' : ''}${otros.length ? ' multi' : ''}${S.abierto === p.id ? ' det-on' : ''}" data-g="${esc(p.id)}" role="rowgroup">` + cxFilaProd(p);
   otros.forEach(c => { h += cxFilaCod(p, c); });
   return h + '</div>';
 }
@@ -2906,7 +2905,7 @@ function k94Refrescar(p) {
   { const x = g.querySelector('[data-gt]'); if (x) { const h = cxTendDe([p]); if (x._h !== h) { x.innerHTML = h; x._h = h; } } }      // 0.10.15: los puntos de tu forecast
   const ck = g.querySelector('.cx-ck'); if (ck) ck.classList.toggle('prog', k72Estado(p) === 'progreso');
   cxEstadosProd(p, false);      // 0.10.13: aviso, «vacío» y estado de cada casilla mientras escribes
-  if (DOCK.pid === p.id) cxAcciones();      // 0.10.15: el panel de abajo, si muestra este producto
+  if (CX.foco && LINES[CX.foco.id] && LINES[CX.foco.id].p === p) cxAcciones();
 }
 /* 0.10.8 · tocar el pedido sugerido o el estimado de debajo de una casilla lo copia a ESE mes (el mismo camino que escribirlo: setKam, sin guardar
    hasta tocar Guardar). Solo mouse o toque (tabindex=-1: Tab sigue de casilla en casilla); con el teclado, el número se lee en la casilla
@@ -3070,11 +3069,12 @@ function pintarResumenCap() {
 document.addEventListener('click', ev => {
   const t = ev.target; if (!t.closest || !t.closest('#grid') || t.closest('#det')) return;
   const b = t.closest('[data-cap-det]');
-  if (b) { cxDockIr(PID[b.dataset.capDet]); detAlternar(b.dataset.capDet, { fila: true }); cxAcciones(); return; }
+  if (b) { detAlternar(b.dataset.capDet, { fila: true }); return; }
   const fila = t.closest('.cr[data-gp]');
   if (!fila || t.closest('input,button,a,textarea,select,label,.c-m,.c-ck')) return;
   const s = window.getSelection && String(window.getSelection()), ae = document.activeElement; if (s && s.length > 1 && !(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName))) return;      // seleccionar texto no cambia nada (lo elegido dentro de una casilla no cuenta)
-  cxDockIr(PID[fila.dataset.gp], { abrir: !cxCelular() });      // 0.10.15: tocar la fila lleva el producto al panel de abajo (antes abría el detalle debajo de la fila); el detalle, con el nombre
+  const nb2 = fila.closest('.pr') && fila.closest('.pr').querySelector('[data-cap-det]'); if (nb2) nb2.focus({ preventScroll: true, focusVisible: false });
+  detAlternar(fila.dataset.gp, { fila: true });      // el detalle debajo de la fila (uno a la vez; tocar otra vez lo cierra)
 });
 
 /* ---------- datos de una casilla (los que traía el globo de la 094; 0.10.13: van en la franja de la fila, sin globo flotante) ---------- */
@@ -3285,23 +3285,16 @@ const cxSelQuitar = () => { if (CX.sel) { CX.sel = null; cxSelPintar(); cxAccion
 function cxMarcarFoco() {
   document.querySelectorAll('#grid .cx-fila').forEach(e => e.classList.remove('cx-fila'));
   const f = CX.foco; if (f && f.el.isConnected) { const row = f.el.closest('.cr'); if (row) row.classList.add('cx-fila'); }
-  cxMarcarAct();
-}
-/* 0.10.15: el producto que muestra el panel de abajo lleva una raya azul a la izquierda (sin moverse: nada cambia de alto) */
-function cxMarcarAct() {
-  const pid = DOCK.pid; document.querySelectorAll('#grid .pr.cx-act').forEach(x => { if (x.dataset.g !== pid) x.classList.remove('cx-act'); });
-  const g = pid && GEL.get(pid); if (g && !g.classList.contains('cx-act')) g.classList.add('cx-act');
 }
 document.addEventListener('focusin', ev => {
   const el = ev.target;
   if (cxEsInp(el)) {
     if (!CX.porTab) CX.tabIni = null; CX.porTab = false;      // 0.10.14: la pasada con Tab se corta si la casilla llega por clic, flechas o Enter
     if (!CX.foco || CX.foco.el !== el) { cxConfirmar(); CX.foco = { id: el.dataset.line, m: el.dataset.mes, el }; CX.ent = { id: el.dataset.line, m: el.dataset.mes, antes: cxFoto(el.dataset.line, el.dataset.mes) }; }
-    { const L = LINES[el.dataset.line]; if (L) { DOCK.pid = L.p.id; DOCK.id = el.dataset.line; DOCK.m = el.dataset.mes; } }      // 0.10.15: el panel de abajo sigue a la casilla
     if (!CX.mayus) cxSelQuitar();
     cxMarcarFoco(); cxAcciones(); requestAnimationFrame(() => cxAVista(el)); return;
   }
-  if (el.closest && el.closest('#cx-dock, #cx-dlg, #cx-movil, #cx-undo, #cx-nuevo')) return;
+  if (el.closest && el.closest('#cx-dlg, #cx-movil, #cx-undo, #cx-nuevo')) return;
   if (CX.foco) { cxConfirmar(); CX.foco = null; CX.ent = null; cxSelQuitar(); cxMarcarFoco(); cxAcciones(); }
 });
 document.addEventListener('input', ev => { if (CX.sel && cxEsInp(ev.target)) cxSelQuitar(); });
@@ -3313,7 +3306,7 @@ document.addEventListener('pointerup', cxSoltar, true); document.addEventListene
 document.addEventListener('click', () => { if (CX.abajo) cxSoltar(); }, true);
 document.addEventListener('mousedown', ev => {
   const t = ev.target; if (!t.closest) return;
-  if (t.closest('#cx-franja button, #cxd-cab button, #cx-undo button, #grid [data-cp]')) { ev.preventDefault(); return; }
+  if (t.closest('#cx-undo button, #grid [data-cp]')) { ev.preventDefault(); return; }
   const x = t.closest('#grid .c-m[data-c]'), i = x && x.querySelector('.inp');      // Mayús+clic: elige desde la casilla activa hasta esta
   if (i && ev.shiftKey && CX.foco) { ev.preventDefault(); if (!CX.sel) CX.sel = { a: [CX.foco.id, CX.foco.m], b: null }; CX.sel.b = [i.dataset.line, i.dataset.mes]; cxSelPintar(); cxAcciones(); }
   else if (x && CX.sel) cxSelQuitar();
@@ -3365,10 +3358,10 @@ document.addEventListener('copy', ev => {
 }, true);
 
 /* ---------- acciones de la fila (la línea de la casilla activa) ---------- */
-/* 0.10.15: las acciones del panel valen también sin una casilla con foco (el producto llegó al panel desde su ícono de avisos o tocando su fila) */
-const cxCtx = () => (CX.foco && CX.foco.el.isConnected && LINES[CX.foco.id]) ? CX.foco : cxDockCtx();
-function cxCopiarDerecha() {
-  const f = cxCtx(); if (!f) return;
+/* la casilla activa; 0.10.16: las acciones del detalle traen su línea (data-cx-l) */
+const cxCtx = () => (CX.foco && CX.foco.el.isConnected && LINES[CX.foco.id]) ? CX.foco : null;
+function cxCopiarDerecha(fx) {
+  const f = fx || cxCtx(); if (!f) return;
   const r = cxSelRect(), cambios = [], desde = r && r.n > 1 ? MK[r.m0] : f.m;
   if (r && r.n > 1 && r.m1 > r.m0) { for (let i = r.i0; i <= r.i1; i++) { const id = r.orden[i], v = kamU(LINES[id].c, MK[r.m0]); for (let j = r.m0 + 1; j <= r.m1; j++) cambios.push({ id, m: MK[j], v }); } }
   else { const v = kamU(LINES[f.id].c, f.m); MK.slice(MK.indexOf(f.m) + 1).forEach(m => cambios.push({ id: f.id, m, v })); }
@@ -3382,12 +3375,12 @@ function cxCopiarAbajo() {
   for (let j = r.m0; j <= r.m1; j++) { const v = kamU(LINES[r.orden[r.i0]].c, MK[j]); for (let i = r.i0 + 1; i <= r.i1; i++) cambios.push({ id: r.orden[i], m: MK[j], v }); }
   const res = cxAplicar('Copiar hacia abajo', cambios); cxAnunciar(`Se copió hacia abajo en ${fN(res.n)} casillas (sin guardar)`); return true;
 }
-function cxAccion(a) {
+function cxAccion(a, fx) {
   if (a === 'deshacer') return cxDeshacer();
   if (a === 'rehacer') return cxRehacer();
   if (a === 'masiva') return cxMasivaAbrir();
-  const f = cxCtx(); if (!f || !LINES[f.id]) return;
-  if (a === 'der') return cxCopiarDerecha();
+  const f = fx || cxCtx(); if (!f || !LINES[f.id]) return;
+  if (a === 'der') return cxCopiarDerecha(f);
   if (a === 'exp') { abrirExp(EXP.cel({ c: f.id, m: f.m })); return; }
   const { p, c } = LINES[f.id], ms = MK.filter(editable), ult = cxUlt(), bl = cxBloqueo(p, f.m);
   if (bl) { toast(bl); cxAnunciar(bl); return; }
@@ -3408,26 +3401,15 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('[data-cx-a]'); if (!b) return;
   ev.preventDefault();
   if (b.getAttribute('aria-disabled') === 'true') { const t = b.dataset.porque || b.title || 'No se puede'; toast(t); cxAnunciar(t); return; }
-  cxAccion(b.dataset.cxA);
+  cxAccion(b.dataset.cxA, b.dataset.cxL && LINES[b.dataset.cxL] ? { id: b.dataset.cxL, m: b.dataset.cxM || MK[0], el: null } : null);
 });
 
 /* ---------- teclado de la grilla (fase de captura: antes que app_9) ---------- */
-const cxBotones = () => [...document.querySelectorAll('#cx-franja [role="toolbar"] button')];
 document.addEventListener('keydown', ev => {
   const t = ev.target, key = ev.key, ctrl = ev.ctrlKey || ev.metaKey;
   if (ev.isComposing || S.vista !== 'capturar') return;
-  /* F6: de la casilla a las acciones de su fila y de vuelta (Esc también vuelve) */
-  const enBarra = t.closest && t.closest('#cx-franja [role="toolbar"]');
-  if (key === 'F6' || (key === 'Escape' && enBarra)) {
-    if (t.closest && t.closest('#cx-franja')) { ev.preventDefault(); if (CX.foco && CX.foco.el.isConnected) cxEnfocar(CX.foco.el); return; }
-    if (cxEsInp(t) && cxDockMin()) { cxDockMinPoner(false); cxDock(); }      // 0.10.15: con el panel minimizado, F6 lo abre
-    const bs = cxBotones(); if (cxEsInp(t) && bs.length) { ev.preventDefault(); const b = bs.find(x => x.getAttribute('aria-disabled') !== 'true') || bs[0]; b.tabIndex = 0; b.focus(); return; }
-  }
-  if (enBarra && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(key)) {
-    const bs = cxBotones(), i = bs.indexOf(t.closest('button')); if (i < 0) return; ev.preventDefault();
-    const n = key === 'Home' ? 0 : key === 'End' ? bs.length - 1 : (i + (key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
-    bs.forEach(b => { b.tabIndex = -1; }); bs[n].tabIndex = 0; bs[n].focus(); return;
-  }
+  /* F6 (0.10.16): de la casilla al detalle de su producto (sus acciones van arriba) */
+  if (key === 'F6' && cxEsInp(t)) { ev.preventDefault(); const L = LINES[t.dataset.line]; if (L) { if (S.abierto !== L.p.id || !detVisible()) detAlternar(L.p.id, { fila: true }); requestAnimationFrame(() => { const b = document.querySelector('#det .det-fila-acc button:not([disabled]):not([aria-disabled="true"])') || document.getElementById('det-t'); if (b) b.focus(); }); } return; }
   const texto = t.matches && t.matches(':read-write') && !cxEsInp(t);
   if (ctrl && !ev.altKey && /^[zy]$/i.test(key) && !texto && (cxEsInp(t) || t === document.body || (t.closest && t.closest('#v-capturar')))) {
     ev.preventDefault(); ev.stopImmediatePropagation(); (/y/i.test(key) || ev.shiftKey) ? cxRehacer() : cxDeshacer(); return;
@@ -3519,120 +3501,34 @@ function cxAvisoHtml(f, inf) {
   if (!tp && !a && !inf.unid) return `<div class="cx-fr-av cx-sin">${esc(ml(f.m))}: sin pedido sugerido calculado para este código. ${exp}</div>`;
   return `<div class="cx-fr-av${a ? ' av-' + a.n : ''}">${a ? `<span class="cx-avchip"><span aria-hidden="true">${a.n === 'bad' ? '⚠' : '!'}</span>${esc(a.t)}</span>` : ''}<span class="cx-avx">${inf.unid ? `<span class="cx-tu">${esc(inf.unid)}</span> ` : ''}${tp ? `<b>${esc(tp.b)}</b> ${tp.tu ? `<span class="cx-tu">${esc(tp.tu)}</span> ` : ''}<span class="cx-por">${esc(tp.por)}</span>` : ''}</span>${exp}</div>`;
 }
-/* ---------- 0.10.15 · el panel fijo de abajo (#cx-dock), elegido por la usuaria el 10-dic ----------
-   Pedido: "esa interfaz de la captura está claramente mal hecha, me perdí al subir y bajar… es una mala idea verlo así todo junto al tocar…
-   expandir todo enorme y dejarlos abiertos se hace un despiche rapidísimo". Ahora en la lista NO se abre nada al tocar: ni la franja (0.10.13)
-   ni los avisos (que quedaban abiertos). Lo del producto donde estás va en UN panel fijo abajo, siempre en el mismo lugar:
-   - izquierda: el gráfico del producto (venta real de 12 meses, estimado, tu forecast y el pedido sugerido; la banda = el mes de la casilla;
-     tocar un mes de captura lleva a su casilla);
-   - derecha: el aviso de unidades con «Es correcto» / «Corregir», el aviso del pedido de ese mes en palabras, los demás avisos, las acciones de la
-     fila (pedido sugerido o estimado en toda la fila, solo el último mes, copiar a la derecha, volver al formulario) y los datos de la casilla.
-   Cambia al pasar de casilla, al tocar el ícono de avisos o al tocar la fila (el nombre sigue abriendo el detalle completo debajo de la fila).
-   Se minimiza a una línea (se recuerda: computadora abierto, celular minimizado). La lista no cambia de alto: el panel ocupa el fondo de la pantalla
-   y la fila Total se pega encima. Sin producto en la lista, muestra el primero. */
-const LS_DOCK = 'portal-cx-dock';
-function cxDockMin() {
-  if (!DOCK.leido) { DOCK.leido = true; try { const g = JSON.parse(localStorage.getItem(LS_DOCK) || 'null'); if (g) { DOCK.minE = !!g.e; DOCK.minC = g.c == null ? true : !!g.c; } } catch (e) { } }
-  return cxCelular() ? DOCK.minC : DOCK.minE;
-}
-function cxDockMinPoner(v) { cxDockMin(); if (cxCelular()) DOCK.minC = !!v; else DOCK.minE = !!v; DOCK.key = ''; try { localStorage.setItem(LS_DOCK, JSON.stringify({ e: DOCK.minE, c: DOCK.minC })); } catch (e) { } }
-function cxDockCtx() {      // { id, m, p, c, el } del panel; si su producto ya no está en la lista: el del detalle abierto o el primero de la lista
-  let L = DOCK.id && LINES[DOCK.id];
-  if (!L || !GEL.has(L.p.id)) {
-    const p = (S.abierto && GEL.has(S.abierto) && PID[S.abierto]) || prodGrid.find(x => GEL.has(x.id) && x.cap.length); if (!p) return null;
-    const c = cxPrinc(p); DOCK.pid = p.id; DOCK.id = c.id; DOCK.m = MK.find(m => cxAvisoCelda(p, c, m)) || MK.find(m => cxVac(p, m)) || MK[0]; L = LINES[c.id];
-  }
-  if (!MK.includes(DOCK.m)) DOCK.m = MK[0];
-  DOCK.pid = L.p.id;
-  return { id: DOCK.id, m: DOCK.m, p: L.p, c: L.c, el: cxInp(DOCK.id, DOCK.m) };
-}
-/* lleva un producto al panel (ícono de avisos, la fila, «Ir al primer posible error de unidades»): su código principal, el mes con aviso */
-function cxDockIr(p, o) {
-  if (!p || !p.cap.length) return; o = o || {};
-  if (DOCK.pid !== p.id) { const c = cxPrinc(p), a = unidPend(p)[0]; DOCK.pid = p.id; DOCK.id = (a && a.c && LINES[a.c.id]) ? a.c.id : c.id; DOCK.m = (a && MK.includes(a.m) && a.m) || MK.find(m => cxAvisoCelda(p, c, m)) || MK.find(m => cxVac(p, m)) || MK[0]; }
-  if (o.abrir && cxDockMin()) cxDockMinPoner(false);
-  cxMarcarAct(); cxDock();
-  if (o.ver) { const g = GEL.get(p.id); if (g) g.scrollIntoView({ block: 'center' }); }
-  if (o.foco) { const d = document.getElementById('cx-dock'), b = d && (d.querySelector('#cxd-unid [data-unid-ok]') || d.querySelector('#cxd-av')); if (b) b.focus({ preventScroll: true }); }
-}
-function cxDockCfg(f) {
-  const { p } = f, ms = MH.slice(-12).concat(MF.filter(x => !MH.includes(x) && x <= cxUlt()));
-  const series = seriesDe([p], p).filter(s => s.tipo !== 'col' && s.tipo !== 'ring');      // venta real, estimado y tu forecast (el sell in y tu forecast pasado, en el detalle)
-  const rs = typeof r92Series === 'function' ? r92Series(p) : null; if (rs) series.push(...rs.series);      // pedido sugerido (y meses en espera)
-  return { meses: ms, series, estados: true, compacto: true, incompletos: INCOMP[p.clase] || [], eje: fCx, tip: v => fN1(v) + ' ' + detUn(p), titulo: 'Tendencia de ' + nombreProducto(p) + ', en ' + detUn(p), izq: 46, h: 112,
-    marca: f.m, tipExtra: typeof detTipMes === 'function' ? m => detTipMes(p, m) : null, alClic: m => { if (!MK.includes(m)) return; const i = cxInp(f.id, m); if (i) cxEnfocar(i); } };
-}
-const cxSerNom = s => s.key === 'real' ? 'Venta real' : s.key === 'alg' ? 'Estimado' : s.nombre;
-function cxDockCab(f, min) {
-  const { p, c } = f, av = uxAvLista(p), ps = MK.filter(m => k82SinGuardar(c, m)).length, r = cxSelRect();
-  return `<button type="button" class="cxd-tg" data-cxd="min" aria-expanded="${!min}" aria-controls="cxd-cuerpo" title="${min ? 'Abrir el panel' : 'Minimizar el panel a una línea'}"><span class="cxd-fl" aria-hidden="true"></span><span class="vh">${min ? 'Abrir' : 'Minimizar'} el panel</span></button>`
-    + `<span class="cxd-t"><b class="cxd-nm" title="${esc(nombreProducto(p) + ' · ' + p.clase)}">${esc(nombreProducto(p))}</b><span class="cxd-sub">${k94UPill(c)}<span class="cxd-cod">${esc(c.cod)}${p.cap.length > 1 ? (c === cxPrinc(p) ? ' · principal' : ' · otro código') : ''}</span>${S.dist === 'TODOS' && D.clases.length > 1 ? `<span>· ${esc(p.clase)}</span>` : ''}<span class="cxd-mes">· casilla de <b>${esc(ml(f.m))}</b></span></span></span>`
-    + (av.length ? `<span class="cxd-avn" title="${esc(av.map(x => x[1]).join(' · '))}">${uxAvIco(av[0][0], av.length)}<span class="vh">${av.length === 1 ? 'aviso' : 'avisos'}</span></span>` : '')
-    + `<span class="cxd-der">${r && r.n > 1 ? `<span class="cx-fr-sel">${fN(r.n)} casillas elegidas · Ctrl+C copia · Ctrl+V pega · Supr pone 0</span>` : ps ? `<span class="cxd-sg"><i class="cx-pt" aria-hidden="true"></i>${fN(ps)} ${ps === 1 ? 'mes sin guardar' : 'meses sin guardar'} en esta fila</span>` : ''}`
-    + `<button type="button" class="cx-b cxd-det" data-cxd="det" title="${S.abierto === p.id ? 'Cerrar el detalle completo de este producto' : 'Abre el detalle completo (cifras, gráfico grande y el cálculo del pedido) debajo de la fila'}">${S.abierto === p.id ? 'Cerrar el detalle' : 'Ver el detalle completo'}</button></span>`;
-}
-/* avisos del producto (menos el de unidades, que va arriba con sus botones) en una línea de chips: el texto completo en el título y, al tocar el
-   chip, debajo (dentro del panel; se cierra al cambiar de producto) */
-function cxDockAvs(p) {
-  if (DOCK.avPid !== p.id) { DOCK.avPid = p.id; DOCK.avAb = null; }
-  const avs = uxAvLista(p).filter(a => a[0] !== 'unid'); if (!avs.length) return '';
-  const ab = DOCK.avAb != null && avs[DOCK.avAb] ? DOCK.avAb : null;
-  return `<div class="cxd-chips">${avs.map(([k, c, x], i) => `<button type="button" class="ux-avt ${UXT[k][0]} cxd-chip" data-cxd="av" data-i="${i}" aria-pressed="${ab === i}" tabindex="-1" title="${esc(x)}"><span class="ux-avi" aria-hidden="true">${UXT[k][1]}</span>${esc(c)}</button>`).join('')}</div>`
-    + (ab != null ? `<p class="cxd-avtx">${esc(avs[ab][2])}</p>` : '');
-}
-function cxDockDer(f, inf) {
-  const { p } = f, bs = cxBotonesFila(f), ro = VENCIDO || k72SoloLectura();
-  return `<div class="cxd-avs" id="cxd-av" tabindex="-1">${cxAvisoHtml(f, inf)}${cxDockAvs(p)}</div>`
-    + (ro ? `<p class="cx-fr-ro">${esc(k72PorQue())}. Aquí ves los datos de la casilla; no se pueden cambiar.</p>`
-      : `<div class="cx-fr-a" role="toolbar" aria-label="Acciones de la fila (F6)"><span class="cx-fr-t">Toda la fila:</span>${cxBtn(bs[0])}${cxBtn(bs[1])}<span class="cx-sep" role="separator" aria-orientation="vertical"></span>${cxBtn(bs[2])}${cxBtn(bs[3])}${cxBtn(bs[4])}</div>`);
-}
-const cxDockDatos = (f, inf) => `<p class="cxd-im"><b>${esc(mll(f.m))}</b> · ${esc(f.c.cod)}</p><dl class="cxd-dl">${inf.filas.map(([n, v]) => `<dt>${esc(n)}</dt><dd>${v}</dd>`).join('')}</dl>`;      // los datos de la casilla (cxInfoCelda)
-function cxDock() {
-  const w = document.querySelector('#grid-box .cap-wrap'); if (!w) return;
-  let d = document.getElementById('cx-dock');
-  if (!d) {
-    d = document.createElement('section'); d.id = 'cx-dock'; d.className = 'cx-dock'; d.setAttribute('aria-label', 'Panel del producto donde estás');
-    d.innerHTML = '<div class="cxd-cab" id="cxd-cab"></div><div class="cxd-cuerpo" id="cxd-cuerpo"><div class="cxd-g"><div class="cxd-ch chart" id="cxd-ch"></div><div class="cxd-ley" id="cxd-ley"></div></div><div class="cxd-d"><div class="unid-g cxd-unid" id="cxd-unid"></div><div class="cxd-fr" id="cx-franja" role="group"></div></div><div class="cxd-i" id="cxd-i"></div></div>';
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const h = d.hidden ? 0 : Math.round(d.getBoundingClientRect().height); document.documentElement.style.setProperty('--cx-dock-h', h + 'px'); }).observe(d);
-  }
-  if (w.lastElementChild !== d) w.appendChild(d);
-  const f = cxDockCtx(); d.hidden = !f;
-  if (!f) { document.documentElement.style.setProperty('--cx-dock-h', '0px'); return; }
-  const min = cxDockMin(), cu = document.getElementById('cxd-cuerpo');
-  d.classList.toggle('min', min); cu.hidden = min;
-  cxPoner(document.getElementById('cxd-cab'), cxDockCab(f, min));
-  cxMarcarAct();
-  if (min) return;
-  const ue = document.getElementById('cxd-unid'); if (ue.dataset.gu !== f.p.id) { ue.dataset.gu = f.p.id; ue.innerHTML = ''; } unidPintarEn(ue, f.p, 'g');      // «Es correcto» / «Corregir» (app_9 lo repinta con unidRepintar)
-  const inf = cxInfoCelda(f.id, f.m), fr = document.getElementById('cx-franja'); fr.setAttribute('aria-label', 'Avisos y acciones de ' + nombreProducto(f.p) + ' · ' + f.c.cod); cxPoner(fr, cxDockDer(f, inf));
-  cxPoner(document.getElementById('cxd-i'), cxDockDatos(f, inf));
-  const key = [f.p.id, f.id, f.m, S.unidad, f.p.cap.map(x => MK.map(m => kamU(x, m)).join(',')).join(';')].join('|'), ch = document.getElementById('cxd-ch');
-  if (DOCK.key !== key || !ch.firstChild) {
-    DOCK.key = key; const o = cxDockCfg(f); grafico(ch, o);
-    document.getElementById('cxd-ley').innerHTML = o.series.filter(s => Object.keys(s.data || {}).length).map(s => `<span class="cxd-li">${glifoSerie(s, true)}${esc(cxSerNom(s))}</span>`).join('') + `<span class="cxd-li cxd-lm">en ${esc(detUn(f.p))}</span>`;
-  }
-}
-/* la casilla activa nunca queda tapada por el panel ni por la fila Total (Tab, flechas, Enter) */
+/* ---------- 0.10.16 · sin panel fijo ----------
+   La usuaria (10-dic, sobre la 0.10.15): "eso de que abro un producto y queda como freeze la hoja de ese artículo y luego me puedo mover se ve
+   horrible". Se quita el panel fijo de abajo. Al entrar a una casilla no se abre nada; lo del producto (avisos con «Es correcto» / «Corregir»,
+   acciones de la fila, cifras, gráfico, cálculo del pedido) va en su detalle, que se abre debajo de la fila SOLO al tocar el nombre, la fila o el
+   ícono de avisos (uno a la vez). Los datos de la casilla (forecast anterior, año pasado, sell in de 12 meses, valor, el aviso del pedido de ese
+   mes) van en el globo de la casilla al pasar el mouse (cxTitulo) y en «¿De dónde sale?» (Alt+Enter). */
+/* la casilla activa nunca queda tapada por la fila Total ni por la barra del celular (Tab, flechas, Enter) */
 function cxAVista(el) {
   if (!el || !el.isConnected) return;
-  const r = el.getBoundingClientRect(), d = document.getElementById('cx-dock'), pie = document.querySelector('#grid.cx .pie'); let lim = innerHeight;
-  if (d && !d.hidden) lim = Math.min(lim, d.getBoundingClientRect().top);
+  const r = el.getBoundingClientRect(), pie = document.querySelector('#grid.cx .pie'); let lim = innerHeight;
   if (pie && getComputedStyle(pie).position === 'sticky') lim = Math.min(lim, pie.getBoundingClientRect().top);
   const mv = document.getElementById('cx-movil'); if (mv && getComputedStyle(mv).display !== 'none') lim = Math.min(lim, mv.getBoundingClientRect().top);
   if (r.bottom > lim - 6) scrollBy(0, r.bottom - lim + 12);
 }
-document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('#cx-dock [data-cxd]'); if (!b) return;
-  if (b.dataset.cxd === 'min') { cxDockMinPoner(!cxDockMin()); cxDock(); return; }
-  if (b.dataset.cxd === 'av') { const i = +b.dataset.i; DOCK.avAb = DOCK.avAb === i ? null : i; cxDock(); return; }
-  if (b.dataset.cxd === 'det') { const f = cxDockCtx(); if (f) { detAlternar(f.p.id, { fila: true }); cxAcciones(); } }
-});
-/* el ícono de avisos de la fila: el producto al panel (abierto), sin abrir nada en la lista (antes: app_9 › uxAvPoner, avisos debajo de la fila) */
+/* globo de la casilla (al pasar el mouse; se arma en ese momento, con los números de ahora) */
+function cxTitulo(el) {
+  const L = LINES[el.dataset.line]; if (!L) return;
+  const m = el.dataset.mes, inf = cxInfoCelda(el.dataset.line, m), a = cxAvisoCelda(L.p, L.c, m), limpio = h => String(h).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const t = [`${mll(m)} · ${L.c.cod}`, a ? '⚠ ' + a.t + (inf.ped ? ': ' + inf.ped.b : '') : inf.ped ? inf.ped.b : '', inf.unid || '', ...inf.filas.map(([n, v]) => n + ': ' + limpio(v)), 'Alt+Enter: ¿de dónde sale?'].filter(Boolean).join('\n');
+  if (el.title !== t) el.title = t;
+}
+document.addEventListener('mouseover', ev => { const c = ev.target.closest && ev.target.closest('#grid .c-m[data-c]'); if (!c || (ev.relatedTarget && c.contains(ev.relatedTarget))) return; const i = c.querySelector('.inp'); if (i) cxTitulo(i); });
+/* el ícono de avisos de la fila abre el detalle del producto (sus avisos van arriba, con «Es correcto» / «Corregir»); si ya está abierto, lleva a ellos */
 document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('#grid [data-uxav]'); if (!b) return;
   ev.preventDefault(); ev.stopImmediatePropagation();
-  const p = PID[b.dataset.uxav]; cxDockIr(p, { abrir: true, foco: ev.detail === 0 });      // con el teclado (Enter), el foco pasa a los avisos del panel
-  if (p) cxDecir('Avisos de ' + nombreProducto(p) + ' en el panel de abajo');
+  const id = b.dataset.uxav; if (S.abierto !== id || !detVisible()) detAlternar(id, { fila: true });
+  requestAnimationFrame(() => { const x = document.querySelector('#det [data-unid-ok]') || document.querySelector('#det .det-av button'); if (x) { x.focus({ preventScroll: true }); x.closest('.det-ph') && x.closest('.det-ph').scrollIntoView({ block: 'nearest' }); } });
 }, true);
 function cxUndoPintar() {
   const cg = document.getElementById('cap-guardar'); if (!cg) return;
@@ -3681,7 +3577,7 @@ function cxNuevoPintar() {
 function cxAcciones() {
   if (CX.abajo) { CX.pend = true; return; }
   cancelAnimationFrame(CX.raf);
-  CX.raf = requestAnimationFrame(() => { cxDock(); cxUndoPintar(); cxNuevoPintar(); });
+  CX.raf = requestAnimationFrame(() => { cxUndoPintar(); cxNuevoPintar(); });
 }
 /* después de repintar la grilla (filtros, búsqueda, Guardar…): la casilla activa vuelve a su elemento nuevo */
 function cxTrasPintar() {
@@ -5540,10 +5436,18 @@ function detListoHtml(p) {      // la casilla «Listo»: [data-k72] → k72Poner
 }
 function detAccHtml(p) {
   if (DET.lectura) return p.cap.length ? `<button type="button" class="ui-btn txt det-ircap" data-det-cap="${esc(p.id)}" title="Abre Capturar con este producto y su detalle, para escribir tu forecast">Capturar este producto</button>` : '';
-  if (!p.cap.length) return '';
-  const cp = p.cap.find(c => c.cod === p.principal && c.pzPorU), bloq = VENCIDO || k72Cerrado(p) || k72SoloLectura(), dis = bloq ? ' disabled' : '';
-  const usar = cp && puedeCopiarEst(p) ? `<button type="button" class="ui-btn sec" data-det-est="${esc(p.id)}"${dis} title="${esc('Pone en las casillas de ' + cp.cod + ' (en la fila) el pronóstico estimado de cada mes. Los meses sin estimado quedan como están.')}">${estLanz(p) ? 'Usar estimado de lanzamiento' : 'Usar estimado'}</button>` : '';
-  return `<div class="ui-btns det-btns">${usar}<button type="button" class="ui-btn txt" data-det-volver="${esc(p.id)}"${dis} title="Deshace tus cambios de este producto: vuelve a los números de tu formulario vigente">Volver a mi formulario</button></div>${detListoHtml(p)}`;
+  return detListoHtml(p);
+}
+/* 0.10.16 · las acciones de toda la fila (antes en la franja de la 0.10.13 y en el panel fijo de la 0.10.15), en una línea debajo del encabezado:
+   pedido sugerido en toda la fila, estimado en toda la fila, el pedido sugerido solo en el último mes (el que entra vacío cada ciclo) y volver a tu
+   formulario. Todas con deshacer (Ctrl+Z o el botón junto a Guardar). Van sobre el código principal (las casillas de la fila del producto). */
+function detFilaAccHtml(p) {
+  if (DET.lectura || !p.cap.length) return '';
+  const c0 = cxPrinc(p), bs = cxBotonesFila({ id: c0.id, m: MK[0] }), bloq = VENCIDO || k72Cerrado(p) || k72SoloLectura(), dis = bloq ? ' disabled' : '';
+  const bd = x => `<button type="button" class="ui-btn sec det-fa" data-cx-a="${x.a}" data-cx-l="${esc(c0.id)}" data-cx-m="${esc(MK[0])}"${x.dis ? ` aria-disabled="true" data-porque="${esc(x.dis)}"` : ''} title="${esc(x.dis || x.largo)}"><span aria-hidden="true">→</span> ${esc(x.t)}</button>`;      // copiar el primer mes a los demás
+  const b = x => `<button type="button" class="ui-btn sec det-fa" data-cx-a="${x.a}" data-cx-l="${esc(c0.id)}"${x.dis ? ` aria-disabled="true" data-porque="${esc(x.dis)}"` : ''} title="${esc(x.dis || x.largo)}"><span class="cx-gl">${x.gl}</span>${esc(x.a === 'sug' ? 'Pedido sugerido' : x.t)}</button>`;
+  const est = puedeCopiarEst(p) ? `<button type="button" class="ui-btn sec det-fa" data-det-est="${esc(p.id)}"${dis} title="${esc('Pone en las casillas de ' + c0.cod + ' (la fila del producto) el pronóstico estimado de cada mes. Los meses sin estimado quedan como están.')}"><span class="cx-gl">${glifoSerie({ tipo: 'dash', color: COL.alg }, true)}</span>${estLanz(p) ? 'Estimado de lanzamiento' : 'Estimado'}</button>` : '';
+  return `<div class="det-fila-acc" role="group" aria-label="Acciones de toda la fila"><span class="det-fa-t">Usar en toda la fila:</span>${b(bs[0])}${est}<span class="det-fa-sep" aria-hidden="true"></span>${b(bs[2])}${bd(bs[3])}<button type="button" class="ui-btn txt det-fa" data-det-volver="${esc(p.id)}"${dis} title="Deshace tus cambios de este producto: vuelve a los números de tu formulario vigente"><span aria-hidden="true">↺</span> Volver a mi formulario</button></div>`;
 }
 /* 0.10.10 · los avisos del producto en una línea de chips (los mismos íconos y colores del indicador de la fila, UXT); tocar uno muestra su
    explicación debajo. Antes: una caja gris con viñetas (consulta) o debajo de la fila (Capturar; con el detalle abierto ya no se repiten ahí) */
@@ -5552,7 +5456,7 @@ function detAvisosHtml(p) {
   const xs = a.map(([t, c, x], i) => {
     const u = UXT[t] || UXT.nota;
     let txt = c === x ? `${u[2]}: ${u[3]}` : detMayus(x);
-    if (t === 'unid') txt = DET.lectura ? 'Posible error de unidades: se confirma o se corrige en Capturar.' : 'Posible error de unidades: confírmalo o corrígelo en la fila del producto («Es correcto» o «Corregir»).';
+    if (t === 'unid') txt = DET.lectura ? 'Posible error de unidades: se confirma o se corrige en Capturar.' : 'Posible error de unidades: confírmalo o corrígelo aquí abajo («Es correcto» o «Corregir»).';
     else if (/^(Sobrestock|Exceso|Riesgo de quiebre)/.test(c) && p.inv && dias(p) != null) txt = `${c}: ${diasTxt(dias(p))} de inventario (${reglaTxt(reglaInventario(p.clase))}).`;
     return { i, u, c: String(c).replace(/^Muy (arriba|abajo) del est\.$/, 'Tu forecast muy $1 del estimado'), txt };
   });
@@ -5562,8 +5466,8 @@ function detAvisosHtml(p) {
 function detEncHtml(p) {
   const cods = [...new Set(p.codigos.map(c => c.cod))];
   return `<header class="det-ph"><div class="det-tit"><h3 class="det-t" id="det-t" tabindex="-1">${esc(nombreProducto(p))}</h3>
-      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p>${detAvisosHtml(p)}</div>
-    <div class="det-acc">${detAccHtml(p)}<button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></div></header>`;
+      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p>${detAvisosHtml(p)}${DET.lectura ? '' : `<div class="unid-g det-unid" id="det-unid" data-gu="${esc(p.id)}">${unidHtml(p, 'd')}</div>`}</div>
+    <div class="det-acc">${detAccHtml(p)}<button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></div></header>${detFilaAccHtml(p)}`;
 }
 
 /* ---------- 2) cifras clave (0.10.10): venta de los 3 últimos meses completos (venta3m, §3.2) y en BI la moneda local · inventario (htmlInv, §3.4)
@@ -5680,7 +5584,7 @@ function detAjustar(w) {
   const c2 = disp / k; if (c2 >= c * 0.85 && c2 <= c * 1.3) t.style.setProperty('--det-c', c2.toFixed(2) + 'px');
 }
 function detIrFin() { $$('#det .det-mm-w').forEach(detAjustar); const w = $('#det-mm-w'); if (w) w.scrollLeft = w.scrollWidth; }
-document.addEventListener('toggle', ev => { if (ev.target.id === 'det-mas' && ev.target.open) $$('#det-mas .det-mm-w').forEach(detAjustar); }, true);
+document.addEventListener('toggle', ev => { if (ev.target.id === 'det-mas' && ev.target.open) $$('#det-mas .det-mm-w').forEach(detAjustar); if (ev.target.id === 'det-mm-d' && ev.target.open) detIrFin(); }, true);      // 0.10.16: «Mes a mes» plegado; al abrirlo, en los meses de captura
 window.addEventListener('resize', () => { if (detVisible()) { clearTimeout(detIrFin.t); detIrFin.t = setTimeout(detIrFin, 150); } });
 
 /* ---------- 4) el gráfico: venta, tu forecast, estimado y pedido sugerido (inventario y llega en el tooltip, como en la tabla) ---------- */
@@ -6028,7 +5932,7 @@ function pintarDetalle(p) {
     ${sinCalc}
     <section class="det-sec det-graf" aria-labelledby="det-graf-t"><div class="det-sh"><h4 id="det-graf-t">Gráfico mes a mes</h4><span class="det-mut">${esc(detUn(p))} · 12 meses atrás, ${esc(ml(MC))} en curso y los de captura</span></div><div class="chart" id="ch-prod"></div><div class="legend" id="lg-prod"></div></section>
     <div class="det-calc-w" id="det-calc-w">${detCalcHtml(p)}</div>
-    <section class="det-sec det-tabla" aria-labelledby="det-mm-t"><div class="det-sh"><h4 id="det-mm-t">Mes a mes</h4><span class="det-mut">desliza a la izquierda para ver los meses anteriores</span></div><div id="det-mm">${detTablaHtml(p)}</div></section>
+    <details class="ui-mas det-sec det-tabla" id="det-mm-d" data-det-sec="mm"${DET.sec.mm ? ' open' : ''}><summary><span id="det-mm-t">Mes a mes</span> <span class="det-mut">la tabla de los 12 meses atrás, ${esc(ml(MC))} en curso y los de captura: venta, tu forecast, estimado, inventario, pedido sugerido y lo que llega</span></summary><div class="ui-mas-b"><div id="det-mm">${detTablaHtml(p)}</div></div></details>
     ${detNotaHtml(p)}
     <details class="ui-mas det-sec det-mas" id="det-mas" data-det-sec="mas"${DET.sec.mas ? ' open' : ''}><summary>Ver más <span class="det-mut">por código, ${esc(P.some(x => x.grupo === p.grupo && x.id !== p.id) ? 'en todos tus ' + palabraClase({ plural: true, min: true }) + ', ' : '')}origen de la demanda, inventario y tránsito, precio, cómo se calcula el estimado e historial</span></summary><div class="ui-mas-b">${detMasHtml(p)}</div></details>
   </section></div>`;
@@ -6889,7 +6793,7 @@ function unidPintarEn(el, p, ctx) {
 function unidRepintar(p) {
   const g = GEL.get(p.id), raices = [g, S.abierto === p.id ? $('#det') : null].filter(Boolean);      // 094: solo el bloque del producto y el detalle
   if (g) g.querySelectorAll('[data-gu]').forEach(e => unidPintarEn(e, p, 'g'));
-  document.querySelectorAll('#cx-dock [data-gu]').forEach(e => { if (e.dataset.gu === p.id) unidPintarEn(e, p, 'g'); });      // 0.10.15: el aviso vive en el panel de abajo de Capturar
+  { const dd = S.abierto === p.id ? document.querySelector('#det [data-gu]') : null; if (dd && dd.dataset.gu === p.id) unidPintarEn(dd, p, 'd'); }      // 0.10.16: «Es correcto» / «Corregir» van en el detalle del producto
   raices.forEach(r => r.querySelectorAll('.inp').forEach(x => { const L = LINES[x.dataset.line]; if (L && L.p === p) x.classList.toggle('unid-on', !!unidCelda(p, L.c, x.dataset.mes)); }));
   const ct = $('#unid-cont-w'); if (ct) ct.outerHTML = unidContador();
 }
@@ -6907,7 +6811,7 @@ function unidConfirmar(p, ctx) {
   });
   UFORM = ''; k82Cambio(); unidRepintar(p); refrescarResumen();
   toast(pend.length === 1 ? 'Confirmado 1 mes: queda sin guardar hasta que toques Guardar' : `Confirmados ${pend.length} meses: quedan sin guardar hasta que toques Guardar`);
-  const b = (ctx === 'd' ? $('#det-unid') : document.querySelector(`#cx-dock [data-gu="${CSS.escape(p.id)}"], #grid [data-gu="${CSS.escape(p.id)}"]`)); if (b) { const x = b.querySelector('.unid-conf span') || b; x.setAttribute('tabindex', '-1'); x.focus({ preventScroll: true }); }
+  const b = (ctx === 'd' ? $('#det-unid') : document.querySelector(`#grid [data-gu="${CSS.escape(p.id)}"]`)); if (b) { const x = b.querySelector('.unid-conf span') || b; x.setAttribute('tabindex', '-1'); x.focus({ preventScroll: true }); }
 }
 function unidCorregir(p, ctx) {
   const a = unidPend(p)[0]; if (!a) return;
@@ -6924,7 +6828,8 @@ function unidIr() {
   if (!p) return;
   const i = L.indexOf(p); if (i >= S.capLim) S.capLim = Math.ceil((i + 1) / 25) * 25;
   pintarGrid(); k95Mostrar(p);
-  cxDockIr(p, { abrir: true, ver: true, foco: true });      // 0.10.15: el aviso con «Es correcto» / «Corregir» va en el panel de abajo de Capturar
+  abrir(p.id);      // 0.10.16: el aviso con «Es correcto» / «Corregir» va arriba en el detalle del producto
+  requestAnimationFrame(() => { const b = document.querySelector('#det [data-unid-ok]'); if (b) b.focus({ preventScroll: true }); });
 }
 document.addEventListener('click', ev => {
   const t = ev.target.closest && ev.target.closest('[data-unid-ok],[data-unid-fix],[data-unid-si],[data-unid-no],[data-unid-ir],[data-unid-ir-m]'); if (!t) return;
