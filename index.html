@@ -657,20 +657,40 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
   .cap-h input[type=search]{flex:1 1 140px;font-size:var(--fs-16)}
 }
 /* estilos_detalle.css · DETALLE DEL PRODUCTO (dueño: agente DETALLE; especificación §2.3 y §4).
-   Rediseño 8-dic: #det es el panel lateral de BASE (dialog.ui-panel: 720 px, pantalla completa en el celular; cabecera .ui-ph, cuerpo .ui-pb).
+   0.10.6: #det ya no es un panel lateral: es una fila de la grilla de Capturar (div#det.det-l, role="row") que se abre justo debajo del producto,
+   a todo el ancho de la tabla. Una tarjeta compacta con una raya azul a la izquierda (la misma marca que la fila abierta); en escritorio, dos
+   columnas (mes a mes y comentario | gráfico y «¿Por qué este pedido?») por consulta de contenedor; en el celular, una columna debajo de la tarjeta.
    Aquí solo lo propio del detalle (prefijo det-), el cálculo del pedido (.r92-*, .oc-x-*), el rastreo y el linaje (BI). Escala 11·12·13·14·16·20·24.
    Va ANTES de estilos_resumen.css. */
 
-/* ---------- panel ---------- */
-#det.ui-panel{background:var(--bg)}
-#det .ui-pb{gap:var(--sp-24);scrollbar-gutter:stable;container:det/inline-size}
-#det .ui-pb>*{min-width:0}
-#det .k82-barra{position:static;transform:none;left:auto;bottom:auto;width:auto;max-width:none;border-radius:0;flex:none;box-shadow:none;padding:var(--sp-8) var(--sp-24) calc(var(--sp-8) + env(safe-area-inset-bottom,0px))}
+/* ---------- la fila del detalle (en #grid) ---------- */
+#det.det-l{display:block;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:var(--fs-13);line-height:1.45;font-variant-numeric:tabular-nums;cursor:default}
+#det.det-l[hidden]{display:none}
+#det .det-cel{display:block;padding:var(--sp-8) var(--sp-12) var(--sp-12) 40px}
+/* los textos ocultos (.vh, position:absolute) de las tablas con desplazamiento lateral tienen que quedar dentro de su caja: si no, en línea ensanchan
+   la página (en el celular, el navegador la alejaba a 1 500 px). Las cajas con scroll son su referencia y el detalle recorta lo que sobre. */
+.det-mm-w,.det-cas-w,.det-x-w,#det .tw{position:relative}
+#det .det-in{overflow-x:clip}
+#det .det-in{container:det/inline-size;display:flex;flex-direction:column;gap:var(--sp-12);min-width:0;background:var(--surface);border:1px solid var(--line-2);border-left:3px solid var(--accent);border-radius:var(--r);padding:var(--sp-12) var(--sp-16) var(--sp-8)}
+#det .n b{font-weight:600}
+#det details.ui-mas>summary{min-height:40px}
+#det details.ui-mas>summary .det-mut{font-weight:400;margin-left:var(--sp-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#det details.ui-mas>.ui-mas-b{padding-bottom:var(--sp-12)}
+.det-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--sp-24)}
+@container det (min-width:900px){.det-cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.det-col{min-width:0;display:flex;flex-direction:column}
+.det-col>details:first-child{border-top:1px solid var(--line)}
+.det-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-8) var(--sp-24)}
+.det-fc{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-16)}
+.det-fc .ui-btns{gap:var(--sp-8)}
 
 /* ---------- 1) encabezado ---------- */
-.det-ph{align-items:flex-start;gap:var(--sp-12)}
+.det-ph{display:flex;align-items:flex-start;gap:var(--sp-12)}
 .det-tit{flex:1;min-width:0}
-.det-tit .ui-pt{font-size:var(--fs-16)}
+.det-t{font-size:var(--fs-14);font-weight:600;line-height:1.35;margin:0;color:var(--ink)}
+.det-t:focus{outline:none}
+.det-t:focus-visible{outline:none;text-decoration:underline 2px var(--accent);text-underline-offset:4px}      /* el foco llega aquí al abrir desde otra vista: subrayado azul, sin una caja a todo el ancho */
+.det-ph .ui-cerrar{margin:-4px -8px 0 0}
 .det-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-12);margin:var(--sp-4) 0 0;font-size:var(--fs-12);color:var(--ink-3);line-height:1.4}
 .det-meta b{color:var(--ink-2);font-weight:600}
 .det-meta .pill{font-size:var(--fs-11)}
@@ -692,12 +712,8 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
 .det-sh .ui-inv{margin-left:auto}
 .det-mut{color:var(--ink-3);font-size:var(--fs-12);line-height:1.45}
 #det p{margin:0;line-height:1.5}
-#det-avisos:empty{display:none}
-#det-avisos .aviso{margin:0 0 var(--sp-4)!important}
-#det .unid-g{position:static;max-width:none;margin:0}
-#det .unid-g:empty{display:none}
 
-/* ---------- 2) Tu forecast: casillas ---------- */
+/* ---------- 2) Tu forecast (total y botones) y Ver más › por código: tabla de solo lectura (las casillas viven en la fila) ---------- */
 .det-cas-w{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .det-cas{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13)}
 .det-cas col.det-cas-l{width:144px} .det-cas col.det-cas-tc{width:72px}
@@ -706,18 +722,25 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
 .det-cas .n{text-align:right;font-variant-numeric:tabular-nums}
 .det-cas tbody th{font-weight:500}
 .det-cas tbody th small{display:block;font-size:var(--fs-11);font-weight:400;color:var(--ink-3)}
-.det-cas tr.det-cas-r>*{height:48px;border-bottom:0}
 .det-cas tr.det-cas-e>*{height:28px;font-size:var(--fs-12);color:var(--ink-3);font-weight:400}
 .det-cas tr.det-cas-e th{color:var(--ink-3)}
 .det-cas tbody tr:last-child>*{border-bottom:0}
-.det-cas td .inp{width:100%;min-height:max(32px,var(--target));font-size:var(--fs-13);font-weight:500}
+.det-cas tr.det-cas-r>*{height:36px;border-bottom:0}
 .det-cas-t{font-weight:600}
-#det .inp.k82-sg,#det textarea.k82-sg{border:1.5px dashed var(--warn);background:var(--warn-bg);box-shadow:inset 3px 0 0 var(--warn)}
-.det-cap-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-8) var(--sp-16)}
+#det textarea.k82-sg{border:1.5px dashed var(--warn);background:var(--warn-bg);box-shadow:inset 3px 0 0 var(--warn)}
 .det-tot{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-12);font-size:var(--fs-13);color:var(--ink-2);font-variant-numeric:tabular-nums}
 .det-tot b{color:var(--ink);font-weight:600}
-.det-nota-l{display:flex;flex-direction:column;gap:var(--sp-4);font-size:var(--fs-13);font-weight:500}
-.det-nota-l textarea{min-height:56px;resize:vertical;border:1px solid var(--line-2);border-radius:var(--r);padding:var(--sp-8);font:400 var(--fs-14)/1.4 var(--f-ui);background:var(--surface)}
+.det-nota-l{display:flex;flex-direction:column;gap:var(--sp-4);font-size:var(--fs-13);font-weight:500;padding:var(--sp-8) 0 var(--sp-4);border-top:1px solid var(--line)}
+.det-nota-l textarea{min-height:44px;resize:vertical;border:1px solid var(--line-2);border-radius:var(--r);padding:var(--sp-8);font:400 var(--fs-14)/1.4 var(--f-ui);background:var(--surface)}
+/* Ver más › en todos tus países */
+.det-ot{min-width:960px;table-layout:fixed}
+.det-ot col.det-ot-l{width:168px}.det-ot col.det-ot-c{width:112px}.det-ot col.det-ot-m{width:136px}.det-ot col.det-ot-b{width:64px}
+.det-ot thead th{white-space:normal;line-height:1.2}
+.det-ot td small,.det-ot th small{display:block;font-size:var(--fs-11);font-weight:400;color:var(--ink-3);line-height:1.2}
+.det-ot tr.det-yo>*{background:var(--accent-soft)}
+.det-ot tfoot>tr>*{font-weight:600;background:var(--surface-2)}
+.det-ot .ui-inv{justify-content:flex-end}
+.det-ot .ui-btn{min-height:28px}
 
 /* ---------- 3) tabla mes a mes (y las de historial): anchos fijos, la primera columna fija, cifras a la derecha ---------- */
 .det-mm-w{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overscroll-behavior-x:contain}
@@ -748,7 +771,7 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
 .det-hist thead th{height:32px}
 
 /* ---------- 4) gráfico ---------- */
-#det #ch-prod{min-height:240px}
+#det #ch-prod{min-height:220px}
 #det .legend{margin-top:var(--sp-8)}
 
 /* ---------- 5) ¿Por qué este pedido? ---------- */
@@ -843,14 +866,16 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 .r92-h.e-exceso,.r92-h.e-tarde{color:var(--bad)} .r92-h.e-recortado,.r92-h.e-corto{color:var(--warn)} .r92-h.e-coincide{color:var(--good)} .r92-h.e-espera{color:var(--accent-ink)}
 .r92-res{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
 
-/* ---------- celular (390): pantalla completa (BASE), primera columna más angosta ---------- */
+/* ---------- celular (390): debajo de la tarjeta del producto, una columna; primera columna de las tablas más angosta ---------- */
 @media (max-width:760px){
-  #det .ui-pb{gap:var(--sp-16);scrollbar-gutter:auto}
+  #det.det-l{background:transparent;border:0;margin:0 0 var(--sp-8)}
+  #det .det-cel{padding:0}
+  #det .det-in{border:1px solid var(--line);border-top:0;box-shadow:inset 3px 0 0 var(--accent);border-radius:0 0 var(--r) var(--r);padding:var(--sp-12) var(--sp-12) var(--sp-12) var(--sp-16)}
   #det .det-mm,#det .det-hist{--det-l:104px;--det-c:76px}
+  #det details.ui-mas>summary .det-mut{display:none}
   .det-ph{flex-wrap:wrap}
   .det-tit{flex-basis:calc(100% - 48px)}
   .det-listo{order:3}
-  #det .k82-barra{padding:var(--sp-8) var(--sp-16) calc(var(--sp-8) + env(safe-area-inset-bottom,0px))}
   .det-cas{min-width:520px}
   .det-cas col.det-cas-l{width:112px}
   .det-mes{padding:var(--sp-12)}
@@ -862,39 +887,10 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 /* horizonte del ciclo */
 .hz{display:flex;flex-direction:column;gap:10px}
 
-.lhead,.item,.cat-h{display:grid;grid-template-columns:var(--lcols);gap:12px;align-items:center}
-.lhead{font-size:var(--fs-12);font-weight:600;color:var(--ink-3);padding:0 10px 8px;border-bottom:1px solid var(--line);align-items:end;line-height:1.3}
-.lhead small{display:block;font-size:var(--fs-12);font-weight:400}
-.lhead .nw{white-space:nowrap}
-.lhead .r,.item .r,.cat-h .r{text-align:right}
-.item{padding:10px;border-bottom:1px solid var(--line);cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
-.item:hover{background:var(--surface-2)}
-.item .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.item .meta{font-size:var(--fs-12);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.item .v{font-variant-numeric:tabular-nums}
-.item .v small,.item small{display:block;color:var(--ink-3);font-size:var(--fs-12)}
-@container lista (width < 860px){
-  .lhead{display:none}
-  .item,.cat-h{grid-template-columns:1fr 1fr;row-gap:6px}
-  .item .c-nm,.cat-h .c-nm{grid-column:1 / -1}
-  .item .r,.cat-h .r{text-align:left}
-  .item [data-l]::before,.cat-h [data-l]::before{content:attr(data-l);display:block;font-size:var(--fs-12);font-weight:600;color:var(--ink-3)}
-}
+/* 0.10.6: sin los estilos de "Productos del mix" (.lhead, .item, .cat-h, details.cat, .gp-*, .inv-bar, .oc-bar, .oc-c): la lista se retiró */
 .metodo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media (max-width:800px){.metodo{grid-template-columns:1fr}}
 .metodo h3{font-size:var(--fs-16);margin-bottom:8px}
-.cat-h{padding:10px;cursor:pointer;background:var(--surface-2);list-style:none}
-.cat-h::-webkit-details-marker{display:none}
-.cat-h .nm{font-weight:600;display:block}
-.cat-h .nm::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px}
-details.cat[open]>.cat-h .nm::before{transform:rotate(45deg)}
-.cat-h .meta{display:block;font-size:var(--fs-12);color:var(--ink-3);padding-left:16px}
-.cat-h .desc{display:block;font-size:var(--fs-12);color:var(--ink-3);padding-left:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* qué incluye (categorias.descripcion); completo en el tooltip */
-.cat-h .v{font-variant-numeric:tabular-nums;font-weight:600}
-.cat-h .v small{display:block;color:var(--ink-3);font-size:var(--fs-12);font-weight:400}
-details.cat[open]>.cat-h{border-bottom:1px solid var(--line)}
-details.cat .item{padding-left:26px}
-details.cat .item:last-of-type{border-bottom:0}
 /* tus distribuidores: cabe a 1366-1400 px (antes la última columna quedaba cortada) */
 .tbl.tdist{table-layout:fixed;min-width:760px}
 .tbl.tdist th{white-space:normal;vertical-align:bottom}
@@ -915,44 +911,18 @@ details.cat .item:last-of-type{border-bottom:0}
 /* ---------- 0.6.0 · página más simple ---------- */
 .hz-linea{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:baseline;font-size:var(--fs-13);color:var(--ink-2)}
 .notas-bi>summary{cursor:pointer;font-weight:600;min-height:var(--target)}
-details.res-bi>summary.mx-sum{display:flex;align-items:center;gap:var(--sp-8);min-height:var(--fila)}
-details.res-bi>summary.mx-sum h2{margin:0;font-size:inherit;font-weight:inherit;color:inherit}
 /* 9-dic-2026 (0.10.2): los plegados de BI del Resumen con el mismo título que los demás plegados (azul, 13 px, seminegrita; el detalle en gris) */
-details.res-bi>summary.mx-sum,details.unid-bi>summary,details.notas-bi>summary{font-size:var(--fs-13);font-weight:600;color:var(--accent)}
-details.res-bi>summary.mx-sum .nota{font-weight:400;color:var(--ink-3);font-size:var(--fs-12)}
-details.res-bi[open]>summary.mx-sum{margin-bottom:var(--sp-12)}
+details.unid-bi>summary,details.notas-bi>summary{font-size:var(--fs-13);font-weight:600;color:var(--accent)}
 .notas-bi #v-metodo{margin-top:12px}
 /* 070-DETALLE fin */
-/* 070-GRAFICO inicio · filtro de producto del gráfico, series como slicer, lista agrupada por producto y gráfico compacto de Capturar */
-details.gp{border-bottom:1px solid var(--line)}
-details.cat details.gp:last-of-type{border-bottom:0}
-.gp-h{list-style:none;border-bottom:0}
-.gp-h::-webkit-details-marker{display:none}
-.gp-h .nm::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px}
-details.gp[open]>.gp-h .nm::before{transform:rotate(45deg)}
-details.gp[open]>.gp-h{background:var(--surface-2);border-bottom:1px solid var(--line)}
-.gp-h .meta,.gp-d .meta{padding-left:16px;white-space:normal}
-.gp-d .meta{padding-left:0}
-details.gp.sel>.gp-h{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent-mark)}
-details.cat .gp-d{padding-left:44px;border-bottom:1px dashed var(--line)}
-details.cat .gp-d:last-child{border-bottom:0}
-.gp-d.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent-mark)}
-.gp-sel{all:unset;cursor:pointer;display:block;max-width:100%}
-.gp-sel .nm{font-weight:600;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
-.gp-sel:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
-.gp-det{font-size:var(--fs-12);padding:4px 10px}
 /* 090-UNIDADES fin */
-/* 090-CAJAS: en celular la descripción del sell in de la caja se lee completa (no se corta con "…") */
-@container lista (width < 860px){.item .nm{white-space:normal;overflow-wrap:anywhere}}
 @media (max-width:620px){
   .tbl.tdist td[data-l="Avance del forecast"]{grid-column:1 / -1}
 }
 /* 083-DIAS fin */
 /* 092 · flechas de color (verde crece, rojo baja, gris 0 % o sin dato; la flecha y el signo se quedan), selector ₡ / US$, tránsito validado
    y cálculo del pedido sugerido. Texto en --good #1A7F37 y --bad #C5281C sobre blanco: contraste AA en 12 px. */
-.item .v small.up,.cat-h .v small.up,.vr.up{color:var(--good)}
-.item .v small.down,.cat-h .v small.down,.vr.down{color:var(--bad)}
-.item .v small.flat,.cat-h .v small.flat,.vr.flat,.flat{color:var(--ink-3)}
+.flat{color:var(--ink-3)}
 /* 093-TRANSITO */ .r93{margin:4px 0 14px}.r93-t td,.r93-t th{white-space:nowrap}.r93-t tr.tot td{border-top:2px solid var(--line-2)}.r93-t tbody td:first-child,.r93-t thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
 /* UX-1201b fin */
 /* ---------- 0.9.16 (agente K, 3-dic-2026) · ¿Va en la orden? (app_2 › ocBarra, ocTag, ocExplica, ocDet) ----------
@@ -970,39 +940,12 @@ details.cat .gp-d:last-child{border-bottom:0}
 .oc-tar{--oc-bg:var(--bad-bg);--oc-fg:#A82116;--oc-bd:#EFB4AE}
 .oc-sin{--oc-bg:var(--surface);--oc-fg:var(--ink-3);--oc-bd:var(--line-2);border-style:dashed}
 @media (forced-colors:active){.oc-tag{border-color:CanvasText}}
-/* barra de la lista: selector, filtro y resumen */
-.oc-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
-.oc-fila{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.oc-sel{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink-2);max-width:100%;min-width:0}
-.oc-sel>span{white-space:nowrap}
-.oc-sel select{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:4px 8px;min-height:calc(var(--target) + 4px);font-weight:600;color:var(--ink);min-width:0;max-width:100%;flex:1 1 auto}
-.oc-fil{max-width:100%}
 .oc-res{font-size:var(--fs-13);color:var(--ink-2)}
 .oc-res b{color:var(--ink)}
 .oc-ley{font-size:var(--fs-13);color:var(--ink-2)}
 .oc-ley>summary{cursor:pointer;min-height:var(--target);display:flex;align-items:center;color:var(--ink-3);font-weight:600}
 .oc-ley ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
 .oc-ley li .oc-tag{margin-right:6px}
-/* columna de la lista (escritorio): "Pedido sugerido · <mes>", después de Inventario, alineada a la izquierda como sus etiquetas.
-   L: ancho fijo (--lcols, ver "lista de productos"); en el teléfono (< 860 px) las filas siguen siendo tarjetas */
-.lista.oc-on{--lcols:minmax(0,1fr) 128px 84px 116px 156px 124px 100px 96px}
-.oc-c{min-width:0}
-.oc-c .oc-tag{max-width:100%}
-.oc-cat b{display:block;font-size:var(--fs-13)}
-.oc-cat small,.oc-c>small{display:block;font-size:var(--fs-12);color:var(--ink-3)}
-.oc-g{font-size:var(--fs-13);font-weight:600;color:var(--ink-2)}
-@media (max-width:760px){.oc-fila{gap:8px}.oc-fil{flex-wrap:nowrap}}
-/* 0.9.16 (agente L) · Inventario de la lista (app_2 › invCel): "59 días" en negrita, la cantidad en gris y una barrita de cobertura con las marcas
-   del mínimo, el objetivo (más alta) y el máximo de días de la restricción del distribuidor. Relleno: rojo bajo el mínimo, verde entre el mínimo y
-   el máximo, ámbar sobre el máximo, gris si el inventario es viejo. La barra es decorativa (aria-hidden): el estado va en texto oculto y en el tooltip. */
-.item .inv-d{display:block;font-weight:600;color:var(--ink)}
-.inv-bar{--inv-c:var(--mut);position:relative;display:block;height:4px;width:100%;max-width:104px;margin:7px 0 5px auto;border-radius:2px;background:var(--neutral-bg);box-shadow:inset 0 0 0 1px var(--line)}
-.inv-bar>.inv-f{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--inv-c)}
-.inv-bar>.inv-m{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--ink-3)}
-.inv-bar>.inv-m.ob{top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
-.inv-bar.inv-bajo{--inv-c:var(--bad)}.inv-bar.inv-ok{--inv-c:var(--good)}.inv-bar.inv-sobre{--inv-c:#B87A12}.inv-bar.inv-neu{--inv-c:var(--mut)}
-@container lista (width < 860px){.inv-bar{margin-left:0}}
-@media (forced-colors:active){.inv-bar{border:1px solid CanvasText}.inv-bar>.inv-f{background:CanvasText}.inv-bar>.inv-m{background:Highlight}}
 /* ---------- rediseño 8-dic (RESUMEN, §2.1 y §4.2): mes en curso, 4 tarjetas, gráfico mes a mes y tabla por clase ----------
    Retícula común (.wrap 1440), tarjetas .ui-card y tabla .ui-tabla de BASE; aquí solo lo propio del Resumen (prefijo res-). Tamaños de la escala. */
 #hz.panel{background:transparent;border:0;padding:0;gap:var(--sp-8)}
@@ -1010,6 +953,54 @@ details.cat .gp-d:last-child{border-bottom:0}
 #hz .hz-linea>.ico{flex:none;width:14px;height:14px;margin-top:2px}
 #hz .hz-linea b{font-weight:600;color:var(--ink)}
 #hz .ui-aviso{margin:0}
+/* 0.10.6 · Novedades: una fila fina (tarjeta blanca de 1 px, como el resto del portal; nada de franja de color) con la última novedad en una línea
+   y "Ver todas (n)" plegable con la flecha estándar. Punto azul = sin leer. Etiquetas discretas: "Nota de BI" (azul suave) y "Actualización" (gris). */
+.nov{display:flex;align-items:flex-start;gap:var(--sp-8);min-width:0}
+.nov[hidden]{display:none}
+.nov-d{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:0 var(--sp-12)}
+details.ui-mas.nov-d{border-top:1px solid var(--line)}
+.nov-d>summary{min-height:40px;gap:var(--sp-8);color:var(--ink-2);font-weight:400;font-size:var(--fs-13)}
+.nov-d>summary::before{color:var(--accent)}
+.nov-t{flex:none;font-weight:600;color:var(--ink)}
+.nov-punto{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:-4px}
+.nov-ult{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--sp-8);white-space:nowrap;overflow:hidden}
+.nov-ult time,.nov-q{flex:none;color:var(--ink-3);font-size:var(--fs-12)}
+.nov-x{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.nov-vacio{color:var(--ink-3)}
+.nov-n{flex:none;color:var(--accent);font-weight:600;font-size:var(--fs-12)}
+.nov-d .nov-cerrar,.nov-d[open] .nov-ver{display:none}
+.nov-d[open] .nov-cerrar{display:inline}
+.nov-tag{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 var(--sp-8);border-radius:var(--r);font-size:var(--fs-11);font-weight:600;letter-spacing:.01em;background:var(--neutral-bg);color:var(--ink-2);white-space:nowrap}
+.nov-tag.nota{background:var(--accent-soft);color:var(--accent-ink)}
+.nov-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.nov-i{padding:var(--sp-8) 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-4)}
+.nov-i:first-child{border-top:0;padding-top:0}
+.nov-i.fijada{box-shadow:inset 3px 0 0 var(--accent);padding-left:var(--sp-12)}
+.nov-im{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-8);margin:0;font-size:var(--fs-12);color:var(--ink-3)}
+.nov-fij{font-weight:600;color:var(--accent-ink)}
+.nov-nueva{font-weight:600;color:var(--accent)}
+.nov-tx{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--ink);white-space:pre-line;max-width:960px}
+.nov-acc{display:flex;gap:var(--sp-8);margin:0}
+.nov-acc .ui-btn{min-height:28px;padding:0 var(--sp-8)}
+.nov-mut{font-size:var(--fs-12);color:var(--ink-3);margin:0}
+.nov-esc{flex:none;margin-top:4px}
+.nov-f{display:flex;flex-direction:column;gap:var(--sp-8)}
+.nov-fl{font-size:var(--fs-13);font-weight:600}
+.nov-f textarea{width:100%;min-height:112px;resize:vertical;border:1px solid var(--line-2);border-radius:var(--r);padding:var(--sp-8);font:400 var(--fs-14)/1.45 var(--f-ui);background:var(--surface);color:var(--ink)}
+.solo-lectura .nov-f textarea[data-nota-bi]{background:var(--surface);color:var(--ink);cursor:text}
+.nov-ck{display:inline-flex;align-items:center;gap:var(--sp-8);font-size:var(--fs-13)}
+.nov-dest{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-16);font-size:var(--fs-13)}
+.nov-dest legend{font-weight:600;padding:0;margin-bottom:var(--sp-4)}
+.nov-dest label{display:inline-flex;align-items:center;gap:var(--sp-8)}
+.nov-err{margin:0;color:var(--bad);font-size:var(--fs-13)}
+.nov-cita{margin:var(--sp-8) 0 0;padding:var(--sp-8) var(--sp-12);border-left:3px solid var(--line-2);background:var(--surface-2);border-radius:var(--r);white-space:pre-line;font-size:var(--fs-13)}
+@media (max-width:760px){
+  .nov{flex-wrap:wrap}
+  .nov-d{padding:0 var(--sp-8)}
+  .nov-ult time,.nov-q{display:none}
+  .nov-ult .nov-tag{display:none}
+  .nov-esc{margin-top:0}
+}
 #kpis.ui-cards{grid-auto-rows:auto}
 #kpis .ui-card-n{min-height:1.4em}
 #kpis button.n{font:inherit;color:inherit}
@@ -1056,6 +1047,17 @@ details.cat .gp-d:last-child{border-bottom:0}
   .res-tabla .ui-inv,.res-av{justify-content:flex-start}
   .res-mas .ui-tabla-w{max-width:none}
 }
+/* 0.10.6 · "Por categoría" debajo de la tabla por clase: la misma tabla (.res-tabla, tarjetas en el celular); la fila lleva a Capturar */
+.res-cat{margin-top:var(--sp-16);display:flex;flex-direction:column;gap:var(--sp-8)}
+.res-cat-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-4) var(--sp-12)}
+.res-cat-h .res-mut{font-size:var(--fs-12)}
+.res-cat-t tbody tr[data-res-cat]{cursor:pointer}
+.res-cat-t tbody tr[data-res-cat]:hover>*{background:var(--accent-soft)}
+.res-cat-b{all:unset;box-sizing:border-box;font-weight:600;color:var(--ink);cursor:pointer;border-radius:4px}
+.res-cat-b:hover{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
+.res-cat-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.res-cat-t td small.res-ce,.res-cat-t th small.res-ce{display:block;margin:0;line-height:1.25}
+.res-cat-t tbody th{line-height:1.25}
 /* 0.10.4: la barra de la orden del país en el gráfico principal se puede tocar (abre la orden en Órdenes) */
 #ch-total .g-ord{cursor:pointer}
 /* estilos_capturar.css · CAPTURAR (dueño: agente de Capturar; especificación §2.2 y §4).
@@ -1125,6 +1127,11 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 
 /* filas */
 #grid.cx .pr{content-visibility:auto;contain-intrinsic-size:auto 49px}
+#grid.cx .pr,#grid.cx .k95-cat{scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--cx-hh,56px) + 52px)}
+/* 0.10.6 · la fila con el detalle abierto (en línea, justo debajo): fondo azul suave y la misma raya azul que el detalle */
+#grid.cx .pr.det-on>.cr.fp{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+#grid.cx .pr.det-on .cx-nm{color:var(--accent-ink)}
+#grid.cx .pr.det-on>.cr:last-of-type,#grid.cx .pr.det-on>.cr.fp{border-bottom-color:transparent}
 #grid.cx .pr.multi{contain-intrinsic-size:auto 147px}
 #grid.cx .cr.fp,#grid.cx .cr.sub{cursor:pointer}
 #grid.cx .cr.fp:hover,#grid.cx .cr.sub:hover{background:#F7FAFC}
@@ -1155,18 +1162,47 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 /* categoría (subtotal en la misma retícula) y total */
 #grid.cx .cat-r{background:var(--surface-2);position:relative}
 #grid.cx .cat-r .c-cat,#grid.cx .pie .c-cat{grid-column:span 2;flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--sp-8)}
-#grid.cx .c-cat .cat-t{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:var(--sp-8);min-width:0;max-width:100%;cursor:pointer;border-radius:4px;padding:var(--sp-4) 0}
+#grid.cx .c-cat .cat-t{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;max-width:100%;cursor:pointer;border-radius:4px;padding:2px 0}      /* 0.10.6: nombre arriba; productos · avance · tu forecast debajo */
+#grid.cx .pie .cat-t{cursor:default}
+#grid.cx .pie .cat-t .nm::before{display:none}
+#grid.cx .c-cat .cat-t .cx-cm{padding-left:19px}
+#grid.cx .pie .cat-t .cx-cm{padding-left:0}
+.cx-av{display:inline-flex;align-items:center;gap:var(--sp-4);white-space:nowrap}
+.cx-avb{width:32px;height:4px}
+#grid.cx .cat-r .c-di small,#grid.cx .pie .c-di small{font-weight:500;color:var(--ink-3)}
 #grid.cx .cat-t .nm{font-weight:600;font-size:var(--fs-13);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #grid.cx .cat-t .nm::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px;transform:rotate(45deg)}
 #grid.cx .cat-t[aria-expanded="false"] .nm::before{transform:rotate(-45deg)}
 #grid.cx .cat-t:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#grid.cx .c-cat .cx-cm{font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grid.cx .c-cat .cx-cm{font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.4}
 #grid.cx .c-cat .cx-cm b{font-weight:600;color:var(--ink-2)}
 #grid.cx .cat-r .n b,#grid.cx .pie .n b{font-weight:600;color:var(--ink-2);white-space:nowrap}
 #grid.cx .cat-r .ms b,#grid.cx .pie .ms b{font-size:var(--fs-12)}
 #grid.cx .pie{position:sticky;bottom:0;z-index:5;background:var(--surface-2);border-top:1px solid var(--line-2);border-bottom:0;border-radius:0 0 var(--r) var(--r)}
 #grid.cx .pie .c-cat>b{font-size:var(--fs-13)}
 #grid.cx .vacio{padding:var(--sp-24) var(--sp-16);color:var(--ink-2)}
+
+/* ---------- 0.10.6 · "Mostrar ▾" con lo que tenía "Productos del mix": dos columnas en escritorio (estado y filtros | pedido sugerido, categoría,
+   orden y avisos); en el celular, una columna con desplazamiento dentro del menú ---------- */
+#ux-mos-m.cap-mos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-8) var(--sp-16);width:min(680px,calc(100vw - 24px));max-width:min(680px,calc(100vw - 24px));padding:var(--sp-12)}
+#ux-mos-m.cap-mos[hidden]{display:none}
+.cap-mos-res{grid-column:1 / -1;margin:0;font-size:var(--fs-12);color:var(--ink-3);border-bottom:1px solid var(--line);padding:0 var(--sp-4) var(--sp-8)}
+.cap-mos-c{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cap-oc,.cap-ord{display:flex;flex-direction:column;gap:var(--sp-8);min-width:0}
+.cap-oc[hidden]{display:none}
+.cap-sel{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-12);font-weight:500;color:var(--ink-3)}
+.cap-sel select{font-size:var(--fs-13);color:var(--ink);font-weight:500}
+.cap-oc .oc-res{margin:0;font-size:var(--fs-12);line-height:1.45}
+.cap-oc .oc-fil{flex-direction:row}
+.cap-oc .oc-fil button{flex:1 1 0;justify-content:center}
+.cap-oc .oc-ley{border-top:0}
+.cap-oc .oc-ley>summary{min-height:32px;font-size:var(--fs-12)}
+.cap-oc .oc-ley ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:var(--fs-12)}
+.cap-oc .oc-ley li .oc-tag{margin-right:6px}
+.cap-bi{display:block;font-size:var(--fs-11);color:var(--ink-3);line-height:1.4}
+@media (max-width:760px){
+  #ux-mos-m.cap-mos{grid-template-columns:1fr;width:auto;max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain}
+}
 
 /* avisos desplegados del producto (columna Aviso) */
 .ux-avt{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--sp-4);cursor:pointer;border-radius:var(--r);padding:0 var(--sp-8) 0 var(--sp-4);min-height:24px;font-size:var(--fs-12);font-weight:600;line-height:1;flex:none;position:relative}
@@ -1217,6 +1253,9 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
   #grid.cx .cr>*{height:auto;padding:0;justify-content:flex-start}
   #grid.cx .pr{contain-intrinsic-size:auto 144px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin:0 0 var(--sp-8);padding:var(--sp-12);overflow:hidden}      /* alto del contenido sin el padding: así la página no crece por las tarjetas que aún no se pintan */
   #grid.cx .pr.multi{contain-intrinsic-size:auto 236px}
+  #grid.cx .pr.det-on{margin-bottom:0;border-radius:var(--r) var(--r) 0 0;box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft)}
+  #grid.cx .pr.det-on>.cr.fp{background:transparent;box-shadow:none}
+  #grid.cx .c-cat .cat-t .cx-cm{padding-left:0;white-space:normal}
   #grid.cx .cr.fp:hover,#grid.cx .cr.sub:hover{background:transparent}
   #grid.cx .fp>.c-ck{grid-column:1 / 2;grid-row:1;align-items:flex-start;padding-top:2px}
   #grid.cx .fp>.c-p{grid-column:2 / 11;padding-left:var(--sp-8);grid-row:1}
@@ -1251,10 +1290,11 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
   #grid.cx .cat-r>.c-cat,#grid.cx .pie>.c-cat{grid-column:1 / -1;grid-row:1;flex-wrap:wrap}
   #grid.cx .c-cat .cat-t{flex-wrap:wrap;row-gap:0}
   #grid.cx .cat-t .nm,#grid.cx .c-cat .cx-cm{white-space:normal}
-  #grid.cx .cat-r>.c-v3,#grid.cx .pie>.c-v3{grid-column:1 / 5;grid-row:2;align-items:flex-start}
-  #grid.cx .cat-r>.c-es,#grid.cx .pie>.c-es{grid-column:5 / 9;grid-row:2;align-items:flex-start}
-  #grid.cx .cat-r>.c-sg,#grid.cx .pie>.c-sg{grid-column:9 / 13;grid-row:2;align-items:flex-start}
-  #grid.cx .cat-r>.c-di,#grid.cx .pie>.c-di,#grid.cx .cat-r>.ms,#grid.cx .pie>.ms,#grid.cx .cat-r>.c-av,#grid.cx .pie>.c-av{display:none}
+  #grid.cx .cat-r>.c-v3,#grid.cx .pie>.c-v3{grid-column:1 / 4;grid-row:2;align-items:flex-start}
+  #grid.cx .cat-r>.c-di,#grid.cx .pie>.c-di{grid-column:4 / 7;grid-row:2;align-items:flex-start}      /* 0.10.6: también los días de la categoría */
+  #grid.cx .cat-r>.c-es,#grid.cx .pie>.c-es{grid-column:7 / 10;grid-row:2;align-items:flex-start}
+  #grid.cx .cat-r>.c-sg,#grid.cx .pie>.c-sg{grid-column:10 / 13;grid-row:2;align-items:flex-start}
+  #grid.cx .cat-r>.ms,#grid.cx .pie>.ms,#grid.cx .cat-r>.c-av,#grid.cx .pie>.c-av{display:none}
   #grid.cx .unid-row,#grid.cx .ux-avo{padding:var(--sp-8) 0 0;border:0}
 }
 
@@ -1748,26 +1788,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       </section>
       <section class="panel r92-dist solo-bi" id="r92-dist" aria-labelledby="r92-dt" hidden></section><!-- 092 · solo BI -->
     </div>
-    <details class="panel solo-bi res-bi" aria-labelledby="mx-t"><!-- "Productos del mix": solo BI (rediseño 8-dic); 9-dic plegado, de consulta -->
-      <summary class="mx-sum"><h2 id="mx-t">Productos del mix</h2><span class="nota" id="nota-mix"></span><span class="nota">· consulta</span></summary>
-      <div class="tools">
-        <input type="search" id="q" placeholder="Buscar producto o código" aria-label="Buscar producto" autocomplete="off" spellcheck="false">
-        <select id="f-cat" aria-label="Categoría"><option value="">Todas las categorías</option></select>
-        <select id="f-orden" aria-label="Ordenar">
-          <option value="valor">Ordenar: más valor en el pronóstico estimado</option>
-          <option value="tend">Ordenar: mayor caída de venta</option>
-          <option value="dias">Ordenar: más días de inventario</option>
-          <option value="dif">Ordenar: más lejos del pronóstico estimado</option>
-        </select>
-        <div class="ux-mw" id="ux-mos1"><button type="button" class="btn ux-mb" id="ux-mos1-b" data-uxmenu="ux-mos1-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-mos1-m">Mostrar: <b id="ux-mos1-t">todos</b> <span class="ux-car" aria-hidden="true">▾</span></button>
-          <div class="ux-menu" id="ux-mos1-m" hidden role="group" aria-label="Qué productos mostrar"><!-- UX-1201 -->
-            <div class="chips" id="chips"></div>
-            <span class="ux-ml">Vista</span><button type="button" class="chip" id="b-agrupar" data-agrupar aria-pressed="false" title="Junta las filas del mismo producto de todos tus distribuidores">Agrupar por producto</button>
-          </div></div>
-      </div>
-      <div class="oc-bar" id="oc-bar" hidden></div><!-- 0.9.16: "Pedido sugerido de: <mes>", filtro y resumen del pedido (app_2a › ocBarra) -->
-      <div class="lista" id="lista"></div>
-    </details>
+    <!-- 0.10.6: "Productos del mix" (BI) se retiró: una sola tabla de productos, en Capturar (menú Mostrar, la grilla y el detalle en línea) -->
     <details class="panel solo-bi unid-bi" id="unid-bi"><summary id="unid-bi-t">Avisos de unidades (BI)</summary><div id="unid-bi-c"></div></details><!-- 090-UNIDADES -->
     <details class="panel solo-bi notas-bi"><summary>Notas de cálculo (BI)</summary><div id="v-metodo"></div></details>
   </section>
@@ -1777,10 +1798,17 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
     <div class="cap-h" id="cap-h">
       <input type="search" id="q2" placeholder="Buscar producto o código" aria-label="Buscar en captura" autocomplete="off" spellcheck="false">
       <div class="ux-mw" id="ux-mos"><button type="button" class="btn ux-mb" id="ux-mos-b" data-uxmenu="ux-mos-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-mos-m">Mostrar: <b id="ux-mos-t">todos</b> <span class="ux-car" aria-hidden="true">▾</span></button>
-        <div class="ux-menu ux-ml-izq" id="ux-mos-m" hidden role="group" aria-label="Qué productos mostrar"><!-- UX-1201: los filtros de antes, con sus conteos -->
-          <span class="ux-ml">Estado</span><div class="seg" id="k72-fil" role="group" aria-label="Mostrar productos"></div>
-          <span class="ux-ml">Revisar</span><div class="chips" id="chips2" role="group" aria-label="Filtrar"></div>
-          <span class="ux-ml">Avisos</span><div class="ux-avs-m" id="ux-avs-m"></div>
+        <div class="ux-menu ux-ml-izq cap-mos" id="ux-mos-m" hidden role="group" aria-label="Qué productos mostrar"><!-- UX-1201: los filtros de antes, con sus conteos · 0.10.6: + lo de "Productos del mix" (app_2b › uxCapConteos) -->
+          <p class="cap-mos-res" id="cap-mos-res"></p>
+          <div class="cap-mos-c">
+            <span class="ux-ml">Estado</span><div class="seg" id="k72-fil" role="group" aria-label="Mostrar productos"></div>
+            <span class="ux-ml">Revisar</span><div class="chips" id="chips2" role="group" aria-label="Filtrar"></div>
+          </div>
+          <div class="cap-mos-c">
+            <span class="ux-ml" id="cap-oc-l">Pedido sugerido</span><div class="cap-oc" id="cap-oc"></div>
+            <span class="ux-ml">Categoría y orden</span><div class="cap-ord" id="cap-ord"></div>
+            <span class="ux-ml">Avisos</span><div class="ux-avs-m" id="ux-avs-m"></div>
+          </div>
         </div></div>
       <span class="spacer"></span>
       <div class="cap-guardar" id="cap-guardar"><div class="estado" id="estado" role="status"><span class="dot"></span><span>Conectando…</span></div></div><!-- estado del guardado; la barra Guardar/Descartar (k82) se monta aquí mientras Capturar está a la vista -->
@@ -1788,6 +1816,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       <span class="k94-der"><span id="estado-envio" class="pill">Sin enviar</span><button type="button" class="btn" id="b-listo">Marcar forecast como listo</button></span><!-- cierre del formulario completo -->
     </div>
     <div id="grid-box"><div class="cap-wrap" role="region" aria-label="Captura del forecast"><div class="cap" id="grid" role="table" aria-label="Tu forecast por producto y mes"></div></div></div>
+    <div class="det-l" id="det" role="row" hidden></div><!-- 0.10.6: detalle del producto EN LÍNEA. abrirDetalle(id) (app_1) → abrir(id) (app_3) lo pone debajo de la fila del producto en #grid; cerrado, espera aquí -->
   </section>
 
   <!-- Órdenes (§2.4, solo exportación). vista('ordenes') llama a pintarOrdenes() si existe (ORDENES, en #ord-box); si no, pinta Contenedores en #v-contenedor -->
@@ -1797,7 +1826,6 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
   </section>
 </main>
 
-<dialog class="det ui-panel" id="det" closedby="any" aria-labelledby="det-t"></dialog><!-- detalle del producto: abrirDetalle(id) (app_1) → abrir(id) (app_3) -->
 <dialog class="ui-panel" id="ayuda" closedby="any" aria-labelledby="ayuda-t"><!-- panel de ayuda único (app_1 › abrirAyuda) -->
   <header class="ui-ph"><h2 class="ui-pt" id="ayuda-t" tabindex="-1">Ayuda</h2><button type="button" class="ui-cerrar" data-ui-cerrar aria-label="Cerrar la ayuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="ui-pb" id="ayuda-b"></div>
@@ -1811,8 +1839,8 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=dd375e51"></script>
-<script src="portal.js?v=e519468c"></script>
+<script src="app.js?v=56ec497a"></script>
+<script src="portal.js?v=e2c54bd3"></script>
 </body>
 </html>
 

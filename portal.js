@@ -120,6 +120,71 @@
       },
     };
   }
+  /* ---------- 9-dic (0.10.6) · Novedades: notas de BI para cada KAM ----------
+     <carpeta del KAM>/notas.json, contrato notas-v1: { version: 'notas-v1', actualizado, notas: [{ id, en, por, porNombre, texto, fijada, tipo: 'nota',
+     destino: 'kam' | 'todos', editadaEn?, editadaPor? }] }. Solo BI escribe (la cuenta con varias carpetas, no jefatura); el KAM y jefatura solo leen.
+     "Todos los KAM" escribe la misma nota (mismo id) en la carpeta de cada uno. Se escribe como ordenes.json: If-Match con el eTag leído (si no
+     existe, conflictBehavior=fail); si otra persona guardó entre medio (412/409), se vuelve a leer, se aplica el mismo cambio y se reintenta (3
+     veces). El archivo que todavía no existe se busca en la lista de la carpeta: así no se pide un 404. En demostración, el servidor de pruebas
+     (carpeta de pruebas, nunca 13 PORTAL WEB DATOS). Lo leído por el KAM se recuerda en su navegador (app_2a), no en OneDrive. */
+  const NOTAS = 'notas.json', NOTAS_V = 'notas-v1';
+  const notasNorm = d => ({ version: NOTAS_V, actualizado: (d && d.actualizado) || null, notas: (d && Array.isArray(d.notas) ? d.notas : []).filter(n => n && n.id && typeof n.texto === 'string') });
+  async function notasLeer(c) {
+    if (DEMO) {
+      const r = await fetch('/_local/' + encodeURIComponent(c.kam) + '/' + NOTAS);
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+      return { doc: notasNorm(await r.json()), etag: r.headers.get('ETag') };
+    }
+    const j = await gj(`/drives/${c.driveId}/items/${c.itemId}/children?$select=name&$top=500`);
+    if (!(j.value || []).some(x => x.name === NOTAS)) return { doc: notasNorm(null), etag: null };
+    const x = await leerJson(c, NOTAS);
+    return x ? { doc: notasNorm(x.datos), etag: x.etag } : { doc: notasNorm(null), etag: null };
+  }
+  async function notasEscribir(c, doc, etag) {
+    const cuerpo = JSON.stringify(doc, null, 1);
+    if (DEMO) {
+      const r = await fetch('/_local/' + encodeURIComponent(c.kam) + '/' + NOTAS, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, etag ? { 'If-Match': etag } : { 'If-None-Match': '*' }), body: cuerpo });
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+      return (await r.json()).eTag;
+    }
+    const r = await graph('PUT', item(c, NOTAS) + ':/content' + (etag ? '' : '?@microsoft.graph.conflictBehavior=fail'), cuerpo, etag ? { 'If-Match': etag } : null);
+    return (await r.json()).eTag;
+  }
+  function notasAplicar(doc, op, persona) {
+    const ns = doc.notas.slice(), ahora = new Date().toISOString();
+    if (op.op === 'agregar' && !ns.some(n => n.id === op.nota.id)) ns.push(op.nota);
+    if (op.op === 'editar') { const i = ns.findIndex(n => n.id === op.id); if (i >= 0) ns[i] = Object.assign({}, ns[i], { texto: op.texto, fijada: !!op.fijada, editadaEn: ahora, editadaPor: persona.correo }); }
+    if (op.op === 'borrar') { const i = ns.findIndex(n => n.id === op.id); if (i >= 0) ns.splice(i, 1); }
+    return { version: NOTAS_V, actualizado: ahora, notas: ns };
+  }
+  async function notasCambiar(c, op, persona) {
+    for (let intento = 0; ; intento++) {
+      const x = await notasLeer(c), doc = notasAplicar(x.doc, op, persona);
+      try { await notasEscribir(c, doc, x.etag); return doc; }
+      catch (e) { if (![409, 412].includes(e.status) || intento >= 2) throw e; }
+    }
+  }
+  function portalNotas(actual, cActual, lista, persona, puede) {
+    return {
+      puede, kam: actual, kams: lista.map(x => x.kam),
+      leer: () => notasLeer(cActual).then(x => x.doc),
+      /* op = { op: 'agregar', texto, fijada, todos } | { op: 'editar', id, texto, fijada, todos } | { op: 'borrar', id, todos }. Devuelve las notas del KAM actual
+         y en qué carpetas no se pudo escribir ({ doc, fallas: [kam] }). */
+      async guardar(op) {
+        if (!puede) throw Object.assign(new Error('Solo BI escribe notas'), { status: 403 });
+        const o = Object.assign({}, op);
+        if (o.op === 'agregar') o.nota = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), en: new Date().toISOString(), por: persona.correo, porNombre: persona.nombre, texto: String(o.texto || '').slice(0, 2000), fijada: !!o.fijada, tipo: 'nota', destino: o.todos ? 'todos' : 'kam' };
+        const destinos = o.todos ? lista : [cActual], fallas = []; let doc = null;
+        for (const c of destinos) {
+          try { const d = await notasCambiar(c, o, persona); if (c.kam === actual) doc = d; }
+          catch (e) { fallas.push(c.kam + ' (' + (e.message || e) + ')'); }
+        }
+        if (!doc) doc = (await notasLeer(cActual)).doc;
+        return { doc, fallas };
+      },
+    };
+  }
+
   /* Pantalla de órdenes de exportación (app.js › window.Ordenes, módulo app_4_ordenes.js). */
   function abrirOrdenes(expo, persona, kams) {
     if (!window.Ordenes) { acceso('Esta versión de la página no trae el módulo de órdenes.', 'Intentar de nuevo', () => location.reload()); return; }
@@ -242,6 +307,7 @@
   /* ---------- arranque del portal con los datos de un KAM ---------- */
   function iniciar(D, db, persona, lista, actual, lectura, c, expo, jefe) {
     window.portalOrdenes = expo ? lectorOrdenes(expo) : null;      // 25-nov: lo usa app_3_detalle.js › órdenes en vivo
+    window.portalNotas = portalNotas(actual, DEMO ? { kam: actual } : c, lista, persona, lista.length > 1 && !jefe);      // 0.10.6: Novedades (app_2a); escribe solo BI
     /* Lectura a demanda de otros archivos de la carpeta del KAM (detalle/ del rastreo, linaje.json…), con el mismo leerJson.
        Una vez por archivo y por sesión; null = el archivo no existe (404). En demostración se lee del servidor local.
        Los nombres que terminan en .gz se descomprimen (textoDe); window.portalGzip dice si este navegador puede hacerlo. */
@@ -309,7 +375,7 @@
   /* BI entra a ver, no a capturar: las casillas no se pueden cambiar hasta que elige "Editar". */
   function soloLectura(texto) {
     document.body.classList.add('solo-lectura');
-    const campo = t => t && t.matches && t.matches('.inp,textarea');
+    const campo = t => t && t.matches && t.matches('.inp,textarea:not([data-nota-bi])');      // 0.10.6: la nota de BI (Novedades) se escribe aunque la captura sea de solo lectura
     document.addEventListener('focusin', ev => { if (campo(ev.target)) ev.target.readOnly = true; }, true);
     document.addEventListener('beforeinput', ev => { if (campo(ev.target)) ev.preventDefault(); }, true);
     document.addEventListener('click', ev => {
