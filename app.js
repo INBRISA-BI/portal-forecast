@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.10 (9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.11 (9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -1438,9 +1438,11 @@ function dibujar(el) {
      y marcas "última venta real" y "último mes pronosticado" (solo en gráficos con estados) */
   const marcas = !!o.estados && !o.dias;
   const H = o.h || (marcas ? 300 : 260), L = o.izq || 56, R = 10, T = marcas ? (o.compacto ? 30 : 40) : 22,      /* 094: o.compacto = gráfico bajo de Capturar (menos margen arriba y 2 marcas en el eje) */ B = o.dias ? 26 : 44, ms = o.meses, n = ms.length, bw = (W - L - R) / n, id = 'g' + (++gid);
-  let mx = 0; o.series.forEach(s => ms.forEach(m => { const v = valS(s, m); if (v != null && v > mx) mx = v; }));
-  const st = pasoEje(mx * 1.05, o.compacto ? 2 : 4), top = Math.max(st, Math.ceil((mx * 1.05) / st) * st);
-  const y = v => T + (H - T - B) * (1 - v / top), x = i => L + bw * (i + 0.5);
+  /* 0.10.10b (9-dic): con meses negativos (devoluciones o notas de crédito) el eje baja de 0; antes el eje empezaba siempre en 0 y la línea
+     de venta se salía del gráfico y cruzaba la página (Martha, INTERMARCA). */
+  let mx = 0, mn = 0; o.series.forEach(s => ms.forEach(m => { const v = valS(s, m); if (v != null && v > mx) mx = v; if (v != null && v < mn) mn = v; }));
+  const st = pasoEje((mx - mn) * 1.05, o.compacto ? 2 : 4), top = Math.max(st, Math.ceil((mx * 1.05) / st) * st), bot = mn < 0 ? -Math.ceil((-mn * 1.05) / st) * st : 0;
+  const y = v => T + (H - T - B) * (top - v) / (top - bot), x = i => L + bw * (i + 0.5);
   let g = `<defs><pattern id="${id}h" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#F3F5F7"/><line x1="0" y1="0" x2="0" y2="6" stroke="#E1E6EA" stroke-width="2"/></pattern></defs>`;
   if (o.estados) {      // bandas: mes en curso (rayado) y meses de captura (tinte)
     let i = 0;
@@ -1456,8 +1458,8 @@ function dibujar(el) {
   }
   /* 0.10.10 · o.marca = un mes resaltado con una banda (el mes del cálculo en el gráfico del detalle del producto) */
   if (o.marca) { const i = ms.indexOf(o.marca); if (i >= 0) g += `<rect class="g-marca" x="${(L + bw * i + 1).toFixed(1)}" y="${T - 16}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${H - B - T + 16}" rx="3"/>`; }
-  for (let v = 0; v <= top + 1e-9; v += st) {
-    const yy = y(v).toFixed(1);
+  for (let k = Math.round(bot / st); k <= Math.round(top / st); k++) {
+    const v = k * st, yy = y(v).toFixed(1);
     g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${v ? '#E3E8EC' : '#C9D1D8'}" stroke-width="1"/><text x="${L - 6}" y="${(+yy + 4).toFixed(1)}" text-anchor="end">${esc(o.eje(v))}</text>`;
   }
   if (o.dias) { const k = [1, 2, 5, 7, 10].find(s => s * bw >= 26) || 10; ms.forEach((m, i) => { if (i % k === 0) g += `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${+m.slice(8, 10)}</text>`; }); }
@@ -4896,7 +4898,7 @@ function detCifrasHtml(p) {
   /* 0.10.8: con una base muy chica (el año anterior vendió menos de la décima parte) no se muestra un % absurdo (+10 800 %): se dice cuánto vendió */
   const crec = t == null ? '' : crecChica(v3) ? `<span class="flat" title="${esc('El porcentaje contra el año anterior no dice nada con una base tan chica (' + fN(v3.pzAnt) + ' pz)')}">el año anterior casi no vendió (${fN1(v3.pzAnt / f)})</span>` : `<span class="${cls3(t)}">${flecha(t) + fP(t)}</span> contra el año anterior`;
   const loc = (() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? BI(`<span title="${esc(vl.queEs || '')}">${esc(fMon(vp.total3, vl.moneda))} en moneda local</span>`) : ''; })();      // moneda local: solo BI (§2.1)
-  const inv = p.inv ? htmlInv(dias(p), rg, { viejo, nota: viejo ? 'dato viejo' : false, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(p.inv.fecha) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
+  const inv = p.inv ? htmlInv(dias(p), rg, { viejo, nota: viejo ? 'dato viejo' : false, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(invDiaReal(p)) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
     : `<span class="det-k-v0">${tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa' : 'sin reporte'}</span>`;
   /* 0.10.8: el % compara los MISMOS meses (dif: sin los meses sin forecast todavía) y dice cuáles */
   const d = dif(p), ms = mkCon(p), fuera = MK.filter(m => !ms.includes(m));
@@ -4912,7 +4914,7 @@ function detCifrasHtml(p) {
   }
   return `<div class="det-kpis">`
     + tile(`Venta ${esc(v3.etiqueta)}`, `${fN1(v3.pz / f)} <small>${esc(un)}</small>`, crec + (loc ? (crec ? '<br>' : '') + loc : ''), '', v3.nota || 'Los 3 últimos meses completos')
-    + tile(p.inv ? `Inventario al ${esc(fFecha(p.inv.fecha))}` : 'Inventario', inv, p.inv && !rg.sinRegla ? esc(reglaTxt(rg)) : '', 'det-k-inv')
+    + tile(p.inv ? `Inventario al ${esc(fFecha(invDiaReal(p)))}` : 'Inventario', inv, p.inv && !rg.sinRegla ? esc(reglaTxt(rg)) : '', 'det-k-inv')
     + tile(`Tu forecast ${esc(fMeses(MK))}`, `${fN1(kamPz6(p) / f)} <small>${esc(un)}</small>`, fc)
     + ped
     + (r ? tile('Objetivo de inventario', esc(diasTxt(r.objetivoDias)), esc(fN1(r.ventaDiariaPz) + ' pz por día · ' + (r.lt > 0 ? 'lead time ' + diasTxt(Math.round(r.lt)) : 'entrega local'))) : '')
@@ -4965,7 +4967,7 @@ function detTablaHtml(p) {
     fila('Inventario (días)', m => {
       const x = m >= MC ? X(m) : null;
       if (x && x.diasFinal != null) return [htmlInv(Math.max(0, Math.round(x.diasFinal)), rg, { corto: true, nota: false }), 'Al cierre de ' + ml(m) + ' con el pedido sugerido' + (x.quiebreDohMin ? ': queda bajo el mínimo' : '')];
-      if (m === mInv) return [htmlInv(dias(p), rg, { corto: true, nota: false, viejo: invViejo(p.clase), sinDias: '—' }), 'Inventario al ' + fFecha(p.inv.fecha) + (conTransito(p) ? ', con el tránsito que cuenta' : '') + ' · ' + reglaTxt(rg)];
+      if (m === mInv) return [htmlInv(dias(p), rg, { corto: true, nota: false, viejo: invViejo(p.clase), sinDias: '—' }), 'Inventario al ' + fFecha(invDiaReal(p)) + (conTransito(p) ? ', con el tránsito que cuenta' : '') + ' · ' + reglaTxt(rg)];
       return m >= MC ? ['—', sinR] : null;
     }, 'det-invr', reglaTxt(rg)),
     fila(lbR('Pedido sugerido'), m => {
@@ -5015,7 +5017,7 @@ function cfgProducto(p) {
 function detTipMes(p, m) {
   const L = [], x = r92Mes(p, m), f = fac(p);
   if (x && r92Calc(x)) { if (x.llegaPz > 0) L.push('Llega: ' + fN1(x.llegaPz / f) + ' ' + detUn(p)); if (x.diasFinal != null) L.push('Inventario al cierre con el pedido sugerido: ' + diasTxt(Math.max(0, x.diasFinal))); }
-  else if (p.inv && p.inv.fecha && String(p.inv.fecha).slice(0, 7) === m && dias(p) != null) L.push('Inventario al ' + fFecha(p.inv.fecha) + ': ' + diasTxt(dias(p)));
+  else if (p.inv && p.inv.fecha && String(p.inv.fecha).slice(0, 7) === m && dias(p) != null) L.push('Inventario al ' + fFecha(invDiaReal(p)) + ': ' + diasTxt(dias(p)));
   return L.concat(r92(p) ? r92TipMes(p, m) : []);
 }
 function graficoProducto(p) {
@@ -5469,6 +5471,9 @@ function htmlAlgoritmo(p) {
 }
 /* Ver más › inventario y tránsito: la misma regla de días que todo el portal (htmlInv + reglaInventario; §3.4). Rediseño 8-dic: sin la escala
    30/90/180 ni "15 quiebre · 60 sobrestock · 180 exceso"; el historial de cortes va en una tabla (un solo gráfico en el detalle). */
+/* 0.10.10b (9-dic, pedido de la usuaria): los rótulos "Inventario al …" dicen el día REAL de la foto (inv.fechaFoto o distribuidores[cl].invFechaFoto),
+   no el cierre del mes de la serie (invFecha). Las cuentas no cambian: siguen con p.inv.fecha. */
+function invDiaReal(p) { return (p && p.inv && (p.inv.fechaFoto || fotoInv(p.clase) || p.inv.fecha)) || null; }
 const detFotoTxt = (cl, f) => { const fo = fotoInv(cl), c = f || fechaInv(cl); return fo && c && String(fo).slice(0, 10) !== String(c).slice(0, 10) ? ` (foto real del ${fFecha(fo)})` : ''; };
 function htmlInventario(p) {
   const f = fac(p), i = p.inv, rg = reglaInventario(p.clase);
