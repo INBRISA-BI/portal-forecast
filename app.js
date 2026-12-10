@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.17 (10-dic-2026: detalle con pestañas y carga perezosa; «Sugerido» y «Estimado» rotulados debajo de las casillas; Resumen en árbol distribuidor › categorías › productos y un solo estándar de paneles; 0.10.16: sin panel fijo: lo del producto va en su detalle, que se abre solo al tocar el nombre, la fila o el aviso; «Mes a mes» plegado; detalle sin cajas dentro de cajas; 0.10.15: Capturar sin nada que se abra en la lista; vuelve la tendencia de 12 meses + estimado en cada fila, con tu forecast; varios códigos: el principal en la fila; 0.10.14: 10-dic-2026: auditoría UI/UX completa por áreas con control final independiente: celular a 360 px, velocidad (abrir categoría, Listo), estado real del guardado, jefatura en celular, editor de Melissa recuperado, errores en palabras; ninguna cifra cambia; 0.10.13: 9/10-dic-2026: el cálculo del pedido de un vistazo (tiene → vende → pedido → cierra con N días, una frase) y la cuenta paso a paso plegada; Capturar con casillas a la vista (campo blanco con contorno), franja de la fila debajo de la casilla activa (usar pedido sugerido o estimado en toda la fila, solo may 27, copiar a la derecha, volver a mi formulario, el aviso en palabras y los datos del globo), sin globo flotante, deshacer y rehacer, pegar un rango de Excel, Mayús+flechas y Supr, «Llenar may 27 vacíos con el pedido sugerido» con confirmación, mes nuevo «vacío», pista sin repetir, columnas de ancho fijo, barra de Guardar abajo en el celular; «Volver a mi formulario» deja vacío el mes sin formulario; 0.10.12: 9-dic-2026: el inventario se rotula en todo el portal con el día real de la foto (INTERMARCA: 7 dic 26), sin «30 nov 26 (foto real del …)»; 0.10.11: 9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.18 (10-dic-2026: exportación con el modelo por fechas: «Cuándo pedir y cuánto» con el serrucho día a día y la próxima orden en pasos que suman y restan; 0.10.17: detalle con pestañas y carga perezosa; «Sugerido» y «Estimado» rotulados debajo de las casillas; Resumen en árbol distribuidor › categorías › productos y un solo estándar de paneles; 0.10.16: sin panel fijo: lo del producto va en su detalle, que se abre solo al tocar el nombre, la fila o el aviso; «Mes a mes» plegado; detalle sin cajas dentro de cajas; 0.10.15: Capturar sin nada que se abra en la lista; vuelve la tendencia de 12 meses + estimado en cada fila, con tu forecast; varios códigos: el principal en la fila; 0.10.14: 10-dic-2026: auditoría UI/UX completa por áreas con control final independiente: celular a 360 px, velocidad (abrir categoría, Listo), estado real del guardado, jefatura en celular, editor de Melissa recuperado, errores en palabras; ninguna cifra cambia; 0.10.13: 9/10-dic-2026: el cálculo del pedido de un vistazo (tiene → vende → pedido → cierra con N días, una frase) y la cuenta paso a paso plegada; Capturar con casillas a la vista (campo blanco con contorno), franja de la fila debajo de la casilla activa (usar pedido sugerido o estimado en toda la fila, solo may 27, copiar a la derecha, volver a mi formulario, el aviso en palabras y los datos del globo), sin globo flotante, deshacer y rehacer, pegar un rango de Excel, Mayús+flechas y Supr, «Llenar may 27 vacíos con el pedido sugerido» con confirmación, mes nuevo «vacío», pista sin repetir, columnas de ancho fijo, barra de Guardar abajo en el celular; «Volver a mi formulario» deja vacío el mes sin formulario; 0.10.12: 9-dic-2026: el inventario se rotula en todo el portal con el día real de la foto (INTERMARCA: 7 dic 26), sin «30 nov 26 (foto real del …)»; 0.10.11: 9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -5861,17 +5861,83 @@ function detTuFcTxt(p, c, m) {
   return `Tu forecast ${f.enCurso ? 'oficial ' : ''}de ${ml(m)}: ${k83Cant(kc)} ${detCjN(kc)}, ${k83Cant(d)} ${e === 'recortado' ? 'más' : 'menos'} que lo sugerido.`;
 }
 /* la tarjeta del cálculo (#det-calc). Sin cálculo: un aviso corto arriba del gráfico (det-sin) */
+/* ---------- 0.10.18 · cuándo pedir y cuánto (modelo por fechas de exportación, fcst/restriccion.py › simular_clase_fechas) ----------
+   Pedido de la usuaria: "no veo los días y valores sumando y restando para decirme qué día debo pedir qué producto para llegar a x días".
+   Rehace en la página la misma cuenta día a día del motor (venta de cada mes ÷ sus días, lo que llega en tránsito el día que llega y los pedidos
+   sugeridos el día que llegan) desde el inventario de hoy, y la dibuja como un serrucho: baja con la venta y sube con cada llegada. Encima, la
+   próxima orden en pasos con fechas: hoy X días − venta hasta que llega + lo que llega en camino = días al llegar; + cajas = queda en el pico. */
+const lnDia = iso => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const lnIso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const lnCorto = iso => fFecha(iso).replace(/ \d{2}$/, '');
+const lnDiasMes = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+function lnSerie(r) {      // [{d, pz}] desde hoy hasta el fin del horizonte, como el motor
+  const vd = r.ventaDiariaPz || 0, h0 = lnDia(r.hoy), corte = lnDia(r.fechaCorte), fin = lnDia(r.meses[r.meses.length - 1].mes + '-' + lnDiasMes(r.meses[r.meses.length - 1].mes));
+  const ventaDia = {}; r.meses.forEach(f => { const ini = Math.max(lnDia(f.mes + '-01'), corte + 1), finm = lnDia(f.mes + '-' + lnDiasMes(f.mes)), n = finm - ini + 1; ventaDia[f.mes] = n > 0 ? (f.ventaPz || 0) / n : vd; });
+  const lleg = {}, pon = (iso, pz, k) => { const d = Math.max(lnDia(iso), corte + 1); (lleg[d] = lleg[d] || []).push({ pz, k }); };
+  r.meses.forEach(f => (f.llega || []).forEach(l => { if (l.fecha && l.pz) pon(l.fecha, +l.pz, 'tr'); }));
+  (r.ordenes || []).forEach(o => pon(o.llega, +o.pz, 'sug'));
+  const out = [{ d: h0, pz: r.hoyPz }]; let s = r.hoyPz;
+  for (let d = h0 + 1; d <= fin; d++) { const m = lnIso(d).slice(0, 7); s -= ventaDia[m] != null ? ventaDia[m] : vd; const ls = lleg[d] || []; if (ls.length) out.push({ d, pz: s, antes: true }); ls.forEach(l => { s += l.pz; }); out.push({ d, pz: s, ls }); }
+  return { serie: out, lleg, ventaDia, fin };
+}
+function lnCuenta(r, ser, hasta) {      // venta y llegadas entre hoy (sin incluir) y la llegada `hasta` (sin incluir lo que llega ese día propio)
+  let venta = 0, tr = 0; const h0 = lnDia(r.hoy);
+  for (let d = h0 + 1; d <= hasta; d++) { const m = lnIso(d).slice(0, 7); venta += ser.ventaDia[m] != null ? ser.ventaDia[m] : (r.ventaDiariaPz || 0); (ser.lleg[d] || []).forEach(l => { if (l.k === 'tr' || d < hasta) tr += l.pz; }); }
+  return { venta, tr };
+}
+function lnSvg(r, ser) {
+  const vd = r.ventaDiariaPz || 0; if (!(vd > 0)) return '';
+  const cw = ((document.querySelector('#det .det-in') || {}).clientWidth || 760) - 40, angosto = cw < 560;      // al ancho real (celular incluido)
+  const W = Math.max(300, Math.min(720, cw)), H = angosto ? 170 : 160, L = 22, R = angosto ? 64 : 150, T = 16, B = 22, pts = ser.serie, d0 = pts[0].d, d1 = ser.fin, prom = r.promedioDias != null ? r.promedioDias : r.objetivoDias;
+  const ys = pts.map(q => q.pz / vd).concat([r.valleDias, r.picoDias, prom]), ymax = Math.max(...ys) * 1.1, ymin = Math.min(0, ...ys);
+  const x = d => L + (W - L - R) * (d - d0) / Math.max(1, d1 - d0), y = v => T + (H - T - B) * (ymax - v) / (ymax - ymin);
+  const linea = pts.map((q, i) => (i ? 'L' : 'M') + x(q.d).toFixed(1) + ' ' + y(q.pz / vd).toFixed(1)).join('');
+  /* las tres líneas de referencia con su rótulo en el margen derecho (fuera de la curva); si dos quedan muy juntas, se separan */
+  const refs = [[r.picoDias, 'pico', angosto ? 'llega' : 'al llegar'], [prom, 'obj', angosto ? 'prom.' : Math.abs(prom - r.objetivoDias) > 0.5 ? `promedio (objetivo ${fN(r.objetivoDias)})` : 'promedio = objetivo'], [r.valleDias, 'valle', angosto ? 'valle' : 'antes de cada llegada']]
+    .map(([v, cls, t]) => ({ v, cls, t, yy: y(v) })).sort((a, b) => a.yy - b.yy);
+  refs.forEach((q, i) => { q.ty = i ? Math.max(q.yy + 3, refs[i - 1].ty + 12) : q.yy + 3; });
+  const ref = q => `<line x1="${L}" x2="${W - R}" y1="${q.yy.toFixed(1)}" y2="${q.yy.toFixed(1)}" class="ln-ref ${q.cls}"/><text x="${W - R + 6}" y="${q.ty.toFixed(1)}" class="ln-rt ${q.cls}">${fN(q.v)} d · ${esc(q.t)}</text>`;
+  const meses = []; for (let d = d0; d <= d1; d++) { const iso = lnIso(d); if (iso.endsWith('-01')) meses.push(`<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${H - B}" class="ln-mes"/><text x="${(x(d) + 3).toFixed(1)}" y="${H - 8}" class="ln-mt">${esc(ml(iso.slice(0, 7)))}</text>`); }
+  const marcas = pts.filter(q => q.ls).map(q => q.ls.map(l => `<g class="ln-m ${l.k}"><circle cx="${x(q.d).toFixed(1)}" cy="${y(q.pz / vd).toFixed(1)}" r="3.5"/>${l.k === 'sug' ? `<text x="${x(q.d).toFixed(1)}" y="${(y(q.pz / vd) - 7).toFixed(1)}" text-anchor="middle">+${fN(Math.round(l.pz / (r.pzPorCaja || 1)))} cj</text>` : ''}</g>`).join('')).join('');
+  const ocs = (r.ordenes || []).map(o => `<g class="ln-oc"><line x1="${x(lnDia(o.oc)).toFixed(1)}" x2="${x(lnDia(o.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(lnDia(o.oc)).toFixed(1)}" y="${H - B + 0}" dy="-8" text-anchor="middle">OC</text></g>`).join('');
+  return `<svg class="ln-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario día a día desde hoy: baja con la venta y sube con cada llegada')}">${meses.join('')}
+    ${refs.map(ref).join('')}
+    <path d="${linea}" class="ln-lin"/>${marcas}${ocs}<text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>`;
+}
+function detLineaHtml(p) {
+  const r = r92(p); if (!r || r.modelo !== 'FECHAS' || !r.hoy) return '';
+  const vd = r.ventaDiariaPz || 0, ser = lnSerie(r), o = (r.ordenes || [])[0], o2 = (r.ordenes || [])[1], ppc = r.pzPorCaja || 1, d = v => vd > 0 ? fN(Math.round(v / vd)) : '—';
+  const pasos = [`<li><b>Hoy, ${esc(lnCorto(r.hoy))}:</b> ${fN(r.hoyDias)} días <small>(${fN(r.hoyPz)} pz${r.fechaCorte ? ', inventario del ' + esc(lnCorto(r.fechaCorte)) + ' menos la venta hasta hoy' : ''})</small></li>`];
+  pasos.push(!r.bajaValle ? `<li>Con lo que tiene y lo que viene en camino, no baja de ${fN(r.valleDias)} días en estos meses.</li>`
+    : lnDia(r.bajaValle) <= lnDia(r.hoy) ? `<li><b>Hoy ya está bajo los ${fN(r.valleDias)} días</b> con los que debería llegar cada pedido: hay que pedir cuanto antes.</li>`
+    : `<li>Sin pedir nada, <b>baja a ${fN(r.valleDias)} días el ${esc(lnCorto(r.bajaValle))}</b>.</li>`);
+  if (o) {
+    const c = lnCuenta(r, ser, lnDia(o.llega)), lt = lnDia(o.llega) - lnDia(o.oc);
+    /* la cuenta tiene que cuadrar a la vista: los días de hoy, lo que llega y lo que queda se redondean y la venta es la diferencia */
+    const hD = Math.round(r.hoyDias), aD = Math.round(o.diasAntes), trD = vd > 0 ? Math.round(c.tr / vd) : 0, vD = hD + trD - aD;
+    const antes = r.bajaValle && lnDia(o.llega) < lnDia(r.bajaValle) - 2;
+    pasos.push(`<li><b>OC el ${esc(lnCorto(o.oc))}</b> → llega el <b>${esc(lnCorto(o.llega))}</b> (${fN(lt)} días de camino). Ese día tendrá <b>${fN(aD)} días</b>: <span class="ln-cta">${fN(hD)} hoy − ${fN(vD)} de venta${trD > 0 ? ' + ' + fN(trD) + ' que llegan en camino' : ''} = ${fN(aD)}</span>${antes ? `<br><small>Llega antes de que este producto lo necesite: el país pide todo junto y otros productos ya están en el valle.</small>` : ''}</li>`);
+    const pD = Math.round(o.diasDespues);
+    pasos.push(`<li><b>Se piden ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</b> <small>(${fN(o.pz)} pz)</small> → al llegar <b>queda en ${fN(pD)} días</b>: <span class="ln-cta">${fN(aD)} + ${fN(pD - aD)} del pedido = ${fN(pD)}</span></li>`);
+    pasos.push(o2 ? `<li>El siguiente pedido llega el ${esc(lnCorto(o2.llega))} (OC el ${esc(lnCorto(o2.oc))}), cuando vuelve a ${fN(o2.diasAntes)} días.</li>` : `<li>En estos meses no hace falta otro pedido de este producto.</li>`);
+  } else pasos.push(`<li>No hace falta pedirlo en estos meses.</li>`);
+  return `<section class="det-linea" aria-labelledby="det-ln-t"><div class="det-sh"><h4 id="det-ln-t">Cuándo pedir y cuánto</h4><span class="det-mut">días de inventario día a día, con lo que viene en camino · el país pide cada ${fN(r.cicloDias)} días</span></div>
+    ${lnSvg(r, ser)}
+    <ol class="ln-pasos">${pasos.join('')}</ol>
+    <p class="ln-reg">Al llegar cada pedido el inventario queda en <b>${fN(r.picoDias)} días</b> y baja hasta <b>${fN(r.valleDias)}</b> cuando llega el siguiente: promedio ${fN(r.promedioDias)} días (objetivo ${fN(r.objetivoDias)}; mínimo ${fN(r.dohMin)}).</p></section>`;
+}
 function detCalcHtml(p) {
   if (!r92(p)) return '';
+  const ln = detLineaHtml(p);      // 0.10.18: arriba, cuándo pedir y cuánto (modelo por fechas)
   const ms = detMesesCalc(p);
-  if (!ms.length) return `<p class="det-sin"><b>Pedido sugerido</b> <span>Todavía no hay cálculo del pedido para estos meses.</span></p>`;
+  if (!ms.length) return ln + `<p class="det-sin"><b>Pedido sugerido</b> <span>Todavía no hay cálculo del pedido para estos meses.</span></p>`;
   const m = detMesSel(p), c = detPasos(p, m);
   const cab = `<div class="det-sh"><h4 id="det-calc-t">Cálculo del pedido de <span class="det-mes-t">${esc(ml(m))}</span></h4><span class="det-mut">toca un mes</span></div>
     <div class="det-meses" role="group" aria-label="Mes del cálculo">${ms.map(x => { const fx = r92Mes(p, x), ex = detEst(p, x), v = fx && fx.sugeridoCajas > 0 ? fN(fx.sugeridoCajas) + ' cj' : ex.k === 'espera' ? 'espera' : ex.k === 'tarde' ? 'tarde' : '0';
       return `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}"><span>${esc(ml(x))}</span><small class="det-ms-${ex.k}">${esc(v)}</small></button>`; }).join('')}</div>`;
-  if (c.sin) return `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
+  if (c.sin) return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
   const f = c.f, tu = detTuFcTxt(p, c, m);
-  return `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}
+  return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}
     <div class="det-rsd"><div class="det-rsd-n"${(f.sugeridoPz || 0) > 0 ? ` title="${esc('= ' + fN(f.sugeridoPz) + ' pz')}"` : ''}><b>${fN(f.sugeridoCajas || 0)}</b> <span>${detCjN(f.sugeridoCajas || 0)}</span>${detEtiq(c.e)}</div></div>
     ${detFlujoHtml(p, c, m)}
     <p class="det-frase">${esc(detFraseTxt(p, c, m))}</p>
@@ -8603,7 +8669,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   }
   function avisosCont(o, pc) {
     const el = elegidaDe(o), us = unidades(el, pc, o), cap = us.reduce((a, u) => a + u.cap, 0), L = [];
-    if (cap && o.m3 < cap * 0.98) L.push(['info', `Sobra espacio: todavía caben ${f1(cap - o.m3)} m³ de cajas. En compra mensual se pide lo que falta, sin rellenar el contenedor.`]);      // 0.10.9b: en m³ (un solo % de uso en la pestaña: ocupa)
+    if (cap && o.m3 < cap * 0.98) L.push(['info', `Sobra espacio: todavía caben ${f1(cap - o.m3)} m³ de cajas. ${pc && pc.cadencia ? 'Se pide lo que falta para llegar al siguiente pedido, sin rellenar el contenedor' : 'En compra mensual se pide lo que falta, sin rellenar el contenedor'}.`]);      // 0.10.9b: en m³ (un solo % de uso en la pestaña: ocupa)
     if (cap && o.m3 > cap * 1.0005) L.push(['info', `Va ${pct(o.m3 / cap - 1)} por encima de la capacidad útil (${f1(o.m3)} de ${f1(cap)} m³): el m³ por caja es estimado y hasta 3 % cuenta como lleno.`]);
     if (o.extraDias < -0.5) L.push(['warn', `Recortado: lo que faltaba (${f1(((o.contenedor || {}).ventana || {}).m3Objetivo)} m³) no entraba en ${esc(o.combinacion)}; se restaron ${fN(-o.extraDias)} días de venta a cada producto, sin bajar del inventario mínimo.`]);
     if (o.extraDias > 0.5) L.push(['info', `Completado: se sumaron ${fN(o.extraDias)} días de venta a cada producto para llenar ${esc(o.combinacion)}, sin pasar el inventario máximo.`]);
@@ -9076,16 +9142,18 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ${tc ? `<p class="ui-aviso bad"><span>${esc(tc)}</span></p>` : ''}
       ${condiciones(cl, pc, o)}
       <div class="ord-dib">${svgTiempo(cl, pc, m)}</div>
-      <p class="small muted">Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, al cierre de cada mes antes de pedir. La flecha es lo que sube con la orden.${pc.frecuenciaResultado ? ' Frecuencia que sale del cálculo: ' + esc(pc.frecuenciaResultado.texto) + '.' : ''}</p>
+      <p class="small muted">${pc.cadencia ? `Cobertura = días de inventario del país (con lo que viene en camino) el día que llega cada orden, antes y después de descargarla. ${esc(pc.cadencia.texto)}` : 'Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, al cierre de cada mes antes de pedir.'} La flecha es lo que sube con la orden.${pc.frecuenciaResultado ? ' Frecuencia que sale del cálculo: ' + esc(pc.frecuenciaResultado.texto) + '.' : ''}</p>
       ${ult}`;      // 0.10.4: esperas y órdenes siguientes, a la vista en mesesHtml (sin duplicar)
   }
+  /* 0.10.18: cada cuánto pide el país (modelo por fechas: el ciclo sale de sus restricciones); sin él, la compra mensual de antes */
+  const cadTxt = pc => pc && pc.cadencia ? `Pide cada ${fN(pc.cadencia.dias)} días${pc.cadencia.contenedor ? ' (lo que tarda en venderse un ' + pc.cadencia.contenedor + ' lleno)' : ''}` : 'Compra cada mes';
   /* la orden del país, debajo de su fila: { o, A, html }. La fila abierta lleva las cifras (filaPais) */
   function detalleHtml(cl) {
     const pc = pcDe(cl), o = ordDe(cl, st.mes) || (pc.ordenes || [])[0];
     const plegado = (k, t, b, abierto) => `<details class="ui-mas" data-ordmas="${k}"${abierto ? ' open' : ''}><summary>${t}</summary><div class="ui-mas-b">${b}</div></details>`;
     if (!o) {      // el país espera todos los meses (sin orden): por qué y su cobertura
       const e = estadoPais(cl);
-      return { o: null, A: null, html: `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">Compra cada mes</p></header>
+      return { o: null, A: null, html: `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">${esc(cadTxt(pc))}</p></header>
         <div class="ordr-notas">${nota(`<b>Sin orden en estos meses.</b> ${esc(e.tit)}.`, 'info')}</div>
         ${mesesHtml(cl, pc, null)}
         <div class="ord-dib">${svgTiempo(cl, pc, null)}</div>
@@ -9095,7 +9163,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const ed = editando(cl, o), A = ed ? (iniciarAR(cl, o.mes, o, pc), calcularAR(o, pc)) : null;
     const al = alertas(o, pc).filter(a => a[1] !== 'Tarde' && a[1] !== 'OC vencida');      // la OC vencida o tarde ya la dice la fila (OC límite y estado)
     return { o, A, html: `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${(pc.ordenes || [])[0] === o ? 'Próxima orden' : 'Orden'} de ${esc(cl)}</h2>
-        <p class="small muted">Compra cada mes · ${fN(filas(o).length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></p></header>
+        <p class="small muted">${esc(cadTxt(pc))} · ${fN(filas(o).length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></p></header>
       <div class="ordr-notas" id="ord-notas">${atrasoHtml(pc, o)}${al.map(a => nota(`<b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}`, a[0] === 'bad' ? 'bad' : 'warn')).join('')}<div id="ord-carga-av"${ed ? ' hidden' : ''}>${avisosCont(o, pc)}</div></div>
       <section class="ui-sec ordr-carga" aria-labelledby="ord-carga-t">
         <div class="ordr-carga-h"><h3 class="ui-h3" id="ord-carga-t">Cómo va cargado <span class="muted" id="ord-carga-q">· ${ed ? 'mi pedido' : 'orden sugerida'}</span></h3>
