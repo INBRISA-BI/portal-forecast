@@ -1153,6 +1153,45 @@ details.rs.sub>summary{font-size:var(--fs-13)}
   .det-fa-sep{display:none}
   #det .det-fa{min-height:40px;flex:1 1 calc(50% - 6px);justify-content:center}
 }
+
+/* ---------- 0.10.17 · detalle con pestañas (pedido de la usuaria, 10-dic: "más limpio… intuitivo y fácil de usar… cargar rápido") ----------
+   Encabezado y «Usar en toda la fila» arriba, siempre; en medio una fila de pestañas (raya azul debajo de la elegida, sin cajas): Resumen ·
+   Pedido sugerido (con el mes y las cajas en gris) · Mes a mes · Más datos; abajo el comentario en una línea que crece al escribir. */
+#det .det-in{gap:var(--sp-12);padding:var(--sp-16) var(--sp-24) var(--sp-12)}
+.det-tabs{display:flex;align-items:flex-end;gap:2px;margin:var(--sp-4) calc(-1 * var(--sp-24)) 0;padding:0 var(--sp-24);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.det-tabs::-webkit-scrollbar{display:none}
+.det-tab{all:unset;box-sizing:border-box;display:inline-flex;align-items:baseline;gap:6px;flex:none;min-height:40px;padding:10px 14px 8px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:var(--fs-13);font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0}
+@media (hover:hover){.det-tab:hover{color:var(--ink);background:var(--surface-2)}}
+.det-tab[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent);font-weight:600;background:transparent}
+.det-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.det-tab-s{font-size:var(--fs-11);font-weight:500;color:var(--ink-3)}
+.det-tab[aria-selected="true"] .det-tab-s{color:var(--ink-2)}
+.det-pan{display:flex;flex-direction:column;gap:var(--sp-16);min-width:0;padding-top:var(--sp-4)}
+.det-pan:focus{outline:none}
+.det-mm-l{margin:0 0 var(--sp-8)!important}
+.det-mas-b{display:flex;flex-direction:column;gap:var(--sp-16);min-width:0}
+.det-mas-b>.det-s+.det-s{border-top:1px solid var(--line);padding-top:var(--sp-16)}
+.det-k-ir{display:inline-block;margin-top:2px;font-size:var(--fs-12)}
+@media (min-width:761px){.det-pan .det-kpis{border-top:0}}      /* la raya de las pestañas ya separa */
+#det .det-pan .det-calc{padding:0;border:0;border-radius:0;background:transparent}      /* en su pestaña, sin caja propia: los 4 pasos con su raya de color son el dibujo */
+/* el comentario al pie: una línea; crece con lo que escribes (field-sizing) */
+.det-nota-pie{border-top:1px solid var(--line);padding-top:var(--sp-12)}
+#det .det-nota-l{display:flex;flex-direction:row;align-items:flex-start;gap:var(--sp-12);margin:0;padding:0;border-top:0;font-size:var(--fs-13)}
+.det-nota-t{flex:none;padding-top:7px;font-weight:600;color:var(--ink-2)}
+#det .det-nota-l textarea{flex:1 1 auto;width:100%;min-width:0;min-height:36px;max-height:160px;padding:7px 10px;resize:vertical;field-sizing:content;font:inherit;font-size:var(--fs-13);line-height:1.45;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface)}
+#det .det-nota-l textarea::placeholder{color:var(--ink-3)}
+#det .det-nota-l textarea:focus{outline:2px solid transparent;border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,120,174,.18)}
+#det .det-nota-l textarea[readonly]{background:var(--surface-2);color:var(--ink-2)}
+.det-nota-pie .det-nota-lec{border-top:0;padding:0}
+@container det (max-width:560px){
+  #det .det-in{padding:var(--sp-12) var(--sp-12) var(--sp-12) var(--sp-16)}
+  .det-tabs{margin:var(--sp-4) calc(-1 * var(--sp-12)) 0 calc(-1 * var(--sp-16));padding:0 var(--sp-8)}
+  .det-tab{padding:10px 10px 8px;min-height:44px}
+  .det-tab .det-tl,.det-tab-s{display:none}
+  #det .det-nota-l{flex-direction:column;gap:var(--sp-4)}
+  .det-nota-t{padding-top:0}
+  #det .det-nota-l textarea{width:100%}
+}
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
    Horizonte, tarjetas, gráfico total y su selector, lista agrupada, inventario de la lista, etiquetas del pedido sugerido de la lista de BI (.oc-*),
    tabla de distribuidores (.tdist, .r93) y notas de cálculo. */
@@ -1182,10 +1221,6 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 }
 /* ---------- 0.6.0 · página más simple ---------- */
 .hz-linea{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:baseline;font-size:var(--fs-13);color:var(--ink-2)}
-.notas-bi>summary{cursor:pointer;font-weight:600;min-height:var(--target)}
-/* 9-dic-2026 (0.10.2): los plegados de BI del Resumen con el mismo título que los demás plegados (azul, 13 px, seminegrita; el detalle en gris) */
-details.unid-bi>summary,details.notas-bi>summary{font-size:var(--fs-13);font-weight:600;color:var(--accent)}
-.notas-bi #v-metodo{margin-top:12px}
 /* 070-DETALLE fin */
 /* 090-UNIDADES fin */
 @media (max-width:620px){
@@ -1296,12 +1331,9 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
 .res-av-b>.c{background:var(--good)}
 .res-av-b>.p{background:var(--accent)}
 .res-tabla>tfoot .ui-inv-d{font-weight:600}
-.res-mas{margin-top:var(--sp-8)}
 .res-prec-l{margin:0;font-size:var(--fs-13);color:var(--ink-2)}
 .res-prec-t{min-width:0}
-.res-mas .ui-tabla-w{max-width:720px}
-.res-dist-bi{margin-top:var(--sp-16)}
-.res-dist-bi>h3{margin-bottom:var(--sp-8)}
+.res-plg .res-prec-t{max-width:720px}
 /* celular: tarjetas 2×2 (.ui-cards) y cada fila de la tabla como una tarjeta legible, sin desplazamiento lateral */
 @media (max-width:760px){
   .res-tw{border:0;background:transparent;overflow:visible}
@@ -1319,7 +1351,7 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
   /* 10-dic (auditoría área 1): el ícono de aviso quedaba solo en un renglón y la barrita debajo; ahora van juntos (la nota, si no cabe, baja) */
   .res-tabla td.res-dias>.ui-aviso-i+.ui-inv{flex:1 1 0;min-width:0}
   .res-tabla>tbody>tr>td>.ui-inv,.res-tabla>tfoot>tr>td>.ui-inv,.res-av{justify-content:flex-start}
-  .res-mas .ui-tabla-w{max-width:none}
+  .res-plg .res-prec-t{max-width:none}
 }
 /* 0.10.6 · "Por categoría" debajo de la tabla por clase: la misma tabla (.res-tabla, tarjetas en el celular); la fila lleva a Capturar */
 .res-cat{margin-top:var(--sp-16);display:flex;flex-direction:column;gap:var(--sp-8)}
@@ -1375,13 +1407,10 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
 .r92-d>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--sp-12);min-height:var(--target);padding:2px 0}
 .r92-d>summary::before{align-self:center}
 .r92-d>summary>span:empty{display:none}
-#r92-dist.panel{padding-top:6px;padding-bottom:6px}
-#r92-dist>details.ui-mas{border-top:0}
 #v-resumen details.ui-mas:not(.nov-d)>summary{flex-wrap:wrap;row-gap:0}
 /* fila "Cargando N productos más…" mientras una categoría grande termina de abrirse (app_2a › resCatResto) */
 .res-cat-t tr.res-p-resto>td{height:36px;padding-left:33px;color:var(--ink-3);font-size:var(--fs-12);background:var(--surface)}
 @media (max-width:760px){.res-cat-t tr.res-p-resto{display:block;margin:0 0 var(--sp-8) var(--sp-12);padding:0;border:0;background:transparent}.ui-tabla.res-tabla tr.res-p-resto>td{display:block;padding:var(--sp-8) 0;height:auto}}
-details.unid-bi>summary{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;min-height:var(--target)}
 /* aviso de datos de la clase escrito en la tarjeta del celular (en escritorio va el ícono "!" con el texto al pasar el cursor) */
 .res-aviso-m{display:none}
 @media (max-width:760px){
@@ -1415,6 +1444,75 @@ details.unid-bi>summary{display:flex;flex-wrap:wrap;align-items:center;column-ga
   .res-cat-t tr.res-det-tr{display:block;padding:0;margin:0 0 var(--sp-8) var(--sp-12);border:0;background:transparent}
   .ui-tabla.res-tabla tr.res-det-tr>td{display:block;width:100%;border:0}
 }
+
+/* ---------- 10-dic · ESTÁNDAR de las secciones plegables del Resumen (plantilla › .res-plgs) ----------
+   Pedido de la usuaria: "no entiendo por qué unos están separados y otros juntos en un solo contenedor, define un estándar".
+   Regla: toda sección de consulta que se despliega en el Resumen es UNA tarjeta propia (details.panel.res-plg), todas al mismo nivel y en una sola
+   columna debajo de la tabla de distribuidores, separadas 8 px. Encabezado igual en todas: flecha azul (la de todo el portal) + título en negro
+   (14 px, seminegrita) + descripción gris corta (12 px) con lo que trae y, si aplica, un conteo. Plegadas al abrir la página. Al abrirse, una raya
+   separa el encabezado del contenido. Las de BI llevan "(BI)" en el título y no se ven en la vista del KAM. Nada de secciones dentro de otra tarjeta. */
+.res-plgs{display:flex;flex-direction:column;gap:var(--sp-8)}
+.res-plgs:not(:has(>.res-plg:not([hidden]))){display:none}
+details.panel.res-plg{padding:0 var(--sp-16)}
+details.res-plg>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--sp-12);min-height:52px;padding:var(--sp-12) 0;cursor:pointer;border-radius:var(--r)}
+details.res-plg>summary::-webkit-details-marker{display:none}
+details.res-plg>summary::before{content:"";flex:none;align-self:center;width:8px;height:8px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 2px}
+details.res-plg[open]>summary::before{transform:rotate(45deg)}
+details.res-plg>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.res-plg[open]>summary{border-bottom:1px solid var(--line);border-radius:0}
+@media (hover:hover){details.res-plg>summary:hover .res-plg-t{color:var(--accent-ink)}}
+.res-plg-t{font-size:var(--fs-14);font-weight:600;color:var(--ink)}
+.res-plg-d{font-size:var(--fs-12);font-weight:400;color:var(--ink-3)}
+.res-plg-d .pill{margin-left:var(--sp-8)}
+.res-plg-b{display:flex;flex-direction:column;gap:var(--sp-12);padding:var(--sp-12) 0 var(--sp-16);min-width:0}
+.res-plg-b>.tw{margin:0}
+@media (max-width:760px){
+  details.panel.res-plg{padding:0 var(--sp-12)}
+  .res-plg-d{flex:1 1 100%;padding-left:22px}
+}
+/* ---------- 10-dic · la tabla de distribuidores en árbol: distribuidor › categoría › producto ----------
+   La misma flecha azul en los tres niveles que se abren; sangría por nivel (categoría 22 px, producto 44 px). La fila del distribuidor abierto en
+   gris suave; la de Total, como antes la fila de pie (gris y en negrita). */
+.res-tg{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;cursor:pointer;border-radius:4px;font-weight:600;color:var(--ink)}
+.res-tg::before{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 10px 2px 2px}
+.res-tg[aria-expanded="true"]::before{transform:rotate(45deg)}
+.res-tg:hover{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
+.res-tg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.res-arbol tbody tr[data-res-d]{cursor:pointer}
+.res-arbol tbody tr[data-res-d]:hover>*{background:var(--accent-soft)}
+.res-arbol>tbody>tr.res-d-r>th{line-height:1.25}
+.res-d-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-8);min-width:0}
+.res-d-b{font-size:var(--fs-14)}
+.res-arbol th small.res-d-s{display:block;margin:0;padding-left:21px;line-height:1.3}
+.res-arbol tbody.res-g.abierto>tr.res-d-r>*{background:var(--surface-2);border-bottom-color:var(--line-2)}
+.res-arbol tbody.res-tot>tr.res-d-r>*{background:var(--surface-2);font-weight:600;border-top:2px solid var(--line-2)}
+.res-arbol tbody.res-tot>tr.res-d-r .ui-inv-d{font-weight:600}
+.res-arbol tr.res-cat-r>th{padding-left:calc(var(--sp-12) + 22px)}
+.res-arbol tr.res-cat-r>th small.res-ce{padding-left:21px}
+.res-arbol tbody.res-g>tr.res-cat-r>*{background:var(--surface)}
+.res-arbol tbody.res-g>tr.res-cat-r.abierta>*{background:#F7FAFC}
+.res-arbol tr.res-p>th{padding-left:calc(var(--sp-12) + 52px)}
+.res-arbol tr.res-p-resto>td{padding-left:calc(var(--sp-12) + 52px)}
+.res-arbol thead th .res-mut{font-weight:400}
+@media (max-width:760px){
+  .res-arbol th small.res-d-s{padding-left:21px}
+  .res-arbol tbody.res-g{display:block}
+  .res-arbol tbody.res-g.abierto>tr.res-d-r{background:var(--surface-2)}
+  .res-arbol tbody.res-g.abierto>tr.res-d-r>*,.res-arbol tbody.res-tot>tr.res-d-r>*{background:transparent;border-top:0}
+  .res-arbol tbody.res-tot>tr.res-d-r{background:var(--surface-2)}
+  .res-arbol tr.res-cat-r{margin-left:var(--sp-12)}
+  .res-arbol tr.res-cat-r>th{padding-left:0}
+  .res-arbol tbody.res-g>tr.res-cat-r.abierta{background:#F7FAFC}
+  .res-arbol tbody.res-g>tr.res-cat-r>*,.res-arbol tbody.res-g>tr.res-cat-r.abierta>*{background:transparent}
+  .res-arbol tr.res-p{margin-left:var(--sp-24)}
+  .res-arbol tr.res-p>th{padding-left:0}
+  .res-arbol tr.res-det-tr{margin-left:var(--sp-24)}
+  .res-arbol tr.res-p-resto{margin-left:var(--sp-24)}
+  .res-arbol tr.res-p-resto>td{padding-left:0}
+}
+/* la nota de los días ("sin regla todavía") baja a un segundo renglón también en la fila del distribuidor (antes se cortaba con "…" a 1366 px) */
+.res-arbol>tbody>tr.res-d-r>td.res-dias{white-space:normal}
+.res-arbol>tbody>tr.res-d-r>td.res-dias .ui-inv{flex-wrap:wrap;justify-content:flex-end;row-gap:0;max-width:100%}
 /* estilos_capturar.css · CAPTURAR (dueño: agente de Capturar; especificación §2.2 y §4).
    Rediseño 8-dic: grilla de captura con una retícula única (--cx-cols) y filas de 48 px (--fila-cap), encabezado fijo, tarjeta por producto en el
    celular, tooltip de la casilla, avisos (.ux-avt, .ux-avo), y la barra Guardar/Descartar (.k82-barra).
@@ -1531,12 +1629,9 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 @media (pointer:coarse){#grid.cx .c-m .inp{font-size:var(--fs-16)}}
 /* pista del mes debajo de la casilla: pedido sugerido (barra verde) y estimado (raya morada punteada), como en el gráfico; se tocan para copiarlos.
    0.10.13: iguales = una sola cifra con los dos glifos */
-.cx-pis{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:100%;height:14px;font-size:var(--fs-11);line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
 .cx-pb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;height:14px;padding:0 2px;border-radius:3px;font-weight:500;cursor:pointer}
 .cx-pb.sug{color:#0B7A5C}
 .cx-pb.est{color:#6656C9}
-.cx-pb.igual{color:#3E4F5B}
-.cx-pb.igual .gl+.gl{margin-left:-1px}
 .cx-pb .gl{flex:none}
 .cx-pb:hover{background:var(--neutral-bg);text-decoration:underline;text-underline-offset:2px}
 .solo-lectura .cx-pb,#grid.cx .pr.listo .cx-pb{cursor:default}
@@ -1629,15 +1724,14 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
 /* 0.10.15 · 1241–1420 px: la tendencia de 88 px y el producto más angosto (los meses siguen de 104 px), sin barra horizontal */
 @media (max-width:1420px) and (min-width:1241px){
   #grid.cx{--cx-cols:36px minmax(150px,1fr) 88px 80px 100px 88px repeat(var(--cx-n,5),104px) 96px 48px!important}
-  #grid.cx .cx-tnl{display:none}
+  #grid.cx .cx-tnl{display:none!important}
 }
 /* escritorio angosto: columnas más chicas (las mismas, en el mismo orden) */
 @media (max-width:1240px) and (min-width:761px){      /* 0.10.13: las mismas columnas, más chicas, sin barra horizontal (los días sin su barra) */
   #grid.cx{--cx-cols:32px minmax(160px,1fr) 88px 64px 56px 76px repeat(var(--cx-n,5),88px) 84px 40px!important}
-  #grid.cx .cx-tnl{display:none}
+  #grid.cx .cx-tnl{display:none!important}
   #grid.cx .cr>*{padding:0 6px}
   #grid.cx .c-di .ui-inv-b{display:none}
-  .cx-pis{gap:4px}
 }
 @media (max-width:1080px) and (min-width:761px){      /* 0.10.15: sin lugar para la tendencia (sigue en el panel de abajo) */
   #grid.cx{--cx-cols:32px minmax(160px,1fr) 64px 56px 76px repeat(var(--cx-n,5),88px) 84px 40px!important}
@@ -1691,8 +1785,11 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
   #grid.cx .ms>.cx-tot .mlab{margin-bottom:var(--sp-4);text-align:right}
   #grid.cx .c-m .inp{max-width:none;width:100%;height:46px;min-height:46px;padding:16px 6px 0;border-radius:8px;font-size:var(--fs-16)}      /* 16 px: el celular no hace zoom al escribir */
   #grid.cx .c-m[data-av]::after{top:-5px;right:-5px}
-  /* 0.10.8: la pista en dos líneas cortas (pedido sugerido arriba, estimado abajo) */
-  #grid.cx .cx-pis{flex-direction:column;align-items:flex-end;height:auto;gap:0;padding-top:2px}
+  /* 0.10.17: debajo de cada casilla, sus dos números con su rótulo corto delante («Sug. 35», «Est. 36»): en el celular no hay columna para el rótulo */
+  #grid.cx .cx-ref{display:flex;flex-direction:column;align-items:flex-end;gap:0;padding-top:2px}
+  #grid.cx .cx-lv{display:flex;justify-content:flex-end;height:18px;font-size:var(--fs-11);line-height:18px;white-space:nowrap}
+  #grid.cx .cx-pl{display:inline;color:var(--ink-3);font-weight:500;margin-right:2px}
+  #grid.cx .cx-rl{display:none}
   #grid.cx .cx-pb{height:18px;min-height:18px}
   #grid.cx .cr.sub{border-top:1px solid var(--line);margin-top:var(--sp-8);padding-top:var(--sp-8)}
   #grid.cx .sub>.c-ck,#grid.cx .sub>.c-v3,#grid.cx .sub>.c-di,#grid.cx .sub>.c-es,#grid.cx .sub>.c-sg,#grid.cx .sub>.c-av{display:none}
@@ -1850,7 +1947,6 @@ body.k82-hay .wrap{padding-bottom:76px}
   #v-capturar .cap-h #ux-mos{flex:1 1 100%}
   #v-capturar .cap-h #ux-mos .ux-mb{justify-content:flex-start;gap:6px}
   #v-capturar .cap-h #ux-mos .ux-car{margin-left:auto}
-  #grid.cx .cx-pis{gap:6px}
   #grid.cx .cx-pb{position:relative}
   #grid.cx .cx-pb::after{content:"";position:absolute;inset:-3px -2px}      /* 24 px de alto para tocar (WCAG 2.5.8), sin pisar la de al lado */
   #v-capturar .cx-movil{flex-wrap:wrap;align-items:stretch}
@@ -1876,6 +1972,40 @@ body.k82-hay .wrap{padding-bottom:76px}
   #v-capturar .cx-movil .cx-mv-sig{padding-inline:4px}
   #v-capturar .cx-movil [data-cx-mv="guardar"],#v-capturar .cx-movil .cx-mv-ro{flex:0 1 auto;padding-inline:12px}
 }
+
+/* ---------- 0.10.17 · líneas «Sugerido» y «Estimado» con nombre (antes: glifos ▎┄ debajo de cada casilla) ----------
+   Escritorio: cada fila de producto o de código mide según sus líneas (cx-l1/2: 54 px, como antes; cx-l3, con las dos: 66 px). La casilla va arriba
+   (28 px) y debajo, alineados con ella, los números de cada mes. Los rótulos («Sugerido», «Estimado», con el glifo de su serie del gráfico) van a la
+   izquierda, en la columna Estimado, que arriba sigue con el total del producto. Los demás datos de la fila se alinean con la casilla. */
+#grid.cx .cr.cx-l1,#grid.cx .cr.cx-l2{--cx-h:54px}
+#grid.cx .cr.cx-l3{--cx-h:66px}
+#grid.cx .pr{contain-intrinsic-size:auto 66px}
+#grid.cx .pr.multi{contain-intrinsic-size:auto 120px}
+.cx-nv{color:#B4BEC6}
+.cx-pl{display:none}
+@media (min-width:761px){
+  #grid.cx .cr.fp[class*="cx-l"],#grid.cx .cr.sub[class*="cx-l"]{height:var(--cx-h);min-height:var(--cx-h);align-items:stretch}
+  #grid.cx .cr[class*="cx-l"]>*{justify-content:flex-start;padding-top:9px}
+  #grid.cx .cr[class*="cx-l"]>.c-p{padding-top:4px}
+  #grid.cx .cr.sub[class*="cx-l"]>.c-p{align-items:flex-start;padding-top:9px}
+  #grid.cx .cr[class*="cx-l"]>.c-ck{padding-top:8px}
+  #grid.cx .cr[class*="cx-l"]>.c-tn{padding-top:3px}
+  #grid.cx .cr[class*="cx-l"]>.c-di{padding-top:8px}
+  #grid.cx .cr[class*="cx-l"]>.c-av{padding-top:6px}
+  #grid.cx .cr[class*="cx-l"]>.ms{padding-top:0}
+  #grid.cx .cr[class*="cx-l"] .ms>.c-m[data-c]{display:grid;grid-template-rows:28px 14px 14px;row-gap:1px;align-content:start;justify-items:stretch;padding:4px 4px 0;gap:1px 0}
+  #grid.cx .cr[class*="cx-l"] .c-m .inp{height:28px;min-height:28px}
+  #grid.cx .cx-ref{display:contents}
+  #grid.cx .cx-lv{display:flex;justify-content:flex-end;align-items:center;min-width:0;height:14px;font-size:var(--fs-11);line-height:14px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+  #grid.cx .cr[class*="cx-l"]>.cx-es3{display:grid;grid-template-rows:28px 14px 14px;row-gap:1px;align-content:start;justify-items:end;padding-top:4px}
+  #grid.cx .cx-es-v{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;height:28px}
+  #grid.cx .cx-rl{display:inline-flex;align-items:center;gap:4px;height:14px;font-size:var(--fs-11);font-weight:600;line-height:14px;white-space:nowrap}
+  #grid.cx .cx-rl.s{color:#0B6B50}
+  #grid.cx .cx-rl.e{color:#5546B8}
+}
+/* el mes nuevo («vacío»): su pedido sugerido invita a usarlo */
+#grid.cx .c-m.cx-sinf .cx-pb.sug{background:#E6F4EE;padding:0 4px}
+#grid.cx .c-m.cx-sinf .cx-pb.sug:hover{background:#D3ECE0}
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
    Rediseño 8-dic: la pestaña Órdenes (.ord-*: la orden del país, app_4 › O11.pintar; 0.10.9: .ordr-*, la lista de órdenes con la orden debajo de
    su fila, la barra de composición y el manifiesto de carga) y lo que la orden reutiliza del módulo
@@ -2533,16 +2663,25 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       <div class="legend" id="lg-total"></div>
       <div id="ch-total-tb"></div>
     </section>
-    <div class="view-sub" id="v-distribuidores"><!-- la tabla por distribuidor/país va dentro de Resumen (ya no es pestaña) -->
+    <div class="view-sub" id="v-distribuidores"><!-- la tabla por distribuidor/país va dentro de Resumen (ya no es pestaña). 10-dic: en árbol, distribuidor › categoría › producto -->
       <section class="panel" aria-labelledby="td-t">
-        <div class="panel-h"><h2 id="td-t"></h2></div>
+        <div class="panel-h"><h2 id="td-t"></h2><span class="nota" id="td-n"></span></div>
         <div id="tab-dist"></div>
       </section>
-      <section class="panel r92-dist solo-bi" id="r92-dist" aria-labelledby="r92-dt" hidden></section><!-- 092 · solo BI -->
     </div>
     <!-- 0.10.6: "Productos del mix" (BI) se retiró: una sola tabla de productos, en Capturar (menú Mostrar, la grilla y el detalle en línea) -->
-    <details class="panel solo-bi unid-bi" id="unid-bi"><summary id="unid-bi-t">Avisos de unidades (BI)</summary><div id="unid-bi-c"></div></details><!-- 090-UNIDADES -->
-    <details class="panel solo-bi notas-bi"><summary>Notas de cálculo (BI)</summary><div id="v-metodo"></div></details>
+    <!-- 10-dic · ESTÁNDAR de las secciones plegables del Resumen (pedido de la usuaria: "no entiendo por qué unos están separados y otros juntos en un
+         solo contenedor, define un estándar"): toda sección de consulta que se despliega es una tarjeta propia (details.panel.res-plg), todas al mismo
+         nivel, debajo de la tabla de distribuidores, con el mismo encabezado: flecha azul + título + una descripción gris corta (lo que trae y, si
+         aplica, un conteo). Plegadas al abrir la página; se recuerdan abiertas mientras dure la sesión. Las de BI dicen "(BI)" en el título y no se
+         ven en la vista del KAM. Orden: primero lo que ve el KAM, después BI de lo general a lo particular. Nada de secciones dentro de otra tarjeta. -->
+    <div class="res-plgs" id="res-plgs">
+      <details class="panel res-plg" id="res-mas"><summary><span class="res-plg-t">Precisión del forecast anterior</span><span class="res-plg-d" id="res-mas-d">tu forecast registrado contra lo que compró cada distribuidor</span></summary><div class="res-plg-b" id="res-prec"></div></details>
+      <details class="panel res-plg solo-bi" id="res-dist-bi-d"><summary><span class="res-plg-t">Detalle por distribuidor (BI)</span><span class="res-plg-d" id="res-dist-bi-dd">fuente de la demanda, avance, venta en moneda local y sesgo</span></summary><div class="res-plg-b" id="res-dist-bi"></div></details>
+      <details class="panel res-plg solo-bi r92-dist" id="r92-dist" hidden><summary><span class="res-plg-t" id="r92-dt">Inventario, tránsito y pedidos por distribuidor (BI)</span><span class="res-plg-d" id="r92-dd"></span></summary><div class="res-plg-b" id="r92-db"></div></details><!-- 092 · solo BI -->
+      <details class="panel res-plg solo-bi unid-bi" id="unid-bi"><summary id="unid-bi-t"><span class="res-plg-t">Avisos de unidades (BI)</span></summary><div class="res-plg-b" id="unid-bi-c"></div></details><!-- 090-UNIDADES -->
+      <details class="panel res-plg solo-bi notas-bi" id="notas-bi"><summary><span class="res-plg-t">Notas de cálculo (BI)</span><span class="res-plg-d">fuentes de la demanda, reglas y cómo se arma cada número</span></summary><div class="res-plg-b" id="v-metodo"></div></details>
+    </div>
   </section>
 
   <!-- Capturar (§2.2). Encabezado fijo #cap-h: buscador · Mostrar ▾ · Siguiente pendiente (#k72-avance) · guardado (#cap-guardar, #estado) -->
@@ -2591,7 +2730,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=c3951e92"></script>
+<script src="app.js?v=f20de9cf"></script>
 <script src="portal.js?v=e3402829"></script>
 </body>
 </html>
