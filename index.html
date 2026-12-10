@@ -1450,47 +1450,222 @@ body.k82-hay .wrap{padding-bottom:76px}
 @media (max-width:620px){.k82-barra{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:var(--sp-8) var(--sp-12)}.k82-barra .k82-bb{width:100%}.k82-barra .k82-bb .btn{flex:1 1 0;justify-content:center}
   #cap-guardar .k82-barra{width:100%}}
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
-   Rediseño 8-dic: la pestaña Órdenes (.ord-*: lista de países y orden del país, app_4 › O11.pintar) y lo que la orden reutiliza del módulo
+   Rediseño 8-dic: la pestaña Órdenes (.ord-*: la orden del país, app_4 › O11.pintar; 0.10.9: .ordr-*, la lista de órdenes con la orden debajo de
+   su fila, la barra de composición y el manifiesto de carga) y lo que la orden reutiliza del módulo
    O11 (.o11-*: dibujo de contenedores a escala de m³, cobertura mes a mes, opciones de contenedor, de dónde sale cada dato). Antes este CSS
    iba dentro de app_4_ordenes.js; ahora usa la escala única (--fs-11…--fs-24), el radio único y los componentes .ui-* de BASE.
    Se fueron: la barra .o11-barra, el diálogo .o11-dlg, el tablero .o11-card, la barra de secciones fija .o11-ir, el diálogo viejo .o10-*
    y la próxima orden del gráfico .p097. */
 
-/* ---------- maestro-detalle: lista de países a la izquierda (arriba en el celular) y la orden del país ---------- */
-.ord{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-24);align-items:start}
-@media (min-width:1101px){.ord{grid-template-columns:minmax(0,540px) minmax(0,1fr)}.ord-lista{position:sticky;top:calc(var(--barra) + var(--pestanas) + var(--sp-16))}}
-.ord-lista{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
-.ord-lt th,.ord-lt td{padding:0 var(--sp-8)}
-.ord-lt th:first-child,.ord-lt td:first-child{padding-left:var(--sp-12)}
-.ord-lt tbody tr{cursor:pointer}
-.ord-lt tbody tr:hover>*{background:var(--surface-2)}
-.ord-lt tbody tr[aria-current="true"]>*{background:var(--accent-soft)}
-.ord-lt tbody tr[aria-current="true"]>th{box-shadow:inset 3px 0 0 var(--accent)}
-.ord-pais{all:unset;box-sizing:border-box;display:block;width:100%;font-weight:600;color:var(--ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:var(--target);line-height:var(--target)}
-.ord-pais:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.ord-est{display:inline-flex;align-items:center;gap:var(--sp-4);font-size:var(--fs-12);font-weight:600;white-space:nowrap}
-.ord-est::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--inv-neu);flex:none}
-.ord-est.ok{color:var(--good)} .ord-est.ok::before{background:var(--good)}
-.ord-est.tarde{color:var(--bad)} .ord-est.tarde::before{background:var(--bad)}
-.ord-est.espera{color:var(--ink-3)}
+/* ---------- 0.10.9 · lista de órdenes por país, con la orden abierta DEBAJO de su fila (propuesta A) ----------
+   Una fila por país (un botón con aria-expanded; tocarla abre o cierra su orden). Columnas alineadas con la cabecera; en el celular (contenedor
+   angosto) cada país es una tarjeta de 3 renglones y la abierta muestra todas sus cifras con su nombre. Solo tokens de BASE. */
+.ordr{container:ordr / inline-size;display:flex;flex-direction:column;gap:var(--sp-16);min-width:0}
+.ordr-lh{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.ordr-lt{font-size:var(--fs-16);font-weight:600;margin:0}
+.ordr-lh-s{font-size:var(--fs-12);color:var(--ink-3)}
+.ordr-sin{font-size:var(--fs-12);color:var(--ink-3);margin:0}
+.ordr-tabla{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:clip}
+.ordr-fb{all:unset;box-sizing:border-box;width:100%;min-height:60px;cursor:pointer;color:var(--ink)}
+.ordr-cols,.ordr-fb{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(104px,.85fr) minmax(112px,.9fr) minmax(112px,.9fr) 112px minmax(160px,1.15fr) 120px 20px;column-gap:var(--sp-16);align-items:center;padding:0 var(--sp-16)}
+.ordr-cols{height:36px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:var(--fs-12);font-weight:600;color:var(--ink-2)}
+.ordr-cols .n{text-align:right}
+.ordr-filas{list-style:none;margin:0;padding:0}
+.ordr-li{scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--sp-8))}
+.ordr-li+.ordr-li{border-top:1px solid var(--line)}
+.ordr-fb{padding-block:var(--sp-8)}
+.ordr-fb:hover{background:var(--surface-2)}
+.ordr-fb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ordr-li.abierta>.ordr-fb{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent);align-items:start}
+.ordr-c{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ordr-c>b{font-weight:600;font-size:var(--fs-14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ordr-c>b small{font-size:var(--fs-12);font-weight:500;color:var(--ink-3)}
+.ordr-c small{font-size:var(--fs-12);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ordr-li.abierta .ordr-c small{white-space:normal;line-height:1.35}
+.ordr-c small.ordr-regla{font-size:var(--fs-11);color:var(--mut)}      /* la regla para pedir (llenado mínimo), secundaria y en un solo lugar */
+.ordr-c small.ok{color:var(--good)} .ordr-c small.pronto{color:var(--warn)} .ordr-c small.tarde{color:var(--bad)}
+.ordr-c.c-cj{align-items:flex-end;text-align:right}
+.ordr-c.c-est{align-items:flex-start}
+.ordr-oc-l{display:flex;align-items:center;gap:var(--sp-8)}
+.ordr-oc-l>b{font-weight:600;min-width:38px;font-variant-numeric:tabular-nums}
+.ordr-flecha{justify-self:end;align-self:center;width:8px;height:8px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s}
+.ordr-fb[aria-expanded="true"] .ordr-flecha{transform:rotate(45deg)}
+/* un solo estado: punto + texto */
+.ordr-chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:var(--fs-12);font-weight:600;white-space:nowrap;background:var(--neutral-bg);color:var(--ink-2);flex:none}
+.ordr-chip i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.ordr-chip.ok{background:var(--good-bg);color:var(--good)}
+.ordr-chip.pronto{background:var(--warn-bg);color:var(--warn)}
+.ordr-chip.tarde{background:var(--bad-bg);color:var(--bad)}
+/* medidor fino: ocupa (marca del tope) o llenado (marca del mínimo) */
+.ordr-mtr{position:relative;display:block;flex:1 1 auto;min-width:48px;max-width:96px;height:6px;border-radius:3px;background:var(--neutral-bg)}
+.ordr-mtr i{position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--accent-mark);border-radius:3px}
+.ordr-mtr.sobre i{background:#D99A22}
+.ordr-mtr b{position:absolute;top:-3px;bottom:-3px;left:var(--x);width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.ordr-mtr b.mn{background:var(--ink-3)}
+/* la orden, debajo de su fila */
+.ordr-det{border-top:1px solid var(--line);padding:var(--sp-16) var(--sp-16) var(--sp-24) calc(var(--sp-16) + 3px);box-shadow:inset 3px 0 0 var(--accent)}
+.ordr-d .ord-h{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.ordr-d .ord-tit{font-size:var(--fs-16)}
+/* avisos de la orden: UNA caja, un renglón por aviso con su ícono */
+.ordr-notas{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
+.ordr-notas:not(:has(.ordr-nota:not([hidden] *))){display:none}
+.ordr-notas #ord-carga-av{display:contents}
+.ordr-notas #ord-carga-av[hidden]{display:none}
+.ordr-nota{display:flex;align-items:flex-start;gap:var(--sp-8);margin:-1px 0 0;padding:var(--sp-8) var(--sp-12);border-top:1px solid var(--line);font-size:var(--fs-13);line-height:1.45;color:var(--ink-2)}
+.ordr-nota b{color:var(--ink);font-weight:600}
+.ordr-ico{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;margin-top:1px;border-radius:50%;background:var(--accent);color:#fff;font:600 var(--fs-11)/1 var(--f-ui)}
+.ordr-ico.warn{background:#B87A12}.ordr-ico.bad{background:var(--bad)}
+/* plegados de la orden (cálculo de cada producto, tránsito, ¿Por qué?, otras opciones, de dónde sale cada dato) */
+.ordr-pls{display:flex;flex-direction:column}
+.ordr-pls>details.ui-mas:last-child{border-bottom:1px solid var(--line)}
+.ordr-pls .ui-mas-b>.ord-sec-h{margin-top:0}
+/* "Cómo va cargado": barra de composición arriba, el dibujo y el manifiesto lado a lado (uno debajo del otro si no caben) */
+.ordr-carga{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
+.ordr-carga-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8) var(--sp-16);flex-wrap:wrap}
+.ordr-carga-h h3{margin:0}
+.ordr-grid{display:grid;gap:var(--sp-16);grid-template-columns:minmax(0,1fr);grid-template-areas:"comp" "tres" "man";align-items:start}
+.ordr-comp-w{grid-area:comp;min-width:0}.ordr-3d{grid-area:tres;min-width:0}.ordr-man-w{grid-area:man;min-width:0}
+@container ordr (width >= 980px){.ordr-grid{grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);grid-template-areas:"comp comp" "tres man"}}
+/* la escena completa dentro de su marco: alto por proporción (width:100%: con aspect-ratio y el alto que pone el 3D en el celular, el lienzo se ensanchaba) */
+.ordr .ord-carga .c3-escena{width:100%;height:auto;aspect-ratio:16/10;max-height:600px;min-height:260px}
+.ordr-carga .k81-ley,.ordr-carga .k81-llenado{display:none}      /* la leyenda pasa a la barra y al manifiesto; la insignia, a la fila y a la barra */
+.ordr-pie.k81-ley-pie{margin:0;padding:var(--sp-8) var(--sp-4) 0;font-size:var(--fs-12)}
+.ordr-pie .k81-ley-p,.ordr-pie .k81-ley-p b{color:var(--ink-2)}
+.ordr-pie .k81-sw-p{border-color:var(--ink-3)}
+.ordr-pos{display:flex;flex-direction:column;gap:var(--sp-4)}
+.ordr-pos>p{margin:0;font-size:var(--fs-12)}
+/* barra de composición: una barra apilada (28 px) que hace de leyenda; 2 px de aire entre tramos; número y % adentro si caben */
+.ordr-comp{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ordr-comp-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:var(--fs-12);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ordr-comp-t{font-weight:600;color:var(--ink-2)}
+.ordr-comp-d b{color:var(--ink);font-weight:600}
+.ordr-bar{position:relative;height:28px;margin:18px 0 16px}
+.ordr-seg{position:absolute;z-index:1;top:0;bottom:0;left:var(--x);width:max(2px,calc(var(--w) - 2px));background:var(--c);border-radius:4px;container-type:inline-size;cursor:pointer;transition:opacity .15s}
+.ordr-seg i{position:absolute;left:6px;top:50%;translate:0 -50%;font:500 var(--fs-11)/1 var(--f-ui);font-style:normal;color:var(--t,#fff);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ordr-seg i b{font-weight:700}
+.ordr-seg i .p::before{content:" · ";opacity:.8}      /* "1 · 7 %": el número del producto y su parte, que no se lean como 17 % */
+@container (width < 62px){.ordr-seg i .p{display:none}}
+@container (width < 16px){.ordr-seg i{display:none}}
+@container (width < 34px){.ordr-seg i .p0{display:none}}
+.ordr-seg.libre{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2);cursor:default}
+.ordr-seg.libre i{color:var(--ink-3)}
+.ordr-seg.nouso{background:repeating-linear-gradient(135deg,var(--line-2) 0 1.5px,transparent 1.5px 6px);cursor:default}
+.ordr-seg.tarimas{background:#B98A57;cursor:default}      /* la madera de la escena (app_6 › MADERA.base) */
+.ordr-seg.hl{outline:2px solid var(--ink);outline-offset:1px}
+.ordr-carga.con-hl .ordr-seg[data-key]:not(.hl){opacity:.25}
+.ordr-marca{position:absolute;z-index:0;top:-16px;bottom:-4px;left:var(--x);width:2px;margin-left:-1px;background:var(--ink);border-radius:1px;pointer-events:none}
+.ordr-marca b{position:absolute;top:-2px;right:6px;font-size:var(--fs-11);font-weight:600;color:var(--ink-2);white-space:nowrap;line-height:1}
+.ordr-marca.min{top:-4px;bottom:-16px;background:var(--ink-3)}
+.ordr-marca.min b{top:auto;bottom:-2px;color:var(--ink-3)}
+/* manifiesto de carga */
+.ordr-man{container:man / inline-size;display:flex;flex-direction:column;gap:var(--sp-8);min-width:0}
+.ordr-q input{width:100%;height:var(--ctl);border:1px solid var(--line-2);border-radius:var(--r);padding:0 var(--sp-12);background:var(--surface);font-size:max(var(--fs-14),1em)}
+.ordr-mt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ordr-mt col.c-cj{width:68px}.ordr-mt col.c-m3{width:58px}.ordr-mt col.c-pc{width:116px}.ordr-mt col.c-tr{width:76px}
+.ordr-mt tfoot td{white-space:nowrap}
+.ordr-mt th,.ordr-mt td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ordr-mt thead th{height:32px;padding-block:0;background:var(--surface-2);font-size:var(--fs-12);font-weight:600;color:var(--ink-2)}
+.ordr-mt .n{text-align:right;font-variant-numeric:tabular-nums}
+.ordr-mt tbody th{font-weight:500;color:var(--ink)}
+.ordr-mt tbody tr{height:44px}
+.ordr-de{display:block;font-size:var(--fs-11);color:var(--ink-3);white-space:nowrap}
+.ordr-mf[tabindex]{cursor:pointer}
+.ordr-mf[tabindex]:hover>*{background:var(--surface-2)}
+.ordr-mf.hl>*{background:var(--accent-soft)!important}
+.ordr-mf.fijo>th{box-shadow:inset 3px 0 0 var(--accent)}
+.ordr-mf:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ordr-pn{display:flex;align-items:center;gap:8px;min-width:0}
+.ordr-sw{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.ordr-sw.num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;color:var(--t,#fff);font:700 var(--fs-11)/1 var(--f-ui);font-style:normal;font-variant-numeric:tabular-nums}
+.ordr-sw.tar{background:#B98A57;height:8px}
+.ordr-mt tfoot .ordr-sw{width:20px}
+.ordr-sw.lib{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.ordr-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;min-width:0}
+.ordr-pc{text-align:right;white-space:nowrap}
+.ordr-pc .n{display:inline-block;min-width:34px}
+.ordr-pb{display:inline-block;position:relative;width:56px;height:6px;margin-right:8px;border-radius:3px;background:var(--neutral-bg);vertical-align:middle;overflow:hidden}
+.ordr-pb i{position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--s-inv);border-radius:3px}
+.ordr-mf.hl .ordr-pb i{background:var(--accent)}
+.ordr-hijo>th{padding-left:30px}
+.ordr-hijo>th,.ordr-hijo>td{font-size:var(--fs-12);color:var(--ink-2)}
+.ordr-gr>*{background:var(--surface-2)}
+.ordr-tg{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:var(--target);cursor:pointer;color:var(--accent);font-weight:600;min-width:0}
+.ordr-tg::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin:0 2px}
+.ordr-tg[aria-expanded="true"]::before{transform:rotate(45deg)}
+.ordr-tg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.ordr-tg small{font-weight:500;color:var(--ink-3)}
+.ordr-mt tfoot th,.ordr-mt tfoot td{background:var(--surface-2);border-bottom:0;font-size:var(--fs-12);color:var(--ink-2);height:34px;padding-block:4px}
+.ordr-mt tfoot tr.ordr-tot>*{font-weight:600;color:var(--ink);font-size:var(--fs-13)}
+.ordr-mt tfoot tr.ordr-caj>*{border-top:1px solid var(--line-2)}
+.ordr-mt tfoot tr.ordr-tot small{font-weight:500;color:var(--ink-3);font-size:var(--fs-11)}
+.ordr-mt tfoot tr.ordr-lib>*{border-top:1px solid var(--line)}
+.ordr-mt tfoot th{font-weight:500}
+.ordr-man-n{margin:0;font-size:var(--fs-12);color:var(--ink-3)}
+@container man (width < 420px){
+  .ordr-mt thead,.ordr-mt colgroup{display:none}
+  .ordr-mt,.ordr-mt tbody,.ordr-mt tfoot{display:block}
+  .ordr-mt tr,.ordr-mt tbody tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:4px;padding:10px 12px;border-bottom:1px solid var(--line);height:auto}
+  .ordr-mt tr[hidden]{display:none}
+  .ordr-mt th,.ordr-mt td{display:block;padding:0;border:0;background:none}
+  .ordr-mt tbody th,.ordr-mt tfoot th{grid-column:1/-1}
+  .ordr-mt td[data-l="Cajas"]>.ordr-de{display:inline;margin-left:4px}
+  .ordr-mt td[data-l="m³"]::after{content:" m³";color:var(--ink-3)}
+  .ordr-mt td[data-l="Tarimas"]::after{content:" tar.";color:var(--ink-3)}
+  .ordr-mt td.n{text-align:left}
+  .ordr-mt td.ordr-pc{grid-column:3;justify-self:end}
+  .ordr-mt td[data-l="Cajas"],.ordr-mt td[data-l="m³"]{font-size:var(--fs-12);color:var(--ink-2)}
+  .ordr-mt td[data-l="Cajas"]>.ordr-cj::after,.ordr-mt tfoot tr>td:nth-of-type(1)>.ordr-cj::after{content:" cajas";color:var(--ink-3)}
+  .ordr-mt tbody tr>td:first-of-type{margin-left:28px}
+  .ordr-hijo>th{padding-left:20px}
+  .ordr-mt tfoot tr{grid-template-columns:minmax(0,1fr) auto auto auto;padding:6px 12px;background:var(--surface-2)}
+  .ordr-mt tfoot th,.ordr-mt tfoot td,.ordr-mt tfoot tr.ordr-tot>*{background:none;border:0}
+  .ordr-mt tfoot tr.ordr-caj>*,.ordr-mt tfoot tr.ordr-lib>*{border:0}
+  .ordr-mt tfoot tr.ordr-caj{border-top:1px solid var(--line-2)}
+  .ordr-mt tfoot th{grid-column:1}
+  .ordr-mt tfoot td:empty{display:none}
+  .ordr-mt tfoot td.ordr-m3::after{content:" m³"}
+  .ordr-mt tfoot td.ordr-pc .n{min-width:0}
+}
+/* celular (lista angosta): cada país es una tarjeta; cerrada, 3 renglones; abierta, todas las cifras con su nombre */
+@container ordr (width < 760px){
+  .ordr-cols{display:none}
+  .ordr-fb{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto 12px;grid-template-areas:"pais pais est fl" "mes oc oc oc" "cont cj cj cj" "ocu ocu ocu ocu";row-gap:10px;column-gap:var(--sp-12);padding:var(--sp-12)}
+  .ordr-c.c-pais{grid-area:pais}.ordr-c.c-mes{grid-area:mes}.ordr-c.c-oc{grid-area:oc}.ordr-c.c-cont{grid-area:cont}.ordr-c.c-cj{grid-area:cj;align-items:flex-start;text-align:left}
+  .ordr-c.c-ocu{grid-area:ocu}.ordr-c.c-est{grid-area:est}.ordr-flecha{grid-area:fl}
+  .ordr-c>.vh{position:static;clip-path:none;width:auto;height:auto;margin:0;overflow:visible;white-space:nowrap;font-size:var(--fs-11);font-weight:500;color:var(--ink-3)}
+  .ordr-c.c-ocu{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px var(--sp-8)}
+  .ordr-c.c-ocu>.vh{min-width:52px}
+  .ordr-c.c-ocu>small{flex-basis:100%}
+  .ordr-oc-l{flex:1}
+  .ordr-mtr{max-width:none}
+  .ordr-c.c-pais>b{font-size:var(--fs-16)}
+  .ordr-det{padding:var(--sp-12) var(--sp-12) var(--sp-16) calc(var(--sp-12) + 3px)}
+  .ordr-d .ord-h .small{flex-basis:100%}
+  .ordr-li:not(.abierta) .ordr-fb{grid-template-columns:auto minmax(0,1fr) auto 12px;grid-template-areas:"pais pais est fl" "mes oc oc oc" "cont cj ocu ocu";row-gap:4px;min-height:0}
+  .ordr-li:not(.abierta) .ordr-c>.vh,.ordr-li:not(.abierta) .ordr-c.c-pais small,.ordr-li:not(.abierta) .ordr-c.c-mes small,.ordr-li:not(.abierta) .ordr-c.c-cont small,.ordr-li:not(.abierta) .ordr-c.c-cj small,.ordr-li:not(.abierta) .ordr-c.c-ocu small{display:none}
+  .ordr-li:not(.abierta) .ordr-c.c-oc{flex-direction:row;align-items:baseline;gap:6px}
+  .ordr-li:not(.abierta) .ordr-c.c-oc>b::before{content:"· OC ";font-weight:500;color:var(--ink-3)}
+  .ordr-li:not(.abierta) .ordr-c.c-oc>small::before{content:"· "}
+  .ordr-li:not(.abierta) .ordr-c.c-cj>b::after{content:" cajas";font-weight:500;color:var(--ink-3)}
+  .ordr-li:not(.abierta) .ordr-c.c-cont>b::after{content:" ·";font-weight:500;color:var(--ink-3)}
+  .ordr-li:not(.abierta) .ordr-c>b{font-size:var(--fs-13)}
+  .ordr-li:not(.abierta) .ordr-c.c-pais>b{font-size:var(--fs-14)}
+  .ordr-li:not(.abierta) .ordr-c.c-ocu{justify-content:flex-end;flex-wrap:nowrap}
+  .ordr-li:not(.abierta) .ordr-oc-l{flex:0 1 150px;justify-content:flex-end}
+  .ordr-li:not(.abierta) .ordr-oc-l>b{order:2;min-width:0}
+}
+@media (max-width:760px){.ordr-li{scroll-margin-top:var(--sp-8)}}
+@media (prefers-reduced-motion:reduce){.ordr-seg,.ordr-flecha,.ordr-tg::before{transition:none}}
 
-.ord-det{display:flex;flex-direction:column;gap:var(--sp-24);min-width:0;scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--sp-8))}
+/* la orden del país (dentro de la lista, debajo de su fila desde la 0.10.9) */
+.ord-det{display:flex;flex-direction:column;gap:var(--sp-24);min-width:0}
 .ord-h{display:flex;flex-direction:column;gap:var(--sp-4)}
 .ord-tit{font-size:var(--fs-20);font-weight:600;line-height:1.25;margin:0}
 .ord-tit:focus{outline:none}
 .ord-h .small{margin:0}
-.ord-cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-12)}
-.ord-cards .ui-card{padding:var(--sp-12)}
-.ord-cards .ui-card-v small{font-size:var(--fs-12);font-weight:500;color:var(--ink-3)}
-.ord-cards .ui-card-v{font-size:var(--fs-20)}      /* INTEGRACION 8-dic: 5 tarjetas en el panel de la orden = la tarjeta compacta de BASE (12 de relleno, valor 20) en todos los anchos */
-@media (max-width:760px){.ord-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ord-cards .ui-card:first-child{grid-column:1/-1}}
-.ord-avisos{display:flex;flex-direction:column;gap:var(--sp-8)}
-.ord-avisos .ui-aviso{margin:0}
 .ord-sec{min-width:0}
 .ord-sec-h{display:flex;flex-wrap:wrap;gap:var(--sp-8) var(--sp-16);align-items:center;justify-content:space-between}
 .ord-h4{font-size:var(--fs-13);font-weight:600;margin:var(--sp-8) 0 0}
-.ord-mas{display:flex;flex-direction:column}
-.ord-mas>details.ui-mas:last-child{border-bottom:1px solid var(--line)}
 
 /* interruptor "Editar cantidades" (casilla con role=switch) */
 .ord-sw{display:inline-flex;align-items:center;gap:var(--sp-8);font-size:var(--fs-13);font-weight:600;color:var(--ink);cursor:pointer;min-height:var(--target)}
@@ -1553,7 +1728,6 @@ body.k82-hay .wrap{padding-bottom:76px}
 #ord-edicion>.ui-aviso{margin:0}
 
 /* "Cómo va cargado": la escena de app_6 dentro de la orden */
-.ord-carga .c3-escena{height:min(56vh,460px);min-height:280px}
 .ord-c3{display:flex;flex-direction:column;gap:var(--sp-8);min-width:0}
 .ord-c3 .ui-aviso{margin:0}
 .ord-c3 p{margin:0}
@@ -1610,16 +1784,26 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .ord-t tbody th{white-space:normal;line-height:1.3}
 .ord-t tbody th{display:table-cell}
 .ord-t tbody th>.ord-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-12)}
-/* celular: la lista de países conserva sus 6 columnas con el país fijo a la izquierda (se desplaza a lo ancho dentro de la tabla, nunca la página) */
+/* celular: la tabla de productos de la orden se desplaza a lo ancho dentro de su marco, nunca la página */
 @media (max-width:760px){
-  .ord-lt{min-width:560px}
-  .ord-lt col:first-child{width:112px}
-  .ord-lt tbody th,.ord-lt thead th:first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--line)}
-  .ord-lt thead th:first-child{background:var(--surface-2)}
-  .ord-lt tbody tr[aria-current="true"]>th{background:var(--accent-soft)}
   .ord-t col:first-child{width:160px}
   .ord-t{min-width:960px}
   .ord-t[data-modo="mio"]{min-width:780px}
+}
+/* 0.10.4: Órdenes de los próximos meses (a la vista en la orden del país). 0.10.9b: en un marco angosto (celular) cada mes es una tarjeta:
+   mes y qué pasa; cajas · contenedor · OC límite (.m-res); y el porqué debajo, completo. Nada cortado y sin desplazamiento a lo ancho. */
+.ordr-mes .ui-tabla-w{container:mes / inline-size}
+.ord-meses .m-res{display:none}
+@container mes (width < 560px){
+  .ui-tabla.ord-meses,.ui-tabla.ord-meses tbody,.ui-tabla.ord-meses tr,.ui-tabla.ord-meses th,.ui-tabla.ord-meses td{display:block}
+  .ui-tabla.ord-meses thead,.ui-tabla.ord-meses colgroup,.ui-tabla.ord-meses .m-cj,.ui-tabla.ord-meses .m-ct,.ui-tabla.ord-meses .m-oc{display:none}
+  .ui-tabla.ord-meses th,.ui-tabla.ord-meses td{height:auto;padding:0;border:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4}      /* sin el alto fijo de .ui-tabla.compacta */
+  .ui-tabla.ord-meses tr:not(.ord-msub){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 10px;padding:10px 12px 2px}
+  .ui-tabla.ord-meses tr:not(.ord-msub)>th{font-weight:600}
+  .ui-tabla.ord-meses .m-res{display:block;grid-column:1/-1;font-size:var(--fs-12);color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .ui-tabla.ord-meses tr.ord-msub{padding:4px 12px 10px;border-bottom:1px solid var(--line)}
+  .ui-tabla.ord-meses tr.ord-msub>td{padding:0}
+  .ui-tabla.ord-meses tbody tr:last-child{border-bottom:0}
 }
 /* 0.10.4: Órdenes de los próximos meses (a la vista en la orden del país) */
 .ord-meses tr.ord-mrow{cursor:pointer}
@@ -1962,7 +2146,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=a9c90420"></script>
+<script src="app.js?v=bf457a8d"></script>
 <script src="portal.js?v=e2c54bd3"></script>
 </body>
 </html>

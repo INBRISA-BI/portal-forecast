@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.8 (9-dic-2026: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.9 (9-dic-2026: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -3655,7 +3655,7 @@ function marcar(el, m, plan, cont, aviso, ops) {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.k81modo) { if (b.getAttribute('aria-pressed') !== 'true' && ops.redibujar) { modo(b.dataset.k81modo); ops.redibujar(); } return; }
       const h = el._k81;
-      if (b.dataset.k81color) { if (b.getAttribute('aria-pressed') === 'true') return; const c = modoColor(b.dataset.k81color); ponerColorK(box, panel, c); if (h && h.color) h.color(c); return; }
+      if (b.dataset.k81color) { if (b.getAttribute('aria-pressed') === 'true') return; const c = modoColor(b.dataset.k81color); ponerColorK(box, panel, c); if (h && h.color) h.color(c); if (ops.alColor) ops.alColor(c); return; }      // 0.10.9: alColor
       if (!h) return;
       if (b.dataset.k81cam) h.camara(b.dataset.k81cam);
       else if (b.dataset.k81v2d && h.vista) h.vista(b.dataset.k81v2d);
@@ -3733,21 +3733,27 @@ const SEMILLA_K = 815550;      // fija (respaldo para productos fuera de COLOR_F
    simulado repartió los 24 colores para que los productos que viajan juntos (los 24 pedidos de exportación ene–may 27 y lo que cada país
    pide en su forecast) no compartan color ni tengan colores parecidos (ΔE OKLab < 22), con más peso a los 10 productos con más cajas de cada
    pedido. Resultado: entre los 8 productos con más cajas de cada pedido se repite 1 color en 24 pedidos (con el hash solo: 10). Con más de 24
-   productos en una carga algunos comparten color: la leyenda los separa. Un producto nuevo toma el color del hash hasta que se agregue aquí. */
+   productos en una carga algunos comparten color: la leyenda los separa. 0.10.9 (9-dic, decisión de la usuaria: "arreglar los colores repetidos en la tabla
+   de colores, sin cambiar el color de los demás"): con las órdenes de las tarimas (25 órdenes ene–may 27) tres pares de productos compartían color entre
+   los 8 con más m³ de una orden (GUYANA: EC CEPILLO LOLA SANITARIO y EL CONTRASTE FIBRA DOBLE USO SINGLE, #53C255; NICARAGUA: CONTRASTE PALO PISO
+   TRAPEADOR y EL CONTRASTE ALAMBRINA GALVA EXTRA FUERTE 2PK, #63A8FF; GUATEMALA may: CONTRASTE ANATOMICA EVITA VERDE NARANJA y EC ANATOM EVITA
+   VERDE 2PK, #047915). Se movió UNO de cada par (el de menos m³ en el total), al color que no repite en ninguna de sus órdenes y queda más lejos
+   de los otros 7 (OKLab): 21→10, 16→15 y 5→10. Los otros 94 productos no cambian. Después: 0 colores repetidos entre los 8 con más m³ de las 25
+   órdenes. Un producto nuevo toma el color del hash hasta que se agregue aquí. */
 const COLOR_FIJO = new Map(Object.entries({
   'ALABRILL ALAMBRINA COLOCHA': 17, 'ALABRILL ALAMBRINA MEDIANA 6 PACK': 5, 'ALABRILL CEPILLO SANITARIO': 20, 'ALABRILL DESTUPIDOR PARA BANO': 23,
   'ALABRILL ESPONJA ANATOMICA MULTIUSO 2 PACK UND': 0, 'ALABRILL ESPONJA ANATOMICA NO RAYAS 2 PACK UND': 0, 'ALABRILL ESPONJA DOBLE USO': 4,
   'ALABRILL FIBRA DOBLE USO 6 PACK': 0, 'ALABRILL FIBRA RESISTENTE': 19, 'ALABRILL FIBRA RESISTENTE 6 PACK': 21, 'ALABRILL GUANTE MULTIUSO MEDIANO': 2,
   'ALABRILL PALA': 22, 'CONTRASTE ALAMBRINA MEDIANA': 20, 'CONTRASTE ANATOMICA EVITA NARANJA 3 PACK': 17, 'CONTRASTE ANATOMICA EVITA VERDE 1 UD 1X60': 19,
-  'CONTRASTE ANATOMICA EVITA VERDE NARANJA': 5, 'CONTRASTE CEPILLO DURO DE PISO CON ESCURRIDOR': 6, 'CONTRASTE CEPILLO LARGO DE COCINA': 20,
+  'CONTRASTE ANATOMICA EVITA VERDE NARANJA': 10, 'CONTRASTE CEPILLO DURO DE PISO CON ESCURRIDOR': 6, 'CONTRASTE CEPILLO LARGO DE COCINA': 20,
   'CONTRASTE COMBO DTT GRANDE': 18, 'CONTRASTE COMBO DTT PEQUENO': 4, 'CONTRASTE COMBO SIMPLEMENTE BRILLANTE': 17, 'CONTRASTE CUERDA MULTIUSO 10 M': 22,
   'CONTRASTE DOBLE USO ANATOMICA FLEX NARANJA 2 PACK': 14, 'CONTRASTE DOBLE USO ANATOMICA FLEX VERDE 2 PACK': 17, 'CONTRASTE EASY ROLLER QUITAPELUSAS REUTILIZABLE': 22,
   'CONTRASTE ESCOBA GRANDE CURVA CON PALO': 4, 'CONTRASTE ESPONJA BORRADORA ARTISTICA 2 PACK': 0, 'CONTRASTE ESPONJA BORRADORA ARTISTICA 6 PACK': 18,
   'CONTRASTE ESPONJA BORRADORA FLEX 6 PACK': 5, 'CONTRASTE ESPONJA DE ACERO MOTAS 6U': 4, 'CONTRASTE ESPONJA DOBLE USO 4 PACK': 2, 'CONTRASTE ESPONJA RECUBIERTA BELA': 18,
   'CONTRASTE FIBRA RESISTENTE 12 PACK': 8, 'CONTRASTE GUANTE BIODEGRADABLE MEDIANO': 18, 'CONTRASTE KIT PARRILLERO': 22, 'CONTRASTE MECHA MICROFIBRA': 2,
-  'CONTRASTE PALO PISO TRAPEADOR': 16, 'CONTRASTE PANO ABSORBENTE BIODEGRADABLE 6 PACK': 22, 'CONTRASTE PANO LIMPIADOR SINTETICO 5 UDS': 5,
+  'CONTRASTE PALO PISO TRAPEADOR': 15, 'CONTRASTE PANO ABSORBENTE BIODEGRADABLE 6 PACK': 22, 'CONTRASTE PANO LIMPIADOR SINTETICO 5 UDS': 5,
   'CONTRASTE PANO MICRO CON OJAL': 19, 'CONTRASTE PRENSAS CLASICAS 36 UDS': 21, 'EC ANATOM EVITA NARANJA 1U': 20, 'EC ANATOM EVITA NARANJA 2PK': 6,
-  'EC ANATOM EVITA VERDE 2PK': 5, 'EC CEPILLITO LOLA': 17, 'EC CEPILLO ANATOMICO DURO': 20, 'EC CEPILLO LOLA SANITARIO': 21, 'EC CUERDA LOLA MARAVILLA': 4,
+  'EC ANATOM EVITA VERDE 2PK': 5, 'EC CEPILLITO LOLA': 17, 'EC CEPILLO ANATOMICO DURO': 20, 'EC CEPILLO LOLA SANITARIO': 10, 'EC CUERDA LOLA MARAVILLA': 4,
   'EC EVITA 3 PACK 2 VERDES 1 NARANJA': 7, 'EC EVITA ANATOMICA 3 PACK 2 NARANJAS 1 VERDE': 18, 'EC PANO MYCRO 2 S': 3, 'EC PRENSAS ANTIDELIZANTES 12 UND': 21,
   'EC PRENSAS CLASICAS 12 UND': 1, 'ECESPONJA BORRADORA ARTISTICA 1U': 8, 'EL CONTRASTE ALAMBRINA COLOCHA': 5, 'EL CONTRASTE ALAMBRINA COLOCHA INOX 2U': 16,
   'EL CONTRASTE ALAMBRINA ESPONJA HEAVY DUTY A': 7, 'EL CONTRASTE ALAMBRINA GALVA EXTRA FUERTE 2PK': 16, 'EL CONTRASTE ALAMBRINA GALVA FORTISIMA': 0,
@@ -3793,10 +3799,14 @@ function leyTarimas(tar, cont) {
     + (nL ? `<span class="k81-ley-t"><i class="k81-sw k81-sw-tlib" aria-hidden="true"></i><span>Tarima libre <b>${nfK.format(nL)}</b></span></span>` : '')
     + (esp ? `<span class="k81-ley-t"><i class="k81-sw k81-sw-esp" aria-hidden="true"></i><span>${esp}</span></span>` : '');
 }
+/* 0.10.9: el pie de la leyenda (puerta, tarimas con carga y libres, espacio útil, qué medidas son estimadas), también para el manifiesto de Órdenes */
+function pieLeyenda(cont, k, tar) {
+  const pA = Math.min(k.ancho, k.puertaAncho || k.ancho) / 1000, pH = Math.min(k.alto, k.puertaAlto || k.alto) / 1000;
+  return `<span class="k81-ley-p"><i class="k81-sw k81-sw-p" aria-hidden="true"></i>Puerta <b>${m2K(pA)} × ${m2K(pH)} m</b></span>${tar && cont && (cont.tarimas || []).length ? leyTarimas(tar, cont) : ''}${notaLeyenda(cont)}`;
+}
 function leyendaK81(cont, k, alResaltar, tar) {      // 0.10.7: tar = plan.tarima (la muestra de la tarima en el pie)
   const ley = document.createElement('div'); ley.className = 'k81-ley';
   const ac = new AbortController(), o = { signal: ac.signal }; let fijo = null, sobre = null;
-  const pA = Math.min(k.ancho, k.puertaAncho || k.ancho) / 1000, pH = Math.min(k.alto, k.puertaAlto || k.alto) / 1000;
   const avisar = () => alResaltar(sobre || fijo);
   const prensar = () => ley.querySelectorAll('.k81-li').forEach(b => b.setAttribute('aria-pressed', b.dataset.k81k === fijo));
   function pintar(mc) {
@@ -3808,7 +3818,7 @@ function leyendaK81(cont, k, alResaltar, tar) {      // 0.10.7: tar = plan.tarim
     const corte = mc === 'prod' && xs.length > 10 ? 8 : xs.length, que = mc === 'prod' ? 'producto' : 'categoría';
     let h = !xs.length ? '<p class="k81-ley-v">Sin carga con estos filtros</p>' : `<ul class="k81-ley-l" aria-label="Cajas por ${que} en este contenedor">${xs.slice(0, corte).map(li).join('')}</ul>`;
     if (corte < xs.length) h += `<details class="k81-ley-mas"><summary>Ver los otros ${nfK.format(xs.length - corte)} productos</summary><div class="k81-ley-b"><input type="search" class="k81-ley-q" placeholder="Buscar producto" aria-label="Buscar un producto de este contenedor"><ul class="k81-ley-l" aria-label="Otros productos">${xs.slice(corte).map(li).join('')}</ul></div></details>`;
-    h += `<p class="k81-ley-pie"><span class="k81-ley-p"><i class="k81-sw k81-sw-p" aria-hidden="true"></i>Puerta <b>${m2K(pA)} × ${m2K(pH)} m</b></span>${tar && cont && (cont.tarimas || []).length ? leyTarimas(tar, cont) : ''}${notaLeyenda(cont)}${xs.length > 1 ? `<span class="k81-ley-ay">Pase el mouse o toque ${mc === 'prod' ? 'un producto' : 'una categoría'} para ver dónde van sus cajas.</span>` : ''}</p>`;
+    h += `<p class="k81-ley-pie">${pieLeyenda(cont, k, tar)}${xs.length > 1 ? `<span class="k81-ley-ay">Pase el mouse o toque ${mc === 'prod' ? 'un producto' : 'una categoría'} para ver dónde van sus cajas.</span>` : ''}</p>`;
     ley.innerHTML = h; ley.dataset.modo = mc;
   }
   const li = ev => ev.target.closest && ev.target.closest('.k81-li');
@@ -4083,7 +4093,7 @@ function escena2D(el, plan, cont, ops) {
     pared(N) { parar(); mostrar(Math.max(0, Math.min(M, N))); return S2.N; },
   };
 }
-  return { cargarTres, empacar, acomodoPiso, capacidadK, usoCont, escena3D, escena2D, pintarVista, barraHtml, lineasCaja, notaLeyenda, modo, hayWebGL, textoMedida: textoMedidaK, tipoMedida: tipoMedidaK, cmCaja: cmCajaK,
+  return { cargarTres, empacar, acomodoPiso, capacidadK, usoCont, escena3D, escena2D, pintarVista, barraHtml, lineasCaja, notaLeyenda, pieLeyenda, modo, hayWebGL, textoMedida: textoMedidaK, tipoMedida: tipoMedidaK, cmCaja: cmCajaK,
     modoColor, colorProducto, claveProducto, muestra: muestraK, paletaProducto: PAL_PROD.slice() };      // 0.10.4: color por producto (un estándar)
 }
 
@@ -4258,6 +4268,7 @@ function planPedido3D(ped, lista) {
     const conT = !!tarimaExpo(), volK = k.largo * k.ancho * k.alto, pl = conT ? N3.empacar(sub, k, cfgCarga(k, vMax)) : N3.empacar(sub, k, cap * 1e9 * (1 + tol) / volK);
     const cont = pl.conts[0] || { cajas: [], peso: 0, vol: 0, porItem: new Map(), tarimas: [] }, cajas = sub.reduce((a, it) => a + it.cajas, 0);
     return { tipo: t, k, cap, m3, cajas, piezas: sub.reduce((a, it) => a + it.piezas, 0), sobran: cajas - cont.cajas.length, tarimas: (cont.tarimas || []).length,
+      items: sub,      // 0.10.9: lo que la orden manda en este contenedor (cajas por producto), para el manifiesto de carga
       sub: conT ? { conts: [cont], noCaben: pl.noCaben, vol: pl.vol, k, tarima: pl.tarima } : { conts: [cont], noCaben: pl.noCaben, vol: cap * 1e9, k } };
   });
   return { pedido: true, unidades, conts: unidades.map(u => u.sub.conts[0]), k: unidades.length ? unidades[0].k : lista[0], vol: unidades.length ? unidades[0].sub.vol : 1, noCaben: [], items };
@@ -4394,51 +4405,235 @@ async function dibujar3D(plan) {
 
 /* Rediseño 8-dic: el núcleo de la escena (nucleo3D: empacar, escena3D, escena2D, pintarVista) vive en app_6_escena.js. */
 
-/* ---------- rediseño 8-dic (ORDENES, §2.4) · pestaña Órdenes ----------
-   pintarOrdenes() (gancho de app_9 › vista('ordenes')) pinta #ord-box: con el módulo de la web (app_4 › window.O11.pintar) la lista de países con
-   su próxima orden y la orden del país elegido; sin él (portal de revisión), una lista simple y debajo la vista Contenedores de antes.
-   ordCarga(el, clase, mes, fuente) = sección "Cómo va cargado" de la orden: la orden (o mi pedido) en sus contenedores con la escena de app_6
-   (2D isométrico por defecto; 3D con su botón). Mismo plan que antes: O11.pedido3D + planPedido3D (sin cambios). La escena queda en C3.escena,
-   así vista() la libera al salir de la pestaña. 0.10.4: vistas, repetir, color y leyenda van en la barra y debajo de la escena (app_6 › barraHtml,
-   leyendaK81); los data-c3cam / data-c3anim de app_9 quedan sin uso aquí. */
-const ORDC = { idx: 0, clave: '', plan: null, modoIni: false };
+/* ---------- pestaña Órdenes: "Cómo va cargado" de la orden ----------
+   pintarOrdenes() (gancho de app_9 › vista('ordenes')) pinta #ord-box: con el módulo de la web (app_4 › window.O11.pintar) la lista de órdenes por
+   país con la orden abierta debajo de su fila; sin él (portal de revisión), una lista simple y debajo la vista Contenedores de antes.
+   ordCarga(el, clase, mes, fuente) = "Cómo va cargado": la escena 2D/3D de app_6 en #ord-carga (2D isométrico por defecto; 3D con su botón), la barra de
+   composición en #ord-comp, el manifiesto de carga en #ord-man y la nota de la capacidad y el "Plan de carga (tabla)" en #ord-pos. Devuelve el resumen
+   de la carga (ocupa, tarimas), que app_4 pone en la fila del país. La escena queda en C3.escena, así vista() la libera al salir de la pestaña.
+   0.10.9 (9-dic-2026, propuesta A elegida por la usuaria): la barra de composición (UNA barra apilada que hace de leyenda: los 8 productos con más m³
+   con su número y su color de todo el portal, "Otros N", las tarimas en madera, lo libre y el tope del 95 %) y el manifiesto de carga (número y color,
+   nombre completo, cajas, m³, % del contenedor y tarimas, por volumen; 8 + "Otros N"; buscador arriba con más de 15 productos) reemplazan la leyenda
+   de cuadritos de la escena, que en esta pestaña queda oculta (su pie, con la puerta y las tarimas, va debajo del dibujo: N3.pieLeyenda). Todo sale del
+   MISMO plan que dibuja la escena: cajas y m³ de lo dibujado (si el dibujo no alcanza, "de N" con las de la orden), tarimas con carga y libres, y
+   ocupa = N3.usoCont (la cifra de la insignia de la escena, que aquí sube a la fila del país). Pasar el mouse, enfocar o tocar una fila o un tramo
+   resalta sus cajas en el dibujo (C3.escena.resaltar, lo mismo que hacía la leyenda). Un plan por orden, en caché (ordPlan): lo usan la fila de cada
+   país (cargaResumen) y la escena, así las cifras de la lista y las del dibujo son las mismas. */
+const ORDC = { idx: 0, clave: '', plan: null, modoIni: false, otros: new Set(), fijo: null, sobre: null, modo: null };
+const ORDP = new Map();
+function ordPlan(cl, m, f) {
+  const o = P3D(); if (!o) return null;
+  const ped = o.pedido3D(cl, m, f) || (f === 'mipedido' ? o.pedido3D(cl, m, 'orden') : null); if (!ped) return null;
+  const k = [cl, m, f, ped.combo, ped.cajas, (+ped.m3 || 0).toFixed(4), ped.items.map(x => x.id + ':' + x.cajas).join(',')].join('|');
+  let x = ORDP.get(k);
+  if (!x) { x = { ped, plan: planPedido3D(ped, contenedores().lista) }; ORDP.set(k, x); if (ORDP.size > 40) ORDP.delete(ORDP.keys().next().value); }
+  return x;
+}
+/* resumen de la carga de una orden para su fila: con tarimas, ocupa (cajas + tarimas ÷ volumen interior), tarimas con carga y libres y el tope;
+   sin tarimas (datos de antes de la 0.10.7), el llenado de la capacidad útil */
+function cargaResumen(cl, m, f) {
+  const x = ordPlan(cl, m, f); if (!x) return null;
+  let vol = 0, ocu = 0, de = 0, con = 0, max = null, tar = false, m3 = 0, cap = 0;
+  x.plan.unidades.forEach(u => { const cont = u.sub.conts[0], us = N3.usoCont(u.sub, cont), vi = u.k.largo * u.k.ancho * u.k.alto / 1e9; vol += vi; m3 += u.m3; cap += u.cap;
+    if (us) { tar = true; ocu += us.uso * vi; de += us.de; con += us.tarimas; max = us.max; } });
+  return { tar, ocupa: tar ? (vol ? ocu / vol : null) : (cap ? m3 / cap : null), max, de, con, libres: Math.max(0, de - con), n: x.plan.unidades.length };
+}
 function ordCarga(el, cl, m, f) {
-  const o = P3D(); if (!el || !o) return;
-  const ped = o.pedido3D(cl, m, f) || (f === 'mipedido' ? o.pedido3D(cl, m, 'orden') : null);
-  if (!ped) { el.innerHTML = '<p class="small muted">Sin carga para dibujar.</p>'; return; }
+  if (!el || !P3D()) return null;
+  const sec = el.closest('.ordr-carga'), deSec = id => (sec ? sec.querySelector('#' + id) : null);
+  const x = ordPlan(cl, m, f);
+  if (!x) { el.innerHTML = '<p class="small muted">Sin carga para dibujar.</p>'; ['ord-comp', 'ord-man', 'ord-pos'].forEach(id => { const e = deSec(id); if (e) e.innerHTML = ''; }); return null; }
   if (!ORDC.modoIni) { ORDC.modoIni = true; N3.modo('2d'); }      // §2.4: el 2D isométrico por defecto; "3D" en la barra de la escena
-  const { lista } = contenedores(), plan = planPedido3D(ped, lista), clave = cl + '|' + m + '|' + f;
-  if (ORDC.clave !== clave) { ORDC.clave = clave; ORDC.idx = 0; }
+  const { ped, plan } = x, clave = cl + '|' + m + '|' + f;
+  if (ORDC.clave !== clave) { ORDC.clave = clave; ORDC.idx = 0; ORDC.fijo = ORDC.sobre = null; }
   if (ORDC.idx >= plan.unidades.length) ORDC.idx = 0;
   ORDC.plan = plan;
   const u = plan.unidades[ORDC.idx], n = plan.unidades.length, pct = x => nf.format(Math.round(x * 100)) + ' %', sob = plan.unidades.reduce((a, x) => a + x.sobran, 0);
   el.innerHTML = `<div class="c3 ord-c3" data-c3pedido="${esc(f)}" data-cajas="${ped.cajas}" data-pz="${ped.pz}" data-m3="${ped.m3}" data-combo="${esc(ped.combo)}" data-tipos="${esc(plan.unidades.map(x => x.tipo).join('|'))}" data-ucajas="${plan.unidades.reduce((a, x) => a + x.cajas, 0)}" data-um3="${plan.unidades.reduce((a, x) => a + x.m3, 0)}" data-ull="${plan.unidades.map(x => (x.m3 / x.cap).toFixed(4)).join('|')}" data-sobran="${sob}" data-dibujadas="${plan.unidades.reduce((a, x) => a + x.sub.conts[0].cajas.length, 0)}">
     ${n > 1 ? `<div class="ord-c3nav" role="group" aria-label="Contenedores de la carga">${plan.unidades.map((x, i) => `<button type="button" class="c3-mini" data-ordidx="${i}" aria-pressed="${i === ORDC.idx}" aria-label="Contenedor ${i + 1}, ${esc(x.tipo)}: ${fN(x.cajas)} cajas, ${pct(x.m3 / x.cap)} de la capacidad útil"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, x.m3 / x.cap * 100).toFixed(0)}%"></i></span><small>${esc(x.tipo)} · ${pct(x.m3 / x.cap)}</small></button>`).join('')}</div>` : ''}
-    <p class="small muted ord-c3t">${n > 1 ? `Contenedor ${ORDC.idx + 1} de ${n}: ` : ''}${esc(u.tipo)} · ${fN(u.cajas)} cajas · ${nf1.format(u.m3)} de ${nf1.format(u.cap)} m³ útiles${tarimaExpo() ? '' : ` (${pct(u.m3 / u.cap)})`}${tarimaExpo() ? ` · capacidad útil = ${textoTarimas(u.k.tarimas)}` : ''}</p>
     ${sob > 0 ? `<p class="ui-aviso c3-sobran" data-sobran="${sob}"><span><b>En el dibujo sobran ${fN(sob)} cajas</b> porque las medidas por caja son estimadas (${tarimaExpo() ? 'su m³ por caja, acomodado a las tarimas' : 'cubo del m³ por caja'}). Por m³ la carga entra en ${esc(ped.combo)}: no hace falta otro contenedor.</span></p>` : ''}
     <div class="c3-escena-box">
       ${N3.barraHtml()}
-      <div id="ord-escena" class="c3-escena" role="img" aria-label="${esc(`${u.tipo}, contenedor ${ORDC.idx + 1} de ${n}: ${u.cajas} cajas, ${pct(u.m3 / u.cap)} de la capacidad útil. El detalle está en la tabla Plan de carga.`)}"><p class="c3-msg">Cargando…</p></div>
+      <div id="ord-escena" class="c3-escena" role="img" aria-label="${esc(`${u.tipo}, contenedor ${ORDC.idx + 1} de ${n}: ${u.cajas} cajas, ${pct(u.m3 / u.cap)} de la capacidad útil. El detalle está en el manifiesto de carga y en la tabla Plan de carga.`)}"><p class="c3-msg">Cargando…</p></div>
       <div class="c3-tip" id="ord-tip" hidden></div>
     </div>
-    <p class="small muted">Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. ${tarimaExpo() ? 'Las cajas van sobre tarimas (una capa, la madera en el dibujo), tarima por tarima del fondo a la puerta. ' : ''}${tarimaExpo() ? 'Las cajas sin medidas reales se dibujan con su m³ por caja en una forma que llena la tarima (estimada hasta que Melissa dé las medidas).' : 'Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.'} El acomodo real lo define logística.</p>
-    <details class="ui-mas"><summary>Plan de carga (tabla)</summary><div class="ui-mas-b">${tablaPlanPedido(plan)}</div></details>
+    <p class="k81-ley-pie ordr-pie">${N3.pieLeyenda(u.sub.conts[0], u.k, u.sub.tarima)}</p>
   </div>`;
+  const pos = deSec('ord-pos');
+  if (pos) pos.innerHTML = `<details class="ui-mas" data-ordmas="cabe"><summary>¿Cómo se calcula lo que cabe?</summary><div class="ui-mas-b"><p class="small muted">Capacidad útil del ${esc(u.tipo)}: ${nf1.format(u.cap)} m³${tarimaExpo() ? ` = ${textoTarimas(u.k.tarimas)}` : ''}. Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. ${tarimaExpo() ? 'Las cajas van sobre tarimas (una capa, la madera en el dibujo), tarima por tarima del fondo a la puerta. ' : ''}${tarimaExpo() ? 'Las cajas sin medidas reales se dibujan con su m³ por caja en una forma que llena la tarima (estimada hasta que Melissa dé las medidas).' : 'Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.'} El acomodo real lo define logística.</p></div></details>
+    <details class="ui-mas"><summary>Plan de carga (tabla)</summary><div class="ui-mas-b">${tablaPlanPedido(plan)}</div></details>`;
+  ordComposicion();
   dibujarOrd(plan);
+  return cargaResumen(cl, m, f);
 }
 async function dibujarOrd(plan) {
   const el = $('#ord-escena'); if (!el) return;
   if (C3.escena) { C3.escena.destruir(); C3.escena = null; }
   const pv = plan.unidades[ORDC.idx].sub;
   const h = await N3.pintarVista(el, pv, pv.conts[0], { btn: $('#ord-anim'), tip: $('#ord-tip'), redibujar: () => dibujarOrd(ORDC.plan), vigente: () => ORDC.plan === plan && $('#ord-escena') === el,
+    alColor: () => ordComposicion(),      // 0.10.9: al cambiar Categoría / Producto, la barra y el manifiesto cambian con el dibujo
     tipHtml: (it, nC, k) => `<b>${esc(descB(it.c))}</b><span>${esc(cNom(it.c))}</span>${N3.lineasCaja(it, nC)}${capacidadBI(it.c.cod, k.id) ? `<span>Capacidad BI: ${fN(capacidadBI(it.c.cod, k.id).cajas)} cajas de este producto por contenedor</span>` : ''}` });
-  if (h) { if (C3.escena && C3.escena !== h) C3.escena.destruir(); C3.escena = h; }
+  if (h) { if (C3.escena && C3.escena !== h) C3.escena.destruir(); C3.escena = h; ordResaltar(); }
 }
+/* la carga del contenedor elegido, con lo que dibuja la escena: por producto (cada uno con su color de todo el portal) o por categoría (con sus
+   productos debajo). Cajas, m³ y tarimas de lo dibujado; "de N" = cajas que la orden manda en este contenedor si el dibujo no alcanza. */
+/* 0.10.9b (revisión del coordinador, 9-dic): UN solo porcentaje de uso. Ocupa = cajas + tarimas sobre el volumen interior (la misma cifra y el mismo
+   redondeo que la insignia y la fila del país). Los % de cada parte (productos y tarimas) se reparten por el resto mayor para que sumen EXACTAMENTE
+   ese total. Lo libre es lo que todavía cabe (capacidad útil − m³ de la orden, como el aviso "Sobra espacio"); el resto del contenedor no se usa
+   (alrededor de las tarimas y sobre el 95 %). */
+function repartir(vals, base, total) {
+  const ex = vals.map(x => (base > 0 ? x / base * 100 : 0)), fl = ex.map(Math.floor), ord = ex.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  let falta = total - fl.reduce((a, b) => a + b, 0);
+  for (let k = 0; falta > 0 && k < ord.length; k++, falta--) fl[ord[k][1]]++;
+  for (let k = ord.length - 1; falta < 0 && k >= 0; k--) if (fl[ord[k][1]] > 0) { fl[ord[k][1]]--; falta++; }
+  return fl;
+}
+function vistaCarga(u) {
+  const cont = u.sub.conts[0] || { cajas: [], vol: 0, tarimas: [], porItem: new Map() }, us = N3.usoCont(u.sub, cont), n = ORDC.plan.unidades.length;
+  const pc = p097De(ORDC.clave.split('|')[0]), volInt = u.k.largo * u.k.ancho * u.k.alto / 1e9, base = us ? volInt : u.cap, m3 = cont.vol / 1e9, m3Tar = us ? us.m3Tarimas : 0;
+  return { u, cont, us, n, idx: ORDC.idx, tar: u.sub.tarima || null, volInt, base, m3, m3Tar, pcTotal: Math.round((m3 + m3Tar) / base * 100),
+    libre: Math.max(0, u.cap - u.m3), ocupa: us ? us.uso : u.m3 / u.cap, max: us ? us.max : null, minimo: ORDC.idx === n - 1 && pc && pc.llenadoMin ? pc.llenadoMin : null };
+}
+function gruposCarga(v, mc) {
+  const d = new Map();
+  v.cont.cajas.forEach(b => { const id = b.it.p ? b.it.p.id : b.it; let x = d.get(id); if (!x) d.set(id, x = { n: 0, vol: 0, tars: new Set() }); x.n++; x.vol += b.l * b.w * b.h / 1e9; if (v.tar) x.tars.add(b.tar); });
+  const its = (v.u.items || []).map(it => { const x = d.get(it.p.id) || { n: 0, vol: 0, tars: new Set() }, cl = N3.claveProducto(it);
+    return { key: 'p:' + cl, keyC: 'c:' + it.color, nombre: it.p.nombre || cl, desc: descB(it.c), cat: it.p.cat || 'Sin categoría', color: N3.colorProducto(cl), colorC: it.color,
+      cajas: x.n, deCajas: it.cajas, m3: x.vol, tars: x.tars }; });
+  const rep = repartir(its.map(x => x.m3).concat(v.m3Tar ? [v.m3Tar] : []), v.base, v.pcTotal);      // productos + tarimas = ocupa, exacto
+  its.forEach((x, i) => { x.pc = rep[i]; }); v.pcTar = v.m3Tar ? rep[its.length] : 0;
+  let gs;
+  if (mc === 'cat') {
+    const m = new Map();
+    its.forEach(x => { let g = m.get(x.keyC); if (!g) m.set(x.keyC, g = { key: x.keyC, color: x.colorC, cat: x.cat, cajas: 0, deCajas: 0, m3: 0, pc: 0, tars: new Set(), hijos: [] });
+      g.cajas += x.cajas; g.deCajas += x.deCajas; g.m3 += x.m3; g.pc += x.pc; x.tars.forEach(t => g.tars.add(t)); g.hijos.push(x); });
+    gs = [...m.values()].map(g => Object.assign(g, { nombre: g.hijos.length === 1 ? g.hijos[0].nombre : (typeof nombreCat === 'function' ? nombreCat(g.cat) : g.cat) }));      // como la leyenda: una sola = su nombre
+  } else gs = its;
+  gs.sort((a, b) => b.m3 - a.m3 || b.cajas - a.cajas || a.nombre.localeCompare(b.nombre, 'es'));
+  gs.forEach((g, i) => { g.n = i + 1; g.tarimas = v.tar ? g.tars.size : null; });      // número por volumen: segundo canal de identidad (barra ↔ manifiesto), además del color
+  its.forEach(x => { x.tarimas = v.tar ? x.tars.size : null; });
+  const corte = gs.length <= 9 ? gs.length : 8, top = gs.slice(0, corte), resto = gs.slice(corte);
+  const otros = resto.length ? { key: 'otros', nombre: `Otros ${resto.length} ${mc === 'cat' ? 'categorías' : 'productos'}`, color: '#8A949C', hijos: resto, cajas: resto.reduce((a, g) => a + g.cajas, 0),
+    deCajas: resto.reduce((a, g) => a + g.deCajas, 0), m3: resto.reduce((a, g) => a + g.m3, 0), pc: resto.reduce((a, g) => a + g.pc, 0), tarimas: v.tar ? new Set(resto.flatMap(g => [...g.tars])).size : null } : null;
+  return { mc, todos: gs, top, otros };
+}
+const claveOtros = (v, G) => ORDC.clave + '|' + v.idx + '|' + G.mc;
+/* tinta de un número dentro de un color: blanca o la tinta del portal, la de más contraste (WCAG) */
+function tintaEn(hex) {
+  const h = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!h) return '#fff';
+  const x = parseInt(h[1], 16), lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * lin(x >> 16 & 255) + 0.7152 * lin(x >> 8 & 255) + 0.0722 * lin(x & 255);
+  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0653 ? '#fff' : '#14232C';
+}
+const pcE = n => nf.format(n) + ' %';      // un % ya repartido (entero)
+/* barra de composición: UNA barra apilada (28 px, tramos con 2 px de aire) que hace de leyenda; el número y el % van dentro del tramo si caben */
+function barraCarga(v, G) {
+  const pc = x => nf.format(Math.round(x * 100)) + ' %', usado = v.m3 + v.m3Tar, escala = Math.max(v.base, usado + v.libre);
+  let x = 0, s = '';
+  const seg = (cls, w, o) => { if (!(w > 1e-9)) return ''; const h = `<span class="ordr-seg ${cls}" style="--x:${(x / escala * 100).toFixed(3)}%;--w:${(w / escala * 100).toFixed(3)}%${o.c ? ';--c:' + o.c + ';--t:' + tintaEn(o.c) : ''}"${o.key ? ` data-key="${esc(o.key)}"` : ''} title="${esc(o.tit)}">${o.etq ? `<i>${o.etq}</i>` : ''}</span>`; x += w; return h; };
+  const abiertos = G.otros && ORDC.otros.has(claveOtros(v, G)), segs = abiertos ? G.top.concat(G.otros.hijos) : G.top;      // "Otros N" abierto en el manifiesto: la barra también
+  segs.forEach(g => { s += seg('', g.m3, { c: g.color, key: g.key, tit: `${g.n}. ${g.nombre}: ${fN(g.cajas)} cajas · ${nf2.format(g.m3)} m³ · ${pcE(g.pc)} del contenedor`, etq: `<b>${g.n}</b><span class="p">${pcE(g.pc)}</span>` }); });
+  if (G.otros && !abiertos) s += seg('otros', G.otros.m3, { c: G.otros.color, key: 'otros', tit: `${G.otros.nombre}: ${fN(G.otros.cajas)} cajas · ${nf2.format(G.otros.m3)} m³ · ${pcE(G.otros.pc)} del contenedor`, etq: `<b>+${G.otros.hijos.length}</b><span class="p">${pcE(G.otros.pc)}</span>` });
+  if (v.m3Tar) s += seg('tarimas', v.m3Tar, { tit: `Tarimas: ${fN(v.us.tarimas)} con carga · ${nf2.format(v.m3Tar)} m³ de madera · ${pcE(v.pcTar)} del contenedor`, etq: `<span class="p0">${pcE(v.pcTar)}</span>` });
+  s += seg('libre', v.libre, { tit: `Libre: todavía caben ${nf1.format(v.libre)} m³ de cajas`, etq: v.libre / escala > 0.06 ? 'libre' : '' });
+  if (escala - x > 1e-6) s += seg('nouso', escala - x, { tit: v.max ? `No se usa: el espacio alrededor de las tarimas y sobre el ${pc(v.max)} (tope de uso del contenedor)` : 'No se usa' });
+  const marca = (p, txt, cls) => `<span class="ordr-marca ${cls}" style="--x:${(p * 100).toFixed(2)}%"><b>${txt}</b></span>`;
+  let mk = '';
+  if (v.max) mk += marca(v.base * v.max / escala, `máx. ${pc(v.max)}`, 'max');
+  else if (usado > v.base * 1.0005) mk += marca(v.base / escala, 'capacidad útil', 'max');
+  if (!v.max && v.minimo) mk += marca(v.base * v.minimo / escala, `mín. ${pc(v.minimo)}`, 'min');
+  const lab = `${v.u.tipo}: ${segs.map(g => `${g.n}. ${g.nombre} ${pcE(g.pc)}`).join(', ')}${G.otros && !abiertos ? `, ${G.otros.nombre} ${pcE(G.otros.pc)}` : ''}${v.m3Tar ? `, tarimas ${pcE(v.pcTar)}` : ''}; ${v.us ? 'ocupa' : 'llena'} ${pcE(v.pcTotal)}; libre ${nf1.format(v.libre)} m³`;
+  const us = v.us, izq = `${v.n > 1 ? `Contenedor ${v.idx + 1} de ${v.n} · ` : ''}${esc(v.u.tipo)} · ${fN(v.u.cajas)} cajas · ${nf1.format(v.u.m3)} de ${nf1.format(v.u.cap)} m³ útiles`;
+  const der = us ? `${us.libres ? `<b>${fN(us.de)}</b> tarimas · <b>${fN(us.tarimas)}</b> con carga · <b>${fN(us.libres)}</b> ${us.libres === 1 ? 'libre' : 'libres'}` : `<b>${fN(us.de)}</b> ${us.de === 1 ? 'tarima' : 'tarimas'} con carga`} · ocupa <b>${pc(us.uso)}</b> (máx. ${pc(us.max)})`
+    : `llena <b>${pc(v.ocupa)}</b> de la capacidad útil`;
+  const tit = us ? `${fN(us.de)} lugares de tarima de ${nf2.format(v.tar.l / 1000)} × ${nf2.format(v.tar.w / 1000)} m en este contenedor, ${fN(us.tarimas)} con carga: cajas ${nf1.format(us.m3Cajas)} m³ + tarimas ${nf1.format(us.m3Tarimas)} m³ = ${pc(us.uso)} del volumen interior; el tope es ${pc(us.max)}. Espacio útil sobre cada tarima: ${nf2.format(v.tar.hUtil / 1000)} m de alto${v.tar.limita95 ? ' (el tope del ' + pc(us.max) + ' manda: el techo está a ' + nf2.format(v.tar.techo / 1000) + ' m)' : ', hasta el techo'}.` : '';
+  return `<div class="ordr-comp"><div class="ordr-comp-h"><span class="ordr-comp-t">${izq}</span><span class="ordr-comp-d"${tit ? ` title="${esc(tit)}"` : ''}>${der}</span></div>
+    <div class="ordr-bar" role="img" aria-label="${esc(lab)}">${s}${mk}</div></div>`;
+}
+/* manifiesto de carga: una tabla por volumen; 8 + "Otros N" (plegable con la flecha azul); por categoría, cada categoría plegable con sus productos.
+   Cierra con cajas y tarimas en m³ y UNA fila "Ocupa" igual a la insignia; lo libre, en m³ (lo que todavía cabe) */
+function manifiestoCarga(v, G) {
+  const conT = !!v.tar, cat = G.mc === 'cat', maxSh = Math.max(1e-9, ...G.todos.map(g => g.m3)), nP = (v.u.items || []).length;
+  const cj = g => `<span class="ordr-cj">${fN(g.cajas)}</span>${g.deCajas > g.cajas ? `<small class="ordr-de" title="Cajas de la orden en este contenedor: en el dibujo no alcanzan todas (medidas estimadas)">de ${fN(g.deCajas)}</small>` : ''}`;
+  const celdas = g => `<td class="n" data-l="Cajas">${cj(g)}</td><td class="n ordr-m3" data-l="m³">${nf2.format(g.m3)}</td>
+    <td class="ordr-pc" data-l="Del contenedor"><span class="ordr-pb" aria-hidden="true"><i style="--w:${(g.m3 / maxSh * 100).toFixed(1)}%"></i></span><span class="n">${pcE(g.pc)}</span></td>${conT ? `<td class="n" data-l="Tarimas">${fN(g.tarimas)}</td>` : ''}`;
+  const nombre = (g, sw) => `<span class="ordr-pn">${sw ? `<i class="ordr-sw num" style="--c:${g.color};--t:${tintaEn(g.color)}" aria-hidden="true">${g.n || ''}</i>` : ''}<span class="ordr-nm" title="${esc(g.desc || g.nombre)}">${esc(g.nombre)}</span></span>`;
+  const fila = (g, cls, de, hid) => `<tr class="ordr-mf${cls ? ' ' + cls : ''}" data-key="${esc(g.key)}" data-q="${esc(normQ(g.nombre))}"${de ? ` data-ordr-de="${de}"` : ''} tabindex="0"${hid ? ' hidden' : ''}><th scope="row">${nombre(g, !(cat && cls))}</th>${celdas(g)}</tr>`;      // por categoría, sus productos van sin color (el color es el de la categoría)
+  const plegable = (g, id, etq, hijos, ab) => `<tr class="ordr-mf ordr-gr" data-key="${esc(g.key)}"><th scope="row"><span class="ordr-pn"><button type="button" class="ordr-tg" aria-expanded="${!!ab}" data-ordr-tg="${id}"><i class="ordr-sw${g.n ? ' num' : ''}" style="--c:${g.color};--t:${tintaEn(g.color)}" aria-hidden="true">${g.n || ''}</i><span class="ordr-nm">${etq}</span></button></span></th>${celdas(g)}</tr>`
+    + hijos.map(h => fila(cat ? Object.assign({}, h, { key: h.keyC }) : h, cat ? 'ordr-hijo' : 'ordr-hijo ordr-hp', id, !ab)).join('');
+  const abO = !!(G.otros && ORDC.otros.has(claveOtros(v, G)));
+  let cuerpo;
+  if (cat) {
+    cuerpo = G.top.map((g, i) => plegable(g, 'c' + i, `${esc(g.nombre)} <small>· ${g.hijos.length} ${g.hijos.length === 1 ? 'producto' : 'productos'}</small>`, g.hijos, false)).join('');
+    if (G.otros) cuerpo += plegable(G.otros, 'co', esc(G.otros.nombre), G.otros.hijos.flatMap(g => g.hijos), abO);
+  } else {
+    cuerpo = G.top.map(g => fila(g)).join('');
+    if (G.otros) cuerpo += plegable(G.otros, 'po', esc(G.otros.nombre), G.otros.hijos, abO);
+  }
+  const tot = { cajas: v.cont.cajas.length, deCajas: v.u.cajas }, nada = conT ? '<td></td>' : '';
+  const pie = `<tr class="ordr-caj"><th scope="row">Cajas</th><td class="n">${cj(tot)}</td><td class="n ordr-m3">${nf2.format(v.m3)}</td><td></td>${nada}</tr>`
+    + (conT ? `<tr class="ordr-tar"><th scope="row"><span class="ordr-pn"><i class="ordr-sw tar" aria-hidden="true"></i>Tarimas (madera)</span></th><td></td><td class="n ordr-m3">${nf2.format(v.m3Tar)}</td><td></td><td class="n">${fN(v.us.tarimas)} de ${fN(v.us.de)}</td></tr>` : '')
+    + `<tr class="ordr-tot"><th scope="row" title="${conT ? 'Cajas + tarimas sobre el volumen interior del contenedor: la misma cifra de la fila del país' : 'Cajas sobre la capacidad útil'}">${conT ? 'Ocupa' : 'Llena'}</th><td></td><td class="n ordr-m3">${nf2.format(v.m3 + v.m3Tar)}</td><td class="ordr-pc"><span class="n">${pcE(v.pcTotal)}</span>${conT ? ` <small>máx. ${pcE(Math.round(v.max * 100))}</small>` : ''}</td>${nada}</tr>`
+    + `<tr class="ordr-lib"><th scope="row"><span class="ordr-pn"><i class="ordr-sw lib" aria-hidden="true"></i>Libre: todavía cabe</span></th><td></td><td class="n ordr-m3">${nf2.format(v.libre)}</td><td></td>${conT ? `<td class="n">${fN(v.us.libres)} ${v.us.libres === 1 ? 'libre' : 'libres'}</td>` : ''}</tr>`;
+  const buscar = !cat && nP > 15 ? `<label class="ordr-q"><span class="vh">Buscar un producto de esta carga</span><input type="search" placeholder="Buscar en los ${fN(nP)} productos" data-ordr-q></label>` : '';
+  return `<div class="ordr-man">${buscar}
+    <table class="ordr-mt${conT ? ' con-t' : ''}">
+      <caption class="vh">Carga de ${esc(v.u.tipo)}: ${fN(nP)} productos, ordenados por volumen</caption>
+      <colgroup><col><col class="c-cj"><col class="c-m3"><col class="c-pc">${conT ? '<col class="c-tr">' : ''}</colgroup>
+      <thead><tr><th scope="col">${cat ? 'Categoría' : 'Producto'}</th><th scope="col" class="n">Cajas</th><th scope="col" class="n ordr-m3">m³</th><th scope="col" title="${v.us ? 'Parte del volumen interior del contenedor; con la de las tarimas, suman lo que ocupa' : 'Parte de la capacidad útil del contenedor'}">Del contenedor</th>${conT ? '<th scope="col" class="n" title="Tarimas donde va al menos una caja (una tarima puede llevar más de un producto)">Tarimas</th>' : ''}</tr></thead>
+      <tbody>${cuerpo}</tbody><tfoot>${pie}</tfoot>
+    </table>
+    <p class="ordr-man-n">Ordenado por volumen.${conT ? ` Los % de los productos, más el de las tarimas (${pcE(v.pcTar)}), suman lo que ocupa (${pcE(v.pcTotal)}). Una tarima puede llevar más de un producto.` : ''} Pase el mouse o toque una fila para ver sus cajas en el dibujo.</p></div>`;
+}
+const normQ = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function ordComposicion() {
+  const comp = document.getElementById('ord-comp'), man = document.getElementById('ord-man'), plan = ORDC.plan; if (!comp || !man || !plan) return;
+  const u = plan.unidades[ORDC.idx]; if (!u) { comp.innerHTML = man.innerHTML = ''; return; }
+  const mc = N3.modoColor(); if (ORDC.modo !== mc) { ORDC.modo = mc; ORDC.fijo = ORDC.sobre = null; }
+  const v = vistaCarga(u), G = gruposCarga(v, mc);
+  comp.innerHTML = barraCarga(v, G); man.innerHTML = manifiestoCarga(v, G);
+  ordResaltar();
+}
+/* resaltar: la fila o el tramo bajo el mouse (o con el foco) y el fijado con un toque; el dibujo atenúa las demás cajas */
+function ordResaltar() {
+  const key = ORDC.sobre || ORDC.fijo, h = C3.escena;
+  if (h && h.resaltar) h.resaltar(key && key !== 'otros' ? key : null);
+  document.querySelectorAll('.ordr-carga [data-key]').forEach(e => e.classList.toggle('hl', !!key && e.dataset.key === key));
+  document.querySelectorAll('.ordr-carga').forEach(e => e.classList.toggle('con-hl', !!key));
+  document.querySelectorAll('.ordr-mf[tabindex]').forEach(e => e.classList.toggle('fijo', !!ORDC.fijo && e.dataset.key === ORDC.fijo));
+}
+const ordKey = ev => (ev.target.closest && ev.target.closest('.ordr-carga [data-key]')) || null;
+document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const t = ordKey(ev); if (!t) return; ORDC.sobre = t.dataset.key; ordResaltar(); });
+document.addEventListener('pointerout', ev => { if (ev.pointerType !== 'mouse') return; const t = ordKey(ev); if (!t || t.contains(ev.relatedTarget)) return; ORDC.sobre = null; ordResaltar(); });
+document.addEventListener('focusin', ev => { const t = ev.target.closest && ev.target.closest('.ordr-mf[data-key][tabindex]'); if (t && t.matches(':focus-visible')) { ORDC.sobre = t.dataset.key; ordResaltar(); } });
+document.addEventListener('focusout', ev => { const t = ev.target.closest && ev.target.closest('.ordr-mf[data-key][tabindex]'); if (t && ORDC.sobre) { ORDC.sobre = null; ordResaltar(); } });
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && (ORDC.fijo || ORDC.sobre) && ev.target.closest && ev.target.closest('.ordr-carga')) { ORDC.fijo = ORDC.sobre = null; ordResaltar(); }
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.ordr-mf[data-key][tabindex]')) { ev.preventDefault(); const k = ev.target.dataset.key; ORDC.fijo = ORDC.fijo === k ? null : k; ordResaltar(); }
+});
 document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('[data-ordidx]'); if (!b || !ORDC.plan) return;
+  const tg = ev.target.closest && ev.target.closest('[data-ordr-tg]');
+  if (tg) {      // "Otros N" o una categoría: abre sus filas (y, para "Otros", sus tramos en la barra)
+    const id = tg.dataset.ordrTg, abre = tg.getAttribute('aria-expanded') !== 'true', man = tg.closest('.ordr-man');
+    tg.setAttribute('aria-expanded', String(abre)); man.querySelectorAll(`[data-ordr-de="${id}"]`).forEach(r => { r.hidden = !abre; });
+    if ((id === 'po' || id === 'co') && ORDC.plan) { const u = ORDC.plan.unidades[ORDC.idx], v = vistaCarga(u), G = gruposCarga(v, N3.modoColor()), k = claveOtros(v, G), comp = document.getElementById('ord-comp');
+      if (abre) ORDC.otros.add(k); else ORDC.otros.delete(k); if (comp) comp.innerHTML = barraCarga(v, G); ordResaltar(); }
+    return;
+  }
+  const r = ev.target.closest && ev.target.closest('.ordr-carga .ordr-mf[data-key][tabindex], .ordr-carga .ordr-seg[data-key]');
+  if (r) { const k = r.dataset.key; ORDC.fijo = ORDC.fijo === k ? null : k; if (ev.pointerType && ev.pointerType !== 'mouse') ORDC.sobre = null; ordResaltar(); return; }
+  const b = ev.target.closest && ev.target.closest('[data-ordidx]'); if (!b || !ORDC.plan) return;      // otro contenedor de la misma orden
   ORDC.idx = +b.dataset.ordidx; const el = b.closest('.ord-carga'), [cl, m, f] = ORDC.clave.split('|'); if (el) ordCarga(el, cl, m, f);
   const nb2 = document.querySelector(`[data-ordidx="${ORDC.idx}"]`); if (nb2) nb2.focus();
 });
+document.addEventListener('input', ev => {
+  if (!ev.target.matches || !ev.target.matches('[data-ordr-q]')) return;
+  const q = normQ(ev.target.value.trim()), man = ev.target.closest('.ordr-man');
+  man.querySelectorAll('.ordr-mf[data-q]').forEach(f => { f.hidden = q ? !f.dataset.q.includes(q) : (f.classList.contains('ordr-hijo') && (man.querySelector(`[data-ordr-tg="${f.dataset.ordrDe}"]`) || {}).getAttribute?.('aria-expanded') !== 'true'); });
+  man.querySelectorAll('.ordr-gr').forEach(g => { g.hidden = !!q; });
+});
+/* al salir de la orden (cerrar la fila o cambiar de país) se libera la escena; vista() lo hace al salir de la pestaña */
+function ordSoltar() { if (C3.escena) { C3.escena.destruir(); C3.escena = null; } ORDC.plan = null; ORDC.fijo = ORDC.sobre = null; }
 /* portal de revisión (sin app_4): la próxima orden de cada país en una lista y, debajo, la vista Contenedores de antes */
 function ordListaSimple() {
   const ps = D.clases.filter(c => p097De(c) && (S.dist === 'TODOS' || S.dist === c));
@@ -4458,7 +4653,7 @@ function pintarOrdenes() {
   if (vc) { vc.hidden = false; pintarContenedor(); }
 }
 /* el módulo de la web (app_4, fuera de iniciarPortal) recibe los formatos y la escena del portal: montos en ₡ o US$ según el interruptor */
-if (window.O11 && window.O11.extender) window.O11.extender({ fC, fFecha, vista, carga: ordCarga, htmlAvisoIco: typeof htmlAvisoIco === 'function' ? htmlAvisoIco : null });
+if (window.O11 && window.O11.extender) window.O11.extender({ fC, fFecha, vista, carga: ordCarga, cargaResumen, soltarCarga: ordSoltar, htmlAvisoIco: typeof htmlAvisoIco === 'function' ? htmlAvisoIco : null });      // 0.10.9: cargaResumen, soltarCarga
 
 /* 098 (30-nov-2026) · "Próxima orden" del país con la propuesta 097 (parametrosRestriccion.propuesta097, solo a nivel clase).
    Rediseño 8-dic: lo que lee otra área (RESUMEN: p097De, cont097; el pedido sugerido: p097Unida, modo097, p097TardeCurso) se queda.
@@ -7347,7 +7542,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const PAL = ['#149CDC', '#D9661A', '#1A7F37', '#6250D6', '#C5281C', '#B07A00', '#2E8B8B', '#D35D8A', '#5D6A73', '#7A9A01'];
 
   let C = null;      // contexto del portal (montar)
-  const st = { cl: null, mes: null, id: null, orden: { col: null, dir: null } };
+  const st = { cl: null, mes: null, id: null, orden: { col: null, dir: null }, cerrado: false };      // cerrado (0.10.9): la fila del país elegido, cerrada
   const $ = s => document.querySelector(s);
 
   /* ---------- datos ---------- */
@@ -7469,11 +7664,11 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   }
   function avisosCont(o, pc) {
     const el = elegidaDe(o), us = unidades(el, pc, o), cap = us.reduce((a, u) => a + u.cap, 0), L = [];
-    if (cap && o.m3 < cap * 0.98) L.push(['info', `Sobra espacio: quedan ${f1(cap - o.m3)} m³ libres (${pct(1 - o.m3 / cap)} de la capacidad útil). En compra mensual se pide lo que falta, sin rellenar el contenedor.`]);
+    if (cap && o.m3 < cap * 0.98) L.push(['info', `Sobra espacio: todavía caben ${f1(cap - o.m3)} m³ de cajas. En compra mensual se pide lo que falta, sin rellenar el contenedor.`]);      // 0.10.9b: en m³ (un solo % de uso en la pestaña: ocupa)
     if (cap && o.m3 > cap * 1.0005) L.push(['info', `Va ${pct(o.m3 / cap - 1)} por encima de la capacidad útil (${f1(o.m3)} de ${f1(cap)} m³): el m³ por caja es estimado y hasta 3 % cuenta como lleno.`]);
     if (o.extraDias < -0.5) L.push(['warn', `Recortado: lo que faltaba (${f1(((o.contenedor || {}).ventana || {}).m3Objetivo)} m³) no entraba en ${esc(o.combinacion)}; se restaron ${fN(-o.extraDias)} días de venta a cada producto, sin bajar del inventario mínimo.`]);
     if (o.extraDias > 0.5) L.push(['info', `Completado: se sumaron ${fN(o.extraDias)} días de venta a cada producto para llenar ${esc(o.combinacion)}, sin pasar el inventario máximo.`]);
-    return L.map(([t, s]) => `<p class="aviso ${t === 'warn' ? '' : 'info'} o11-av">${s}</p>`).join('');
+    return L.map(([t, s]) => nota(s, t === 'warn' ? 'warn' : 'info')).join('');      // 0.10.9: un renglón en la caja de avisos de la orden
   }
 
   /* ---------- línea de tiempo: cobertura del país (días con lo que viene en camino) mes a mes ---------- */
@@ -7817,49 +8012,83 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       </tbody></table></div></div></details>`;
   }
 
-  /* ---------- pestaña Órdenes (rediseño 8-dic, §2.4): lista de países (maestro) y la orden del país (detalle) ---------- */
+  /* ---------- pestaña Órdenes ----------
+     0.10.9 (9-dic-2026, propuesta A elegida por la usuaria: "toda esa interfaz está horrible, esa forma de ver los productos muy anticuada… hazlo
+     bien"): UNA lista de órdenes por país a todo el ancho (embarque, OC límite con los días que faltan, contenedor, cajas, cuánto ocupa el contenedor y
+     un solo estado). Al tocar un país, su orden se abre DEBAJO de su fila (como el detalle en Capturar; tocarla otra vez la cierra) y esa fila es el
+     encabezado de la orden: las cifras de las 5 tarjetas de antes, las mismas cuentas, y con "Editar cantidades" las de mi pedido. Debajo: los avisos
+     en una sola caja (el "!" rojo del mes en curso pasó a un aviso escrito), "Cómo va cargado" (barra de composición, 2D/3D y manifiesto de carga:
+     app_5 › ordCarga), "Órdenes de los próximos meses" y, plegados, el cálculo de cada producto, el tránsito, ¿Por qué?, otras opciones y de dónde sale
+     cada dato. Antes (rediseño 8-dic, §2.4): lista a la izquierda y la orden a la derecha con 5 tarjetas. */
   const ED = {};      // "Editar cantidades" encendido por país y mes (en esta visita); sin elección, encendido si hay una simulación guardada
   const edKey = (cl, m) => cl + '|' + m;
   const editando = (cl, o) => { const k = edKey(cl, o.mes); if (!armarListo(o)) return false; if (!(k in ED)) ED[k] = !!leerAR(cl, o.mes); return ED[k]; };
   const ocDe = o => fechasDe(o).oc;
-  /* estado de la próxima orden del país, UNA vez por país: "a tiempo", "tarde" (la OC límite ya pasó o el motor la marca tarde) o "espera" (sin orden) */
+  /* UN estado por país, el de su próxima orden según la OC límite: A tiempo, Crear OC ya (7 días o menos), OC vencida o Sin orden */
   function estadoPais(c) {
     const pc = pcDe(c), o = pc && (pc.ordenes || [])[0];
-    if (!o) { const es = (pc && pc.esperas) || [], e = es.find(x => x.regla !== 'tarde') || es[0]; return { k: 'espera', t: 'Espera', tit: e ? mayus(fechasTxt(e.motivo)) : 'No le hace falta pedir en estos meses' }; }
-    const oc = ocDe(o), tarde = o.estado === 'tarde' || o.tarde === true || (oc && oc < hoyIso());
-    return tarde ? { k: 'tarde', t: 'Tarde', tit: oc ? 'La OC tenía que crearse a más tardar el ' + fF(oc) + ': lo que falta pasa a la orden siguiente' : 'La OC ya no llega a tiempo' }
-      : { k: 'ok', t: 'A tiempo', tit: oc ? 'Crear la OC a más tardar el ' + fF(oc) + ' (' + cuando(oc) + ')' : '' };
+    if (!o) { const es = (pc && pc.esperas) || [], e = es.find(x => x.regla !== 'tarde') || es[0]; return { k: 'espera', t: 'Sin orden', tit: e ? mayus(fechasTxt(e.motivo)) : 'No le hace falta pedir en estos meses' }; }
+    const oc = ocDe(o), d = oc ? diasEntre(hoyIso(), String(oc).slice(0, 10)) : null;
+    if (o.estado === 'tarde' || o.tarde === true || (d != null && d < 0)) return { k: 'tarde', t: 'OC vencida', tit: oc ? 'La OC tenía que crearse a más tardar el ' + fF(oc) + ': lo que falta pasa a la orden siguiente' : 'La OC ya no llega a tiempo' };
+    if (d != null && d <= 7) return { k: 'pronto', t: 'Crear OC ya', tit: 'Crear la OC a más tardar el ' + fF(oc) + ' (' + cuando(oc) + ')' };
+    return { k: 'ok', t: 'A tiempo', tit: oc ? 'Hay tiempo: crear la OC a más tardar el ' + fF(oc) + ' (' + cuando(oc) + ')' : '' };
   }
+  const chipEstado = e => `<span class="ordr-chip ${e.k}" title="${esc(e.tit)}"><i aria-hidden="true"></i>${esc(e.t)}</span>`;
   function ordenPaises() {
     const S = C.S, todos = (C.D.clases || []).filter(c => pcDe(c));
     const xs = S && S.dist && S.dist !== 'TODOS' ? todos.filter(c => c === S.dist) : todos;
     return xs.map(c => [c, (pcDe(c).ordenes || [])[0] || null]).sort((a, b) => String(a[1] ? ocDe(a[1]) || '9' : '99').localeCompare(String(b[1] ? ocDe(b[1]) || '9' : '99'))).map(x => x[0]);
   }
-  function listaHtml(ps, sel) {
-    const sin = (C.D.clases || []).filter(c => !pcDe(c) && (!C.S || C.S.dist === 'TODOS' || C.S.dist === c));
-    const ico = (t, k) => C.htmlAvisoIco ? C.htmlAvisoIco(t, k) : `<span class="ui-aviso-i ${k}" title="${esc(t)}" aria-label="${esc(t)}">!</span>`;
-    const fila = c => { const pc = pcDe(c), o = (pc.ordenes || [])[0], e = estadoPais(c), tc = tardeCurso(pc);
-      return `<tr data-ordpais="${esc(c)}"${c === sel ? ' aria-current="true"' : ''}><th scope="row"><button type="button" class="ord-pais" data-ordpais="${esc(c)}" aria-pressed="${c === sel}" aria-controls="ord-det">${esc(c)}</button></th>`
-        + `<td class="n">${o ? ml(o.mes) : '—'}</td><td class="n">${o ? fF(ocDe(o)) : '—'}</td><td>${o ? esc(o.combinacion || '—') : '—'}</td><td class="n">${o ? fN(o.cajas) : '—'}</td>`
-        + `<td><span class="ord-est ${e.k}" title="${esc(e.tit)}">${e.t}</span>${tc ? ' ' + ico(tc, 'bad') : ''}</td></tr>`; };
-    return `<div class="ui-tabla-w"><table class="ui-tabla ord-lt"><caption class="vh">Próxima orden de cada país (toca un país para ver su orden)</caption>
-        <colgroup><col><col class="w-64"><col class="w-80"><col class="w-96"><col class="w-64"><col class="w-112"></colgroup>
-        <thead><tr><th scope="col">País</th><th scope="col" class="n">Mes</th><th scope="col" class="n">OC límite</th><th scope="col">Contenedor</th><th scope="col" class="n">Cajas</th><th scope="col">Estado</th></tr></thead>
-        <tbody>${ps.map(fila).join('')}</tbody></table></div>
-      ${sin.length ? `<p class="small muted">Sin propuesta de compra: ${sin.map(esc).join(', ')} (sin cortes mensuales de inventario o sin regla).</p>` : ''}`;
+  /* un aviso de la orden: un renglón con su ícono, dentro de la caja de avisos */
+  const nota = (html, k) => `<p class="ordr-nota"><span class="ordr-ico ${k || 'info'}" aria-hidden="true">${k === 'warn' || k === 'bad' ? '!' : 'i'}</span><span>${html}</span></p>`;
+  /* el "!" rojo de antes, en palabras: el mes en curso (y los meses siguientes) cuya OC límite ya pasó quedan sin orden y lo que les falta pasa a la
+     próxima orden. Solo en la próxima orden. Los meses y sus piezas siguen en "Órdenes de los próximos meses" y en ¿Por qué? */
+  function atrasoHtml(pc, o) {
+    const o0 = (pc.ordenes || [])[0]; if (!o0 || o !== o0) return '';
+    const xs = (pc.esperas || []).filter(e => e.regla === 'tarde' && e.mes < o0.mes).map(e => ({ mes: e.mes, oc: e.ocLimite, pz: ok(e.faltaTardePz) && e.faltaTardePz > 0 ? e.faltaTardePz : e.faltaPz, curso: !!e.enCurso }));
+    const mc = pc.mesEnCurso;
+    if (mc && mc.estado === 'tarde' && mc.mes < o0.mes) { const x = xs.find(y => y.mes === mc.mes); if (x) x.curso = true; else xs.push({ mes: mc.mes, oc: mc.ocLimite, pz: mc.faltaTardePz, curso: true }); }
+    if (!xs.length) return '';
+    xs.sort((a, b) => (a.mes < b.mes ? -1 : 1));
+    const ms = xs.map(x => ml(x.mes) + (x.curso ? ' (mes en curso)' : '')), lista = ms.length === 1 ? ms[0] : ms.slice(0, -1).join(', ') + ' y ' + ms[ms.length - 1];
+    return nota(xs.length === 1 ? `<b>${esc(mayus(lista))} quedó sin orden:</b> su OC límite era el ${fF(xs[0].oc)} y ya pasó. Lo que le falta${ok(xs[0].pz) && xs[0].pz > 0 ? ` (${fN(xs[0].pz)} pz)` : ''} pasa a esta orden.`
+      : `<b>${esc(mayus(lista))} quedaron sin orden:</b> sus OC límite (${xs.map(x => fF(x.oc)).join(' y ')}) ya pasaron. Lo que les falta pasa a esta orden.`, 'warn');
   }
-  function tarjetas(cl, pc, o, A) {
+  /* las cifras del encabezado de la orden (antes, las 5 tarjetas; mismas cuentas). A = mi pedido con "Editar cantidades" */
+  function cifras(pc, o, A) {
     const fx = fechasDe(o), el = elegidaDe(o), capS = unidades(el || { combinacion: o.combinacion }, pc, o).reduce((a, u) => a + u.cap, 0);
-    const oc = fx.oc, vencida = (oc && oc < hoyIso()) || o.estado === 'tarde' || o.tarde === true;
-    const card = (l, v, n, cls, dat) => `<div class="ui-card"><span class="ui-card-l">${l}</span><span class="ui-card-v"${dat || ''}>${v}</span><span class="ui-card-n${cls ? ' ' + cls : ''}">${n}</span></div>`;
-    const llT = A ? (A.cap ? A.tot.m3 / A.cap : null) : o.llenado;
-    return `<div class="ui-cards ord-cards" id="ord-cards">
-      ${card('Mes de la orden', ml(o.mes) + (o.enCurso ? ' <small>(en curso)</small>' : ''), `se factura ${ml(fx.mesFactura)} · llega ${fF(fx.llega)}`)}
-      ${card('OC límite', fF(oc), vencida ? (oc ? 'ya pasó: lo que falta pasa a la orden siguiente' : 'la OC ya no llega a tiempo') : (cuando(oc) + (fx.motor ? '' : ' · estimada')), vencida ? 'down' : '')}
-      ${card('Contenedor', esc(A ? A.combo || 'sin contenedores' : o.combinacion || '—'), A ? `sugerido ${esc(o.combinacion || '—')}` : `${f1(o.m3)} de ${f1(capS)} m³ útiles`)}
-      ${card('Cajas', fN(A ? A.tot.cajas : o.cajas), A ? `sugerida ${fN(o.cajas)} · ${fN(A.tot.pz)} pz · ${crcC(A.tot.crc)}` : `${fN(o.pz)} pz · ${crcC(o.crc)}`, '', ` data-o11-orden="${o.pz}" data-cajas="${A ? A.tot.cajas : o.cajas}"`)}
-      ${card('Llenado', pct(llT), A ? `sugerida ${pct(o.llenado)}` : `de la capacidad útil${ok(pc.llenadoMin) ? ' · mínimo ' + pct(pc.llenadoMin) : ''}`)}
-    </div>`;
+    const oc = fx.oc, vencida = (oc && oc < hoyIso()) || o.estado === 'tarde' || o.tarde === true, llT = A ? (A.cap ? A.tot.m3 / A.cap : null) : o.llenado;
+    return {
+      mes: { v: ml(o.mes) + (o.enCurso ? ' <small>(en curso)</small>' : ''), n: `se factura ${ml(fx.mesFactura)} · llega ${fF(fx.llega)}` },
+      oc: { v: fF(oc), n: vencida ? (oc ? 'ya pasó: lo que falta pasa a la orden siguiente' : 'la OC ya no llega a tiempo') : (cuando(oc) + (fx.motor ? '' : ' · estimada')), mal: vencida },
+      cont: { v: esc(A ? A.combo || 'sin contenedores' : o.combinacion || '—'), n: A ? `sugerido ${esc(o.combinacion || '—')}` : `${f1(o.m3)} de ${f1(capS)} m³ útiles` },
+      cajas: { v: fN(A ? A.tot.cajas : o.cajas), n: A ? `sugerida ${fN(o.cajas)} · ${fN(A.tot.pz)} pz · ${crcC(A.tot.crc)}` : `${fN(o.pz)} pz · ${crcC(o.crc)}`, dat: ` data-o11-orden="${o.pz}" data-cajas="${A ? A.tot.cajas : o.cajas}"` },
+      llen: { v: pct(llT), n: A ? `sugerida ${pct(o.llenado)}` : `de la capacidad útil${ok(pc.llenadoMin) ? ' · mínimo ' + pct(pc.llenadoMin) : ''}` }
+    };
+  }
+  /* medidor fino del contenedor: ocupa (con la marca del tope de uso) o llenado (con la marca del mínimo) */
+  const medidor = (v, max, min) => !ok(v) ? '' : `<span class="ordr-mtr${v > (max || 1.0005) ? ' sobre' : ''}" aria-hidden="true"><i style="--w:${Math.min(100, v * 100).toFixed(1)}%"></i>${max ? `<b style="--x:${(max * 100).toFixed(1)}%"></b>` : min ? `<b class="mn" style="--x:${(min * 100).toFixed(1)}%"></b>` : ''}</span>`;
+  /* la fila de un país. Cerrada: su próxima orden. Abierta (ver = { o, A, rs }): la orden que se ve, con las cifras completas, y debajo la orden */
+  function filaPais(c, ver) {
+    const pc = pcDe(c), o0 = (pc.ordenes || [])[0], e = estadoPais(c), ab = !!ver, o = ab ? ver.o || o0 : o0, nP = o ? filas(o).length : 0;
+    const cf = o ? cifras(pc, o, ab ? ver.A : null) : null;
+    const rs = o ? (ab && ver.rs !== undefined ? ver.rs : (C.cargaResumen ? C.cargaResumen(c, o.mes, ab && ver.A ? 'mipedido' : 'orden') : null)) : null;
+    const tar = !!(rs && rs.tar), ocu = rs ? rs.ocupa : o ? o.llenado : null;
+    const sub0 = !o ? 'sin orden en estos meses' : ab ? (o !== o0 ? `Orden de ${ml(o.mes)} · próxima: ${ml(o0.mes)}` : `Próxima orden · ${fN(nP)} productos`) : `${fN(nP)} productos`;
+    const subOc = tar ? (ab ? `${fN(rs.con)} de ${fN(rs.de)} tarimas con carga · ${fN(rs.libres)} ${rs.libres === 1 ? 'libre' : 'libres'} · máx. ${pct(rs.max)}` : `${fN(rs.con)} de ${fN(rs.de)} tarimas · máx. ${pct(rs.max)}`)
+      : o ? (ab ? cf.llen.n : 'de la capacidad útil') : '';
+    const fx = o ? fechasDe(o) : null;
+    return `<li class="ordr-li${ab ? ' abierta' : ''}" data-pais="${esc(c)}">
+      <button type="button" class="ordr-fb" data-ordpais="${esc(c)}" aria-expanded="${ab}"${ab ? ' aria-controls="ord-det"' : ''}>
+        <span class="ordr-c c-pais"><b>${esc(c)}</b><small>${esc(sub0)}</small></span>
+        <span class="ordr-c c-mes"><span class="vh">Embarque </span><b>${o ? cf.mes.v : '—'}</b><small>${o ? (ab ? cf.mes.n : 'llega ' + fF(fx.llega)) : ''}</small></span>
+        <span class="ordr-c c-oc"><span class="vh">OC límite </span><b>${o ? cf.oc.v : '—'}</b><small class="${cf && cf.oc.mal ? 'tarde' : e.k}">${o ? cf.oc.n : ''}</small></span>
+        <span class="ordr-c c-cont"><span class="vh">Contenedor </span><b>${o ? cf.cont.v : '—'}</b>${ab ? `<small>${cf.cont.n}</small>${tar ? `<small class="ordr-regla">carga ${cf.llen.v} de lo que cabe${ver.A ? ' · ' + cf.llen.n : ok(pc.llenadoMin) ? ' · mínimo para pedir: ' + pct(pc.llenadoMin) : ''}</small>` : ''}` : ''}</span>
+        <span class="ordr-c c-cj"><span class="vh">Cajas </span><b${o ? cf.cajas.dat : ''}>${o ? cf.cajas.v : '—'}</b><small>${o ? (ab ? cf.cajas.n : fN(o.pz) + ' pz') : ''}</small></span>
+        <span class="ordr-c c-ocu"><span class="vh">${tar ? 'Ocupa ' : 'Llenado '}</span><span class="ordr-oc-l"><b>${o ? pct(ocu) : '—'}</b>${o ? medidor(ocu, tar ? rs.max : null, tar ? null : pc.llenadoMin) : ''}</span><small>${esc(subOc)}</small></span>
+        <span class="ordr-c c-est">${chipEstado(e)}</span>
+        <span class="ordr-flecha" aria-hidden="true"></span>
+      </button>`;
   }
   /* 9-dic-2026 (0.10.4, pedido de la usuaria): "Órdenes de los próximos meses" a la vista en la orden del país (antes, plegado en "¿Por qué <mes>?").
      Una fila por mes desde el mes en curso: si pide o espera, cajas, contenedor, OC límite y por qué. Resaltado: el primer mes que cumple las
@@ -7872,16 +8101,19 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const fila = r => {      // dos filas por mes: los datos y, debajo y a lo ancho, por qué (gris, chico)
       if (r.x) { const x = r.x, es1 = x.mes === prim, ve = o && x.mes === o.mes, cls = `ord-mrow${es1 ? ' ord-m1' : ''}${ve ? ' ord-mver' : ''}`;
         return `<tr data-ordmes="${esc(x.mes)}" tabindex="0" class="${cls}" title="Abrir la orden de ${esc(ml(x.mes))}">
-          <th scope="row">${ml(x.mes)}</th><td>${es1 ? '<span class="pill good" title="El primer mes que cumple las condiciones: es la próxima orden">Próxima orden</span>' : 'Pide'}${ve && !es1 ? ' <span class="pill">viendo</span>' : ''}</td>
-          <td class="n">${fN(x.cajas)}</td><td>${esc(x.combinacion || '—')}</td><td class="n">${fF(ocDe(x))}</td></tr>
+          <th scope="row">${ml(x.mes)}</th><td class="m-que">${es1 ? '<span class="pill good" title="El primer mes que cumple las condiciones: es la próxima orden">Próxima orden</span>' : 'Pide'}${ve && !es1 ? ' <span class="pill">viendo</span>' : ''}</td>
+          <td class="n m-cj">${fN(x.cajas)}</td><td class="m-ct">${esc(x.combinacion || '—')}</td><td class="n m-oc">${fF(ocDe(x))}</td>
+          <td class="m-res">${fN(x.cajas)} cajas · ${esc(x.combinacion || '—')} · OC límite ${fF(ocDe(x))}</td></tr>
           <tr data-ordmes="${esc(x.mes)}" class="${cls} ord-msub"><td colspan="5">${esc(fechasTxt(x.razonMes || x.motivo || ''))}</td></tr>`; }
       const e = r.e, fp = ok(e.faltaTardePz) && e.faltaTardePz > 0 ? e.faltaTardePz : e.faltaPz;
       return `<tr class="ord-mesp"><th scope="row">${ml(e.mes)}${e.enCurso ? ' <span class="muted">(en curso)</span>' : ''}</th>
-        <td>${e.regla === 'tarde' ? 'Tarde: no pide' : 'Espera'}</td><td class="n">—</td><td>—</td><td class="n">${e.ocLimite ? fF(e.ocLimite) : '—'}</td></tr>
+        <td class="m-que">${e.regla === 'tarde' ? 'Tarde: no pide' : 'Espera'}</td><td class="n m-cj">—</td><td class="m-ct">—</td><td class="n m-oc">${e.ocLimite ? fF(e.ocLimite) : '—'}</td>
+        <td class="m-res">OC límite ${e.ocLimite ? fF(e.ocLimite) : '—'}</td></tr>
         <tr class="ord-mesp ord-msub"><td colspan="5">${esc(fechasTxt(e.motivo || ''))}${ok(fp) && fp > 0 ? ` · lo que falta (${fN(fp)} pz) pasa a la orden siguiente` : ''}</td></tr>`;
     };
-    return `<section class="ui-sec ord-sec" aria-labelledby="ord-mes-t"><h3 class="ui-h3" id="ord-mes-t">Órdenes de los próximos meses <span class="muted">· toca un mes para ver su orden</span></h3>
-      <div class="ui-tabla-w"><table class="ui-tabla compacta ord-meses"><colgroup><col class="w-96"><col class="w-144"><col class="w-80"><col><col class="w-96"></colgroup>
+    /* 0.10.9b: m-res = cajas · contenedor · OC límite en un renglón, solo cuando el mes se ve como tarjeta (celular; estilos_ordenes.css › @container mes) */
+    return `<section class="ui-sec ord-sec ordr-mes" aria-labelledby="ord-mes-t"><h3 class="ui-h3" id="ord-mes-t">Órdenes de los próximos meses <span class="muted">· toca un mes para ver su orden</span></h3>
+      <div class="ui-tabla-w"><table class="ui-tabla compacta ord-meses"><colgroup><col class="w-144"><col class="w-144"><col class="w-80"><col><col class="w-96"></colgroup>
       <thead><tr><th scope="col">Mes</th><th scope="col">Qué pasa</th><th scope="col" class="n">Cajas</th><th scope="col">Contenedor</th><th scope="col" class="n">OC límite</th></tr></thead>
       <tbody>${filasM.map(fila).join('')}</tbody></table></div></section>`;
   }
@@ -7896,53 +8128,59 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       <p class="small muted">Cobertura = (inventario que le queda + lo que viene en camino) ÷ venta diaria, al cierre de cada mes antes de pedir. La flecha es lo que sube con la orden.${pc.frecuenciaResultado ? ' Frecuencia que sale del cálculo: ' + esc(pc.frecuenciaResultado.texto) + '.' : ''}</p>
       ${ult}`;      // 0.10.4: esperas y órdenes siguientes, a la vista en mesesHtml (sin duplicar)
   }
+  /* la orden del país, debajo de su fila: { o, A, html }. La fila abierta lleva las cifras (filaPais) */
   function detalleHtml(cl) {
     const pc = pcDe(cl), o = ordDe(cl, st.mes) || (pc.ordenes || [])[0];
+    const plegado = (k, t, b, abierto) => `<details class="ui-mas" data-ordmas="${k}"${abierto ? ' open' : ''}><summary>${t}</summary><div class="ui-mas-b">${b}</div></details>`;
     if (!o) {      // el país espera todos los meses (sin orden): por qué y su cobertura
       const e = estadoPais(cl);
-      return `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">Compra cada mes</p></header>
-        <p class="ui-aviso nota"><span><b>Sin orden en estos meses.</b> ${esc(e.tit)}.</span></p>
+      return { o: null, A: null, html: `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><p class="small muted">Compra cada mes</p></header>
+        <div class="ordr-notas">${nota(`<b>Sin orden en estos meses.</b> ${esc(e.tit)}.`, 'info')}</div>
         ${mesesHtml(cl, pc, null)}
-        <section class="ui-sec ord-sec"><h3 class="ui-h3">Tránsito de ${esc(cl)}</h3>${yaPedidoHtml(cl)}</section>
-        <div class="ord-dib">${svgTiempo(cl, pc, null)}</div>`;
+        <div class="ord-dib">${svgTiempo(cl, pc, null)}</div>
+        <div class="ordr-pls">${plegado('tr', `Tránsito de ${esc(cl)} · facturas y pedidos que ya vienen`, yaPedidoHtml(cl))}</div>` };
     }
     st.mes = o.mes;
     const ed = editando(cl, o), A = ed ? (iniciarAR(cl, o.mes, o, pc), calcularAR(o, pc)) : null;
-    const al = alertas(o, pc).filter(a => a[1] !== 'Tarde' && a[1] !== 'OC vencida');      // la OC vencida o tarde ya la dice la tarjeta "OC límite"
-    return `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${(pc.ordenes || [])[0] === o ? 'Próxima orden' : 'Orden'} de ${esc(cl)}</h2>
+    const al = alertas(o, pc).filter(a => a[1] !== 'Tarde' && a[1] !== 'OC vencida');      // la OC vencida o tarde ya la dice la fila (OC límite y estado)
+    return { o, A, html: `<header class="ord-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${(pc.ordenes || [])[0] === o ? 'Próxima orden' : 'Orden'} de ${esc(cl)}</h2>
         <p class="small muted">Compra cada mes · ${fN(filas(o).length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></p></header>
-      ${tarjetas(cl, pc, o, A)}
-      ${al.length ? `<div class="ord-avisos">${al.map(a => `<p class="ui-aviso${a[0] === 'bad' ? ' bad' : ''}"><span><b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}</span></p>`).join('')}</div>` : ''}
-      ${mesesHtml(cl, pc, o)}
-      <section class="ui-sec ord-sec" aria-labelledby="ord-prod-t">
-        <div class="ord-sec-h"><h3 class="ui-h3" id="ord-prod-t">Productos de la orden</h3>
+      <div class="ordr-notas" id="ord-notas">${atrasoHtml(pc, o)}${al.map(a => nota(`<b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}`, a[0] === 'bad' ? 'bad' : 'warn')).join('')}<div id="ord-carga-av"${ed ? ' hidden' : ''}>${avisosCont(o, pc)}</div></div>
+      <section class="ui-sec ordr-carga" aria-labelledby="ord-carga-t">
+        <div class="ordr-carga-h"><h3 class="ui-h3" id="ord-carga-t">Cómo va cargado <span class="muted" id="ord-carga-q">· ${ed ? 'mi pedido' : 'orden sugerida'}</span></h3>
           ${armarListo(o) ? `<label class="ord-sw"><input type="checkbox" role="switch" id="ord-editar"${ed ? ' checked' : ''}> <span>Editar cantidades</span></label>` : ''}</div>
-        <div id="ord-edicion"${ed ? '' : ' hidden'}>${ed ? armarControles(o, pc, cl, A) : ''}</div>
-        <div id="ord-tabla">${ed ? tablaMiPedido(o, pc, A) : tablaHtml(cl, pc, o)}</div>
+        <div class="ordr-grid"><div class="ordr-comp-w" id="ord-comp"></div><div class="ordr-3d"><div id="ord-carga" class="ord-carga"></div></div><div class="ordr-man-w" id="ord-man"></div></div>
+        <div class="ordr-pos" id="ord-pos"></div>
       </section>
-      <section class="ui-sec ord-sec" aria-labelledby="ord-carga-t"><h3 class="ui-h3" id="ord-carga-t">Cómo va cargado <span class="muted" id="ord-carga-q">· ${ed ? 'mi pedido' : 'orden sugerida'}</span></h3>
-        <div id="ord-carga-av"${ed ? ' hidden' : ''}>${avisosCont(o, pc)}</div>
-        <div id="ord-carga" class="ord-carga"></div>
-      </section>
-      <section class="ui-sec ord-sec" aria-labelledby="ord-tr-t"><h3 class="ui-h3" id="ord-tr-t">Tránsito de ${esc(cl)} <span class="muted">· facturas y pedidos que ya vienen</span></h3>${yaPedidoHtml(cl)}</section>
-      <div class="ord-mas">
-        <details class="ui-mas" data-ordmas="pq"><summary>¿Por qué ${ml(o.mes)}?</summary><div class="ui-mas-b">${porQueHtml(cl, pc, o)}</div></details>
-        <details class="ui-mas" data-ordmas="op"><summary>Otras opciones de contenedor</summary><div class="ui-mas-b">${opcionesHtml(o, pc)}</div></details>
-        <details class="ui-mas" data-ordmas="fu"><summary>De dónde sale cada dato</summary><div class="ui-mas-b">${avisoHonesto(pc, unida(cl))}${fuentesHtml(cl, pc, o)}</div></details>
-      </div>`;
+      ${mesesHtml(cl, pc, o)}
+      <div class="ordr-pls">
+        ${plegado('calc', 'Cálculo de cada producto · venta diaria, le queda, le falta, piezas y monto', `<div id="ord-edicion"${ed ? '' : ' hidden'}>${ed ? armarControles(o, pc, cl, A) : ''}</div>
+          <div id="ord-tabla">${ed ? tablaMiPedido(o, pc, A) : tablaHtml(cl, pc, o)}</div>`, ed)}
+        ${plegado('tr', `Tránsito de ${esc(cl)} · facturas y pedidos que ya vienen`, yaPedidoHtml(cl))}
+        ${plegado('pq', `¿Por qué ${ml(o.mes)}?`, porQueHtml(cl, pc, o))}
+        ${plegado('op', 'Otras opciones de contenedor', opcionesHtml(o, pc))}
+        ${plegado('fu', 'De dónde sale cada dato', avisoHonesto(pc, unida(cl)) + fuentesHtml(cl, pc, o))}
+      </div>` };
   }
-  /* "Cómo va cargado": la escena 2D/3D la dibuja app_5 (C.carga) con la orden o mi pedido (pedido3D, sin cambios) */
+  /* "Cómo va cargado": la escena, la barra y el manifiesto los pinta app_5 (C.carga = ordCarga) con la orden o mi pedido (pedido3D, sin cambios);
+     devuelve cuánto ocupa el contenedor (tarimas), que va en la fila abierta */
   function pintarCarga() {
     const el = $('#ord-carga'); if (!el || !C.carga) return;
     const o = ordDe(st.cl, st.mes); if (!o) return;
-    const ed = editando(st.cl, o);
-    C.carga(el, st.cl, st.mes, ed ? 'mipedido' : 'orden');
+    const ed = editando(st.cl, o), rs = C.carga(el, st.cl, st.mes, ed ? 'mipedido' : 'orden');
+    ponerFila(o, ed ? calcularAR(o, pcDe(st.cl)) : null, rs || null);
   }
-  /* después de un cambio en "Editar cantidades": cifras, controles (sin recrearlos: el foco queda), avisos, tabla y escena */
+  /* vuelve a pintar la fila abierta (el encabezado de la orden) con las cifras de la orden que se ve */
+  function ponerFila(o, A, rs) {
+    const li = document.querySelector('.ordr-li.abierta'); if (!li || li.dataset.pais !== st.cl) return;
+    const t = document.createElement('ul'); t.innerHTML = filaPais(st.cl, { o, A, rs }) + '</li>';
+    const nb = t.querySelector('.ordr-fb'), vb = li.querySelector(':scope > .ordr-fb'), foco = document.activeElement === vb;
+    vb.replaceWith(nb); if (foco) nb.focus({ preventScroll: true });
+  }
+  /* después de un cambio en "Editar cantidades": la fila abierta, controles (sin recrearlos: el foco queda), avisos, tabla y carga */
   function refrescarEdicion(todo) {
     const cl = st.cl, o = ordDe(cl, st.mes), pc = pcDe(cl); if (!o || !pc) return;
     const ed = editando(cl, o), A = ed ? calcularAR(o, pc) : null;
-    const cs = $('#ord-cards'); if (cs) cs.outerHTML = tarjetas(cl, pc, o, A);
     const box = $('#ord-edicion');
     if (box) {
       box.hidden = !ed;
@@ -7953,11 +8191,12 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         const ll = $('#o11-ar-llenar'); if (ll) { ll.disabled = AR.modo !== 'ajustar'; ll.checked = !!AR.llenar; }
       }
       const res = $('#o11-ar-res'); if (res && A) res.innerHTML = armarResultado(o, pc, cl, A);
+      const pl = box.closest('details'); if (pl && ed && todo) pl.open = true;      // 0.10.9: al encender "Editar cantidades" se abre el cálculo de cada producto
     }
     const tb = $('#ord-tabla'); if (tb) tb.innerHTML = ed ? tablaMiPedido(o, pc, A) : tablaHtml(cl, pc, o);
     const q = $('#ord-carga-q'); if (q) q.textContent = '· ' + (ed ? 'mi pedido' : 'orden sugerida');
     const av = $('#ord-carga-av'); if (av) av.hidden = ed;
-    pintarCarga();
+    pintarCarga();      // la carga y, con su resumen, la fila abierta
   }
   function eventoArmar(t) {
     const o = ordDe(st.cl, st.mes), pc = pcDe(st.cl); if (!o || !pc) return false;
@@ -7988,46 +8227,59 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const w = t.offsetWidth, h = t.offsetHeight, x = Math.min(innerWidth - w - 8, Math.max(8, ev.clientX + 12)), y = ev.clientY + h + 20 > innerHeight ? ev.clientY - h - 12 : ev.clientY + 16;
     t.style.left = x + 'px'; t.style.top = y + 'px';
   }
+  /* abrir la orden de un país (debajo de su fila); tocar la fila abierta la cierra y otra vez la abre */
   function elegir(cl, foco) {
-    st.cl = cl; const pc = pcDe(cl); st.mes = pc && (pc.ordenes || [])[0] ? pc.ordenes[0].mes : null;
+    if (cl === st.cl) st.cerrado = !st.cerrado;
+    else { st.cl = cl; st.cerrado = false; const pc = pcDe(cl); st.mes = pc && (pc.ordenes || [])[0] ? pc.ordenes[0].mes : null; }
     pintar($('#ord-box'));
-    const d = $('#ord-det');
-    if (d && foco) { if (matchMedia('(max-width: 1100px)').matches) d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); const h = $('#ord-t'); if (h) h.focus({ preventScroll: true }); }
+    const b = document.querySelector(`.ordr-li[data-pais="${CSS.escape(cl)}"] > .ordr-fb`);
+    if (b && foco) {
+      b.focus({ preventScroll: true });
+      const r = b.getBoundingClientRect(), arriba = matchMedia('(max-width: 760px)').matches ? 8 : 116;      // 116 = barra + pestañas fijas
+      if (!st.cerrado && (r.top < arriba || r.top > innerHeight * 0.45)) b.closest('li').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   }
   function clicOrd(ev) {
-    const t = ev.target.closest && ev.target.closest('button,tr[data-ordpais],tr[data-ordmes]'); if (!t) return;
+    const t = ev.target.closest && ev.target.closest('button,tr[data-ordmes]'); if (!t) return;
     if (t.dataset.ordmes) { abrir(st.cl, t.dataset.ordmes); return; }      // 0.10.4: un mes de "Órdenes de los próximos meses"
     if (t.dataset.ordpais) { elegir(t.dataset.ordpais, true); return; }
     if (t.tagName === 'BUTTON' && eventoArmar(t)) return;
     if (t.dataset.o11col) { ordenar(t); return; }
   }
-  /* pintar(box): la pestaña completa. Elegido: el país del filtro de arriba, el último que se tocó o el de la OC más próxima. */
+  /* pintar(box): la pestaña completa. Abierta: la orden del país del filtro de arriba, el último que se tocó o el de la OC más próxima. */
   function pintar(box) {
     if (!box || !C) return;
     if (!box._ord) {
       box._ord = true;
       box.addEventListener('click', clicOrd); box.addEventListener('change', cambioOrd);
-      box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('tr[data-ordpais]')) elegir(ev.target.dataset.ordpais, true);
-        if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('tr[data-ordmes]')) abrir(st.cl, ev.target.dataset.ordmes); });
+      box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('tr[data-ordmes]')) abrir(st.cl, ev.target.dataset.ordmes); });
       box.addEventListener('pointermove', tip); box.addEventListener('pointerdown', tip); box.addEventListener('pointerleave', () => tip(null));
     }
+    if (C.soltarCarga) C.soltarCarga();      // la escena anterior (y su contexto WebGL) se libera antes de volver a pintar
     if (!X7()) { box.innerHTML = '<p class="ui-aviso nota"><span>No hay propuesta de compra por país en estos datos.</span></p>'; return; }
     const ps = ordenPaises(), S = C.S;
     if (S && S.dist && S.dist !== 'TODOS' && !pcDe(S.dist)) {
       box.innerHTML = `<p class="ui-aviso nota"><span><b>${esc(S.dist)} no tiene propuesta de compra</b> (sin cortes mensuales de inventario o sin regla). Elige otro país arriba o "Todos los países".</span></p>`; return;
     }
-    if (!ps.includes(st.cl)) { st.cl = ps[0] || null; st.mes = null; }
+    if (!ps.includes(st.cl)) { st.cl = ps[0] || null; st.mes = null; st.cerrado = false; }
     if (st.cl && !ordDe(st.cl, st.mes)) { const pc = pcDe(st.cl); st.mes = pc && (pc.ordenes || [])[0] ? pc.ordenes[0].mes : null; }
-    box.innerHTML = `<div class="ord">
-        <section class="ord-lista" aria-labelledby="ord-lista-t"><h2 class="ui-h3" id="ord-lista-t">Próxima orden por país</h2>${listaHtml(ps, st.cl)}</section>
-        <article class="ord-det" id="ord-det" aria-labelledby="ord-t">${st.cl ? detalleHtml(st.cl) : ''}</article>
-      </div><div class="ord-tip" id="o11-tip" hidden></div>`;
-    pintarCarga();
+    const abierta = st.cl && !st.cerrado, d = abierta ? detalleHtml(st.cl) : null;
+    const sin = (C.D.clases || []).filter(c => !pcDe(c) && (!S || S.dist === 'TODOS' || S.dist === c));
+    const tar = ps.some(c => { const o = (pcDe(c).ordenes || [])[0], r = o && C.cargaResumen ? C.cargaResumen(c, o.mes, 'orden') : null; return r && r.tar; });
+    box.innerHTML = `<section class="ordr" aria-labelledby="ordr-lt">
+        <div class="ordr-lh"><h2 class="ordr-lt" id="ordr-lt">Órdenes de exportación</h2><span class="ordr-lh-s">${fN(ps.length)} ${ps.length === 1 ? 'país' : 'países'} · ordenados por la OC más próxima · toca un país para abrir su orden</span></div>
+        <div class="ordr-tabla">
+          <div class="ordr-cols" aria-hidden="true"><span>País</span><span>Embarque</span><span>OC límite</span><span>Contenedor</span><span class="n">Cajas</span><span>${tar ? 'Ocupa' : 'Llenado'}</span><span>Estado</span><span></span></div>
+          <ul class="ordr-filas">${ps.map(c => (abierta && c === st.cl ? filaPais(c, { o: d.o, A: d.A, rs: null }) + `<div class="ordr-det"><article class="ord-det ordr-d" id="ord-det" aria-labelledby="ord-t">${d.html}</article></div>` : filaPais(c, null)) + '</li>').join('')}</ul>
+        </div>
+        ${sin.length ? `<p class="ordr-sin">Sin propuesta de compra: ${sin.map(esc).join(', ')} (sin cortes mensuales de inventario o sin regla).</p>` : ''}
+      </section><div class="ord-tip" id="o11-tip" hidden></div>`;
+    pintarCarga();      // la carga de la orden abierta y, con su resumen, las cifras de su fila
   }
   /* alias de las entradas viejas (rediseño 8-dic): todas llevan a la pestaña Órdenes con ese país; ya no hay diálogo */
   function abrir(cl, m) {
     if (!C || !pcDe(cl)) return false;
-    st.cl = cl; st.mes = m || null;
+    st.cl = cl; st.mes = m || null; st.cerrado = false;
     if (C.vista) C.vista('ordenes'); else pintar($('#ord-box'));
     return true;
   }
