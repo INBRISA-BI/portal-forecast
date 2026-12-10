@@ -2052,6 +2052,18 @@ body.k82-hay .wrap{padding-bottom:76px}
 /* el mes nuevo («vacío»): su pedido sugerido invita a usarlo */
 #grid.cx .c-m.cx-sinf .cx-pb.sug{background:#E6F4EE;padding:0 4px}
 #grid.cx .c-m.cx-sinf .cx-pb.sug:hover{background:#D3ECE0}
+/* 0.10.23 · encabezado alineado (la usuaria: "esa sección que dice Tu forecast claramente está desalineada"). Antes cada columna se centraba a su
+   altura: los meses caían en el renglón de abajo, el título en el de arriba y «Pedido sugerido» ocupaba tres. Ahora todas en dos renglones fijos,
+   arriba el nombre y abajo el detalle; el grupo «Tu forecast» va en el renglón de los nombres y los meses en el de los detalles */
+#grid.cx .cr.cab{height:auto;min-height:0;align-items:start}
+#grid.cx .cab>*{height:auto;justify-content:flex-start;padding-top:8px;padding-bottom:8px;line-height:16px;white-space:nowrap}
+#grid.cx .cab small{line-height:14px;margin-top:2px;white-space:nowrap}
+#grid.cx .cab .c-tn{justify-content:flex-start}
+#grid.cx .cab .ms{grid-template-rows:16px 14px;row-gap:2px;align-content:start;padding:8px 0}
+#grid.cx .cab .ms>.c-m{height:14px;line-height:14px;padding-top:0;padding-bottom:0;align-items:center;justify-content:flex-end}
+#grid.cx .cab .ms>.cx-mt{height:16px;line-height:13px;padding:0 0 1px;font-size:var(--fs-12);border-bottom-width:2px;align-items:flex-start;cursor:help}
+
+
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
    Rediseño 8-dic: la pestaña Órdenes (.ord-*: la orden del país, app_4 › O11.pintar; 0.10.9: .ordr-*, la lista de órdenes con la orden debajo de
    su fila, la barra de composición y el manifiesto de carga) y lo que la orden reutiliza del módulo
@@ -2825,7 +2837,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=f290bf50"></script>
+<script src="app.js?v=40cfddda"></script>
 <script src="portal.js?v=e3402829"></script>
 </body>
 </html>
