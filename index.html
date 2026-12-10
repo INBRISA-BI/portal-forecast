@@ -837,6 +837,22 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
 .det-rsd-p{font-size:var(--fs-13);color:var(--ink-2)}
 .det-tag{display:inline-flex;align-items:center;height:22px;padding:0 var(--sp-8);border-radius:var(--r);font-size:var(--fs-12);font-weight:600;background:var(--neutral-bg);color:var(--ink-2);white-space:nowrap}
 .det-tag.k-va{background:var(--good-bg);color:var(--good)} .det-tag.k-tarde{background:var(--bad-bg);color:var(--bad)} .det-tag.k-max{background:var(--warn-bg);color:var(--warn)} .det-tag.k-espera{background:var(--accent-soft);color:var(--accent-ink)}
+/* 0.10.13 · el vistazo: cómo cierra el mes, en cajas, en un renglón (en el celular, una lista). La raya de arriba de cada caja es el color de su
+   barra en «Ver la cuenta paso a paso» (inventario, ya comprado, venta del mes, pedido); la última dice el resultado con ícono y palabras */
+.det-flujo{display:flex;align-items:stretch;margin:0;padding:0;list-style:none}
+.det-flujo>li{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;gap:2px;padding:var(--sp-8) var(--sp-12);border:1px solid var(--line);border-top:3px solid var(--fl-c,var(--ink-3));border-radius:var(--r);background:var(--surface-2)}
+.det-flujo>li+li{margin-left:28px}
+.det-flujo>li+li::before{content:"→" / "";position:absolute;left:-22px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:var(--fs-16);line-height:1}
+.det-flujo .fl-l{font-size:var(--fs-12);color:var(--ink-3)}
+.det-flujo .fl-v b{font-size:var(--fs-20);font-weight:600;color:var(--ink);line-height:1.2}
+.det-flujo .fl-v small,.det-flujo .fl-n{font-size:var(--fs-12);color:var(--ink-3)}
+.det-flujo .fl-nivel{--fl-c:#7D909F} .det-flujo .fl-llega{--fl-c:#C2CCD4} .det-flujo .fl-venta{--fl-c:#6250D6} .det-flujo .fl-sug{--fl-c:#0E9F78}
+.det-flujo .fl-fin{background:var(--surface)}
+.det-flujo .fl-fin.up .fl-n{color:var(--good);font-weight:600} .det-flujo .fl-fin.down .fl-n{color:var(--bad);font-weight:600} .det-flujo .fl-fin.warn .fl-n{color:var(--warn);font-weight:600}
+#det .det-frase{font-size:var(--fs-14);color:var(--ink)}
+#det .det-tufc{font-size:var(--fs-13);color:var(--ink-2)}
+.det-cuenta{border-top:1px solid var(--line)}
+.det-cuenta>.ui-mas-b{gap:var(--sp-12)}
 /* pasos 1 y 2: una tabla por paso (piezas y cajas) con una barra por fila en la MISMA escala y la raya del objetivo; lado a lado si caben */
 .det-pg{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-12) var(--sp-32);align-items:start}
 .det-pie{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-12) var(--sp-32);align-items:start}
@@ -1026,6 +1042,16 @@ details.rs.sub>summary{font-size:var(--fs-13)}
   .det-k-inv .ui-inv-d{font-size:var(--fs-16)}
   .det-k-inv .ui-inv-b{width:48px}
   .det-calc{padding:var(--sp-12) var(--sp-8)}
+  /* 0.10.13 · el vistazo como lista: el nombre a la izquierda y las cajas a la derecha, la raya de color a la izquierda */
+  .det-flujo{flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .det-flujo>li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 var(--sp-12);padding:var(--sp-8) var(--sp-12);border:0;border-left:3px solid var(--fl-c,var(--ink-3));border-bottom:1px solid var(--line);border-radius:0}
+  .det-flujo>li:last-child{border-bottom:0}
+  .det-flujo>li+li{margin-left:0}
+  .det-flujo>li+li::before{display:none}
+  .det-flujo .fl-l{font-size:var(--fs-13);color:var(--ink-2)}
+  .det-flujo .fl-v{text-align:right;white-space:nowrap}
+  .det-flujo .fl-v b{font-size:var(--fs-16)}
+  .det-flujo .fl-n{grid-column:1 / -1}
   /* cada paso en dos renglones: nombre y cifras arriba, la barra debajo a todo el ancho */
   #det .det-pasos,#det .det-pasos tbody,#det .det-pasos thead{display:block}
   #det .det-pasos colgroup{display:none}
@@ -1295,7 +1321,7 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 /* ---------- la grilla: retícula única y filas de 48 px ---------- */
 #grid-box{margin-top:var(--sp-12)}
 #grid-box .cap-wrap{max-height:none;overflow:visible;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-#grid.cx{display:block;min-width:0;font-size:var(--fs-13);font-variant-numeric:tabular-nums;--cx-alto:var(--fila-cap,48px)}
+#grid.cx{display:block;min-width:0;font-size:var(--fs-13);font-variant-numeric:tabular-nums;--cx-alto:54px}      /* 0.10.13: 54 px (campo de 30 px y su pista) */
 #grid.cx .cr{display:grid;grid-template-columns:var(--cx-cols);align-items:center;column-gap:0;min-height:var(--cx-alto);height:var(--cx-alto);border-bottom:1px solid var(--line);background:var(--surface)}
 #grid.cx .cr>*{min-width:0;padding:0 var(--sp-8);height:100%;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #grid.cx .ms{display:grid;grid-column:span var(--cx-n,5);grid-template-columns:subgrid;height:100%;padding:0}
@@ -1331,7 +1357,9 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 
 /* producto: un solo nombre (una línea) y debajo unidad · código · clase */
 #grid.cx .c-p{align-items:flex-start;gap:2px}
-.cx-nm{all:unset;box-sizing:border-box;max-width:100%;font-weight:600;font-size:var(--fs-13);line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:4px}
+.cx-nm{all:unset;box-sizing:border-box;max-width:100%;font-weight:600;font-size:var(--fs-13);line-height:1.2;color:var(--ink);white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;border-radius:4px}      /* 0.10.13: el nombre completo, en hasta 2 líneas */
+#grid.cx .cr.fp>.c-p{gap:1px}
+#grid.cx .cr.fp .cx-meta{line-height:1.25}
 .cx-nm:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .cx-nm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cx-meta{display:flex;align-items:center;gap:var(--sp-8);max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;font-size:var(--fs-12);color:var(--ink-3);line-height:1.4}
@@ -1351,36 +1379,51 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 #grid.cx .cr.fp,#grid.cx .cr.sub{cursor:pointer}
 #grid.cx .pr:hover>.cr.fp,#grid.cx .pr:hover>.cr.sub{background:#F7FAFC}      /* 0.10.8: el bloque entero (producto y sus códigos) */
 #grid.cx .cr.sub{background:var(--surface)}
-/* 0.10.8 · producto de varios códigos = "bloque sin suma": una sola pieza (el mismo fondo y una raya a la izquierda en todas sus filas, sin rayas
-   entre ellas); el encabezado sin números por mes y cada código con sus casillas en su unidad. Sin el conector "└" */
-#grid.cx .pr.multi>.cr{background:#FAFCFD;box-shadow:inset 3px 0 0 #C3D0DA}
-#grid.cx .pr.multi>.cr.fp,#grid.cx .pr.multi>.cr.sub:not(:last-of-type){border-bottom-color:transparent}
-#grid.cx .pr.multi:hover>.cr{background:#F3F7FA}
-#grid.cx .pr.multi.det-on>.cr{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
-#grid.cx .cr.sub .c-p{flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--sp-8);padding-left:var(--sp-16);font-size:var(--fs-12);color:var(--ink-2);white-space:nowrap}
+/* producto de varios códigos = "bloque sin suma" (0.10.8): el encabezado sin números por mes y cada código con sus casillas en su unidad.
+   0.10.13: una tarjeta (contorno y fondo propios), el encabezado dice por qué no lleva números (.cx-bq) y cada código va con «↳» */
+#grid.cx .pr.multi{margin:6px 0;border-radius:8px;box-shadow:0 0 0 1px #C6D3DD;background:#F7FAFC}
+#grid.cx .pr.multi>.cr{background:transparent;box-shadow:none}
+#grid.cx .pr.multi>.cr.fp{border-bottom:1px dashed #D2DCE4}
+#grid.cx .pr.multi>.cr.sub:not(:last-of-type){border-bottom-color:transparent}
+#grid.cx .pr.multi:hover>.cr{background:transparent}
+#grid.cx .pr.multi.det-on{box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+#grid.cx .cr.sub .c-p{flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--sp-8);padding-left:var(--sp-24);font-size:var(--fs-12);color:var(--ink-2);white-space:nowrap}
+#grid.cx .pr.multi .cr.sub .cx-cod::before{content:"↳";margin-right:6px;color:#7F95A6;font-weight:400}
+#grid.cx .cx-bq{grid-column:1 / -1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;height:100%;padding:0 var(--sp-8);font-size:var(--fs-11);color:var(--ink-3);text-align:center;white-space:nowrap;overflow:hidden}
+#grid.cx .cx-bq b{font-weight:600;color:var(--ink-2)}
 .cx-cod{font-weight:600;color:var(--ink)}
 .cx-cn{overflow:hidden;text-overflow:ellipsis;color:var(--ink-3)}
 #grid.cx .pr.listo .cx-nm{color:var(--ink-2)}
 #grid.cx .cx-tot b{font-weight:600}
-/* 0.10.8 · la casilla: una celda limpia de hoja de cálculo (sin caja gruesa). En reposo, un fondo gris muy suave; se marca al pasar el mouse, al
-   entrar (azul del portal) y al escribir. Cambiada contra tu formulario: el punto naranja arriba a la izquierda; sin guardar: fondo ámbar suave con
-   su raya; posible error de unidades: la raya roja (base). Cifras a la derecha con tabular-nums */
-#grid.cx .ms>.c-m{gap:2px}
-#grid.cx .c-m .inp{width:100%;max-width:none;height:26px;min-height:26px;padding:0 6px;border:1px solid transparent;border-radius:4px;background-color:var(--bg);background-image:none;box-shadow:none;font-size:var(--fs-13);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;transition:border-color .12s,background-color .12s,box-shadow .12s}
-#grid.cx .c-m .inp:hover{border-color:var(--line-2);background-color:var(--surface)}
-#grid.cx .c-m .inp:focus,#grid.cx .c-m .inp:focus-visible{outline:none;border-color:var(--accent);background-color:var(--surface);box-shadow:0 0 0 3px rgba(10,120,174,.18)}
-#grid.cx .c-m .inp.ed{background-image:radial-gradient(circle at 5px 5px,var(--s-kam) 2.5px,transparent 3px)}
-#grid.cx .c-m .inp.k82-sg{background-color:var(--warn-bg);box-shadow:inset 0 -1.5px 0 #D99A22}
-#grid.cx .c-m .inp.k82-sg:focus{box-shadow:0 0 0 3px rgba(10,120,174,.18),inset 0 -1.5px 0 #D99A22}
-#grid.cx .c-m .inp[readonly]{background-color:transparent;color:var(--ink-2);cursor:default}
-#grid.cx .c-m .inp[readonly]:hover{border-color:transparent}
-#grid.cx .c-m .inp[readonly]:focus{border-color:var(--line-2);box-shadow:none}
+/* 0.10.13 · la casilla (propuesta B): un campo blanco con contorno suave, siempre a la vista (la 0.10.8 la dejó sin borde y no se notaba dónde se
+   escribe; tampoco vuelven los "cubos" gruesos). Estado: sin guardar = fondo ámbar con raya a la izquierda; cambiada y guardada = raya azul;
+   aviso = «!» en la esquina (rojo: exceso, tarde o unidades; ámbar: queda corto); vacío = mes nuevo sin forecast tuyo (borde punteado y «vacío»);
+   bloqueada (listo) = rayada. Debajo, la pista del mes. Cifras a la derecha con tabular-nums */
+#grid.cx .ms>.c-m[data-c]{position:relative;padding:0 4px;gap:3px;justify-content:center}
+#grid.cx .c-m .inp{width:100%;max-width:none;height:30px;min-height:30px;padding:0 8px;border:1px solid #B8C5CF;border-radius:6px;background-color:#fff;background-image:none;box-shadow:inset 0 1px 1px rgba(20,35,44,.06);font-size:var(--fs-14);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;transition:border-color .12s,box-shadow .12s}
+@media (hover:hover){#grid.cx .c-m .inp:hover:not([readonly]){border-color:#7F95A6}}
+#grid.cx .c-m .inp:focus,#grid.cx .c-m .inp:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,120,174,.2)}
+#grid.cx .c-m .inp.ed{box-shadow:inset 3px 0 0 var(--accent),inset 0 1px 1px rgba(20,35,44,.06)}
+#grid.cx .c-m .inp.k82-sg{border:1px solid #D99A22;background-color:#FFF6DF;box-shadow:inset 3px 0 0 #D99A22}
+#grid.cx .c-m .inp.k82-sg:focus{box-shadow:inset 3px 0 0 #D99A22,0 0 0 3px rgba(10,120,174,.2)}
+#grid.cx .c-m .inp.unid-on{border-color:#D9786F}
+#grid.cx .c-m[data-av] .inp{padding-right:13px}
+#grid.cx .c-m[data-av]::after,#grid.cx .c-m:has(.inp.unid-on)::after{content:"!";position:absolute;top:2px;right:-2px;width:14px;height:14px;border-radius:50%;background:var(--bad);color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
+#grid.cx .c-m[data-av="warn"]::after{background:#B87A12}
+#grid.cx .c-m.cx-sinf .inp{border-style:dashed;background-color:#FCFDFD}
+#grid.cx .c-m .inp::placeholder{color:var(--mut);font-style:italic;font-weight:400;font-size:var(--fs-12)}
+#grid.cx .c-m .inp[readonly]{border-color:transparent;background:repeating-linear-gradient(135deg,#F2F4F6 0 4px,#FAFBFC 4px 8px);box-shadow:none;color:var(--ink-2);cursor:not-allowed}
+#grid.cx .c-m.cx-sel .inp{background-color:#DDEEF8;border-color:#7FB5D5}
+#grid.cx .c-m.cx-sel .inp:focus{background-color:#fff}
 @media (pointer:coarse){#grid.cx .c-m .inp{font-size:var(--fs-16)}}
-/* pista del mes debajo de la casilla: pedido sugerido (barra verde) y estimado (raya morada punteada), como en el gráfico; se tocan para copiarlos */
-.cx-pis{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:100%;height:14px;font-size:var(--fs-11);line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* pista del mes debajo de la casilla: pedido sugerido (barra verde) y estimado (raya morada punteada), como en el gráfico; se tocan para copiarlos.
+   0.10.13: iguales = una sola cifra con los dos glifos */
+.cx-pis{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:100%;height:14px;font-size:var(--fs-11);line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
 .cx-pb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;height:14px;padding:0 2px;border-radius:3px;font-weight:500;cursor:pointer}
 .cx-pb.sug{color:#0B7A5C}
 .cx-pb.est{color:#6656C9}
+.cx-pb.igual{color:#3E4F5B}
+.cx-pb.igual .gl+.gl{margin-left:-1px}
 .cx-pb .gl{flex:none}
 .cx-pb:hover{background:var(--neutral-bg);text-decoration:underline;text-underline-offset:2px}
 .solo-lectura .cx-pb,#grid.cx .pr.listo .cx-pb{cursor:default}
@@ -1388,8 +1431,13 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 #grid.cx .cab .cx-mtl{font-weight:500;color:var(--ink-3);margin-left:2px}
 #grid.cx .cab .cx-mtl .gl{vertical-align:-1px;margin:0 3px 0 6px}
 #grid.cx .cx-cmp{color:var(--ink-3);font-weight:400}
+#grid.cx .c-es small .cx-cmp{display:block}      /* 0.10.13: «tú ▲ +39 %» y debajo «ene–abr» (columna más angosta) */
+#grid.cx .cat-r .c-es small,#grid.cx .pie .c-es small{white-space:normal;line-height:1.2}
 .gl{display:inline-block;flex:none;overflow:visible}
+#grid.cx .cab .ms>.c-m{flex-direction:row;justify-content:flex-end;align-items:center;gap:4px}
+.cx-nuevo-t{font-size:10px;font-weight:600;line-height:14px;padding:0 4px;border-radius:4px;color:#0B6B50;background:#E4F4EC}
 #grid.cx .c-di .ui-inv{justify-content:flex-end;max-width:100%}
+@media (min-width:761px){#grid.cx .c-di .ui-inv{gap:6px} #grid.cx .c-di .ui-inv-b{width:40px}}      /* 0.10.13: la columna Días es de 100 px */
 #grid.cx .c-di .ui-inv-n{display:none}
 #grid.cx .c-av{align-items:center}
 #grid.cx .c-av .ux-avt{font-size:var(--fs-12)}
@@ -1471,12 +1519,11 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
 .cx-ley .ux-avt{pointer-events:none;padding:0 var(--sp-4)}
 
 /* escritorio angosto: columnas más chicas (las mismas, en el mismo orden) */
-@media (max-width:1240px) and (min-width:761px){
-  #grid.cx{--cx-cols:40px minmax(180px,1fr) 88px 112px 136px repeat(var(--cx-n,5),calc(var(--cx-mes,96px) - 8px)) 104px 56px!important}      /* 0.10.8: meses de 88 px o más (casilla y pista; --cx-mes de cxAnchoMes) */
-  #grid-box .cap-wrap{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#B4C0CA transparent}
-  #grid.cx{min-width:var(--cx-min,1156px)}
+@media (max-width:1240px) and (min-width:761px){      /* 0.10.13: las mismas columnas, más chicas, sin barra horizontal (los días sin su barra) */
+  #grid.cx{--cx-cols:32px minmax(180px,1fr) 64px 56px 76px repeat(var(--cx-n,5),88px) 84px 40px!important}
+  #grid.cx .cr>*{padding:0 6px}
+  #grid.cx .c-di .ui-inv-b{display:none}
   .cx-pis{gap:4px}
-  #grid.cx .cab{position:static}
 }
 
 /* ---------- celular (§4.2): una tarjeta por producto; las 5 casillas en una fila con scroll horizontal DENTRO de la tarjeta ----------
@@ -1518,13 +1565,13 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
   #grid.cx .c-di .ui-inv{justify-content:flex-start;gap:var(--sp-4)}
   #grid.cx .c-di .ui-inv-b{width:36px}
   #grid.cx .fp .cx-sg,#grid.cx .cat-r .cx-sg,#grid.cx .pie .cx-sg{align-items:flex-start}
-  #grid.cx .ms{display:flex;flex-direction:row;gap:var(--sp-8);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:0 0 var(--sp-4)}
-  #grid.cx .ms>.c-m{flex:1 0 60px;align-items:stretch;padding:0;scroll-snap-align:start;position:relative;justify-content:flex-start}
+  #grid.cx .ms{display:flex;flex-direction:row;gap:6px;overflow:visible;padding:0 0 var(--sp-4)}      /* 0.10.13: las 5 casillas caben a 390 px, sin desplazamiento */
+  #grid.cx .ms>.c-m,#grid.cx .ms>.c-m[data-c]{flex:1 1 0;min-width:0;align-items:stretch;padding:0;position:relative;justify-content:flex-start}
   #grid.cx .mlab{display:block;font-size:var(--fs-11);font-weight:500;color:var(--ink-3);line-height:1}
   #grid.cx .ms>.c-m:has(.inp) .mlab{position:absolute;top:6px;left:8px;pointer-events:none;z-index:1}      /* el mes dentro de la casilla (arriba a la izquierda) */
   #grid.cx .ms>.cx-tot .mlab{margin-bottom:var(--sp-4);text-align:right}
-  #grid.cx .c-m .inp{max-width:none;width:100%;height:44px;min-height:44px;padding:16px var(--sp-8) 0;border-radius:6px}
-  #grid.cx .c-m .inp.ed{background-image:radial-gradient(circle at calc(100% - 7px) 7px,var(--s-kam) 2.5px,transparent 3px)}      /* el mes va arriba a la izquierda: el punto, a la derecha */
+  #grid.cx .c-m .inp{max-width:none;width:100%;height:46px;min-height:46px;padding:16px 6px 0;border-radius:8px;font-size:var(--fs-16)}      /* 16 px: el celular no hace zoom al escribir */
+  #grid.cx .c-m[data-av]::after{top:-5px;right:-5px}
   /* 0.10.8: la pista en dos líneas cortas (pedido sugerido arriba, estimado abajo) */
   #grid.cx .cx-pis{flex-direction:column;align-items:flex-end;height:auto;gap:0;padding-top:2px}
   #grid.cx .cx-pb{height:18px;min-height:18px}
@@ -1534,8 +1581,9 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
   #grid.cx .sub>.c-p .cx-cn{flex:1 1 100%}
   #grid.cx .sub>.ms{grid-column:1 / -1;grid-row:2}
   #grid.cx .pr.multi>.cr,#grid.cx .pr.multi.det-on>.cr{background:transparent;box-shadow:none}
-  #grid.cx .pr.multi{box-shadow:inset 3px 0 0 #C3D0DA}
+  #grid.cx .pr.multi{margin:0 0 var(--sp-8);box-shadow:inset 3px 0 0 #8FA6B8;background:var(--surface)}
   #grid.cx .pr.multi.det-on{box-shadow:inset 3px 0 0 var(--accent)}
+  #grid.cx .pr.multi>.cr.fp{border-bottom:0}
   #grid.cx .cat-r,#grid.cx .pie{position:static;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-8) var(--sp-12);margin:0 0 var(--sp-8)}
   #grid.cx .cat-r>.c-cat,#grid.cx .pie>.c-cat{grid-column:1 / -1;grid-row:1;flex-wrap:wrap}
   #grid.cx .c-cat .cat-t{flex-wrap:wrap;row-gap:0}
@@ -1548,22 +1596,6 @@ button.ux-avt::after{content:"";position:absolute;inset:-10px -4px}
   #grid.cx .cat-r>.ms,#grid.cx .pie>.ms,#grid.cx .cat-r>.c-av,#grid.cx .pie>.c-av{display:none}
   #grid.cx .unid-row,#grid.cx .ux-avo{padding:var(--sp-8) 0 0;border:0}
 }
-
-/* ---------- tooltip de la casilla ---------- */
-.cap-tip{position:fixed;inset:auto;margin:0;z-index:70;width:max-content;max-width:min(332px,calc(100vw - 16px));background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r);padding:var(--sp-8) var(--sp-12);box-shadow:var(--sombra-2,0 8px 28px rgba(20,35,44,.18));font-size:var(--fs-12);line-height:1.4;overflow:visible}
-.cap-tip .tt{font-weight:600;font-size:var(--fs-13);margin-bottom:var(--sp-4);max-width:300px}
-.cap-tip .tt small{display:block;font-weight:400;color:var(--ink-3);font-size:var(--fs-11)}
-.cap-tip .tr{display:flex;justify-content:space-between;gap:var(--sp-16)}
-.cap-tip .tr span{color:var(--ink-3)}
-.cap-tip .tr b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.cap-tip .tr b small{font-weight:400;color:var(--ink-3)}
-.cap-tip .tp{margin:var(--sp-8) 0 0;padding:var(--sp-8);border-radius:var(--r);background:var(--accent-soft);color:#0B4A6B;font-size:var(--fs-12)}
-.cap-tip .tp.e-exceso,.cap-tip .tp.bad,.cap-tip .tp.e-tarde{background:var(--bad-bg);color:#7A1A12}
-.cap-tip .tp.e-recortado,.cap-tip .tp.e-corto{background:var(--warn-bg);color:#5E3B00}
-.cap-tip .tp.e-coincide{background:var(--good-bg);color:#14532D}
-.cap-tip .tp.e-espera{background:var(--accent-soft);color:#075E8A}
-.cap-tip .tpie{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);margin-top:var(--sp-8);padding-top:var(--sp-8);border-top:1px solid var(--line);font-size:var(--fs-12)}
-@media (prefers-reduced-motion:no-preference){.cap-tip:is(:popover-open,:not([popover])){animation:tip-entra .12s ease-out}@keyframes tip-entra{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}}
 
 /* ---------- 082-MESES: meses anteriores y siguientes (bloqueados) en el detalle ---------- */
 .k82-r{color:var(--ink-3);font-weight:400}
@@ -1584,6 +1616,98 @@ body.k82-hay .wrap{padding-bottom:76px}
 #cap-guardar .k82-barra .k82-bt{font-size:var(--fs-13);color:var(--ink-2)}
 @media (max-width:620px){.k82-barra{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:var(--sp-8) var(--sp-12)}.k82-barra .k82-bb{width:100%}.k82-barra .k82-bb .btn{flex:1 1 0;justify-content:center}
   #cap-guardar .k82-barra{width:100%}}
+
+/* ---------- 0.10.13 · la franja de la fila (debajo de la casilla activa; en el flujo: no tapa nada) ---------- */
+#grid.cx .pr.cx-abierta{position:relative;z-index:4;background:#fff;box-shadow:0 0 0 1px #9FC3DA,0 6px 18px rgba(20,35,44,.12);border-radius:6px;margin:4px 0}
+#grid.cx .pr.multi.cx-abierta{box-shadow:0 0 0 1px #9FC3DA,0 6px 18px rgba(20,35,44,.12);background:#fff}
+#grid.cx .pr.cx-abierta>.cr.cx-fila{background:#F1F8FC}
+#grid.cx .cr.cx-fila .cx-nm,#grid.cx .cr.cx-fila .cx-cod{color:var(--accent-ink)}
+.cx-franja{display:flex;flex-direction:column;gap:6px;padding:8px var(--sp-12) 10px 48px;background:#F1F8FC;border-top:1px dashed #BFD7E6;border-bottom:1px solid var(--line);font-size:var(--fs-12);line-height:1.45;cursor:default}
+.cx-fr-a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cx-fr-t{color:var(--ink-2);font-weight:600}
+.cx-sep{width:1px;height:20px;background:var(--line-2);margin:0 4px;border:0 solid transparent}
+.cx-fr-est{margin-left:auto;display:inline-flex;align-items:center;gap:8px;color:#6E4300;font-weight:500}
+.cx-fr-sel{color:var(--accent-ink)}
+.cx-pt{width:8px;height:8px;border-radius:50%;background:#D99A22}
+.cx-fr-av{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;color:var(--ink-2);max-width:1100px}
+.cx-fr-av b{color:var(--ink);font-weight:600}
+.cx-fr-av .cx-tu{color:var(--ink);font-weight:500}
+.cx-fr-av .cx-por{color:var(--ink-3)}
+.cx-fr-av.av-bad{border-left:3px solid var(--bad);padding-left:8px}
+.cx-fr-av.av-warn{border-left:3px solid #B87A12;padding-left:8px}
+.cx-avchip{display:inline-flex;align-items:center;gap:4px;flex:none;padding:0 6px;border-radius:4px;font-weight:600;height:18px;line-height:18px}
+.av-bad .cx-avchip{background:var(--bad-bg);color:#9B1F15}
+.av-warn .cx-avchip{background:var(--warn-bg);color:#6E4300}
+.cx-fr-i{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--ink-3)}
+.cx-fr-m{color:var(--ink-2);font-weight:600}
+.cx-d{display:inline-flex;gap:4px;white-space:nowrap}
+.cx-d b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.cx-d b small{font-weight:400;color:var(--ink-3)}
+.cx-exp{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:var(--fs-12)}
+.cx-franja kbd,.cx-exp kbd{font:inherit;font-size:10px;font-weight:600;line-height:14px;padding:0 4px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;background:var(--surface);color:var(--ink-2);white-space:nowrap}
+.cx-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);font-size:var(--fs-12);font-weight:500;line-height:1.2;white-space:nowrap;cursor:pointer}
+.cx-b .cx-ic{font-size:var(--fs-13);color:var(--ink-2)}
+@media (hover:hover){.cx-b:hover:not([aria-disabled="true"]){border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}}
+.cx-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cx-b[aria-disabled="true"]{color:#97A1A9;background:var(--surface-2);cursor:not-allowed}
+.cx-b[aria-disabled="true"] .gl{opacity:.45}
+.cx-gl{display:inline-flex;align-items:center;gap:1px}
+/* el mes nuevo y «Llenar … vacíos» arriba de la grilla; la leyenda de los estados */
+.cx-nuevo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8) var(--sp-16);padding:var(--sp-8) var(--sp-12);background:#F3FAF6;border-bottom:1px solid #CFE7DA;border-radius:var(--r) var(--r) 0 0;font-size:var(--fs-12);color:var(--ink-2)}
+.cx-nuevo[hidden]{display:none}
+.cx-nuevo b{color:var(--ink)}
+.cx-nuevo .cx-b{border-color:#9CCDB5;background:#fff}
+.cx-eley{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-left:auto;font-size:var(--fs-11);color:var(--ink-3)}
+.cx-eley>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cx-t{display:inline-block;position:relative;width:14px;height:12px;flex:none;background:#fff;border:1px solid #B8C5CF;border-radius:4px}
+.cx-t.sg{background:#FFF6DF;border-color:#D99A22;box-shadow:inset 3px 0 0 #D99A22}
+.cx-t.gd{box-shadow:inset 3px 0 0 var(--accent)}
+.cx-t.av{margin-right:6px}
+.cx-t.av::after{content:"!";position:absolute;top:-6px;right:-7px;width:12px;height:12px;border-radius:50%;background:var(--bad);color:#fff;font-size:9px;font-weight:700;line-height:12px;text-align:center}
+/* Deshacer junto a Guardar */
+.cx-undo{display:inline-flex;align-items:center;gap:var(--sp-8);min-width:0;max-width:420px}
+.cx-undo[hidden]{display:none}
+.cx-undo-t{font-size:var(--fs-12);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cx-undo .cx-b{min-height:30px}
+/* la confirmación de la acción masiva (<dialog> modal) */
+.cx-dlg{border:0;border-radius:12px;padding:20px var(--sp-24);width:min(560px,calc(100vw - 24px));max-width:none;box-shadow:0 24px 64px rgba(20,35,44,.32);color:var(--ink);font-size:var(--fs-13);line-height:1.45}
+.cx-dlg:modal{overscroll-behavior:contain}
+.cx-dlg::backdrop{background:rgba(20,35,44,.42);overflow:hidden;overscroll-behavior:contain}
+.cx-dlg h1{font-size:18px;font-weight:600;margin:0 0 var(--sp-8);line-height:1.3}
+.cx-dlg-lead{margin:0 0 var(--sp-12)}
+.cx-dlg-ej{list-style:none;margin:0 0 var(--sp-12);padding:var(--sp-8) var(--sp-12);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:2px;font-size:var(--fs-12)}
+.cx-dlg-ej li{display:flex;justify-content:space-between;gap:var(--sp-12);min-width:0}
+.cx-dlg-ej li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cx-dlg-ej small{color:var(--ink-3);margin-left:4px}
+.cx-dlg-ej b{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cx-dlg-mas{color:var(--ink-3)}
+.cx-dlg-sub{margin:0 0 2px;font-weight:600;font-size:var(--fs-12);color:var(--ink-2)}
+.cx-dlg-no{margin:0 0 var(--sp-12);padding-left:18px;font-size:var(--fs-12);color:var(--ink-2)}
+.cx-dlg-nota{margin:0 0 var(--sp-16);padding:var(--sp-8) var(--sp-12);border-radius:var(--r);background:var(--warn-bg);color:#5E3B00;font-size:var(--fs-12)}
+.cx-dlg-b{display:flex;justify-content:flex-end;gap:var(--sp-8)}
+.cx-dlg-b .btn{min-height:36px}
+/* celular: Deshacer · Siguiente pendiente · Guardar siempre abajo; la franja dentro de la tarjeta */
+.cx-movil{display:none}
+@media (max-width:760px){
+  #v-capturar .cx-movil{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;gap:var(--sp-8);padding:var(--sp-8) var(--sp-12) calc(var(--sp-8) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line-2);box-shadow:0 -6px 20px rgba(20,35,44,.10)}
+  #v-capturar .cx-movil .btn{min-height:44px;flex:1 1 0;justify-content:center;font-size:var(--fs-14)}
+  #v-capturar .cx-movil .cx-mv-u{flex:0 0 48px;font-size:18px}
+  #v-capturar .cx-movil .cx-mv-n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:#fff;color:var(--accent-ink);font-size:var(--fs-12);font-weight:600}
+  body[data-vista="capturar"] .wrap{padding-bottom:84px}
+  body[data-vista="capturar"] .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  #v-capturar .cap-h #cap-guardar,#v-capturar .cx-undo{display:none!important}      /* Guardar y Deshacer van en la barra de abajo */
+  #grid.cx .pr.cx-abierta{margin:0 0 var(--sp-8)}
+  .cx-franja{margin:var(--sp-8) calc(-1 * var(--sp-12)) calc(-1 * var(--sp-12));padding:var(--sp-8) var(--sp-12) var(--sp-12);border-radius:0 0 var(--r) var(--r);border-bottom:0}
+  .cx-fr-a{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .cx-fr-a .cx-b{min-height:40px;justify-content:center;white-space:normal;text-align:center}
+  .cx-fr-t,.cx-fr-est{grid-column:1 / -1}
+  .cx-sep{display:none}
+  .cx-fr-est{margin-left:0}
+  .cx-fr-est kbd,.cx-exp kbd{display:none}
+  .cx-nuevo{border-radius:var(--r);margin-bottom:var(--sp-8);border:1px solid #CFE7DA}
+  .cx-nuevo .cx-b{min-height:40px;width:100%;justify-content:center}
+  .cx-eley{display:none}
+}
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
    Rediseño 8-dic: la pestaña Órdenes (.ord-*: la orden del país, app_4 › O11.pintar; 0.10.9: .ordr-*, la lista de órdenes con la orden debajo de
    su fila, la barra de composición y el manifiesto de carga) y lo que la orden reutiliza del módulo
@@ -2281,7 +2405,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=9870d000"></script>
+<script src="app.js?v=b6704d5f"></script>
 <script src="portal.js?v=e2c54bd3"></script>
 </body>
 </html>

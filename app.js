@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.12 (9-dic-2026: el inventario se rotula en todo el portal con el día real de la foto (INTERMARCA: 7 dic 26), sin «30 nov 26 (foto real del …)»; 0.10.11: 9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.13 (9/10-dic-2026: el cálculo del pedido de un vistazo (tiene → vende → pedido → cierra con N días, una frase) y la cuenta paso a paso plegada; Capturar con casillas a la vista (campo blanco con contorno), franja de la fila debajo de la casilla activa (usar pedido sugerido o estimado en toda la fila, solo may 27, copiar a la derecha, volver a mi formulario, el aviso en palabras y los datos del globo), sin globo flotante, deshacer y rehacer, pegar un rango de Excel, Mayús+flechas y Supr, «Llenar may 27 vacíos con el pedido sugerido» con confirmación, mes nuevo «vacío», pista sin repetir, columnas de ancho fijo, barra de Guardar abajo en el celular; «Volver a mi formulario» deja vacío el mes sin formulario; 0.10.12: 9-dic-2026: el inventario se rotula en todo el portal con el día real de la foto (INTERMARCA: 7 dic 26), sin «30 nov 26 (foto real del …)»; 0.10.11: 9-dic-2026: el gráfico baja de 0 cuando hay meses negativos (devoluciones o notas de crédito), antes la línea se salía y cruzaba la página; «Inventario al …» dice el día real de la foto (p. ej. 7 dic 26), no el cierre del mes; 0.10.10: 9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -398,6 +398,7 @@ const vig = (c, m) => (c.kam && c.kam[m] != null) ? c.kam[m] : null;          //
 function kamU(c, m) {
   if (MK.includes(m)) {                                                         // solo los meses de captura toman lo editado; el resto es el vigente
     const l = local[c.id]; if (l && l.meses && l.meses[m] != null) return l.meses[m];
+    if (l && l.quitar && l.quitar[m]) return vig(c, m) || 0;                  // 0.10.13: «Volver a mi formulario» quitó tu número guardado (se borra al Guardar)
     const r = remote[c.id]; if (r && r.meses && r.meses[m] != null) return r.meses[m];
   }
   return vig(c, m) || 0;
@@ -416,7 +417,7 @@ const kamPz6 = p => kamPzM(p, MK);
    no es un número tuyo. Mientras no captures nada en ese mes, el producto queda "sin forecast todavía" ahí: sin punto en 0 en el gráfico y fuera de
    las comparaciones contra el pronóstico estimado y del estado del pedido sugerido. Si capturas algo en ese mes (aunque sea 0), cuenta. */
 const MSF = ((CAL && CAL.mesesSinFormulario) || []).filter(m => MK.includes(m));
-function capExpl(c, m) { const l = local[c.id], r = remote[c.id]; return !!((l && l.meses && l.meses[m] != null) || (r && r.meses && r.meses[m] != null)); }
+function capExpl(c, m) { const l = local[c.id], r = remote[c.id]; return !!((l && l.meses && l.meses[m] != null) || (!(l && l.quitar && l.quitar[m]) && r && r.meses && r.meses[m] != null)); }      // 0.10.13: local.quitar[m] = sin número tuyo aunque esté guardado
 function sinFcst(p, m) { return MSF.includes(m) && !!p && !p.codigos.some(c => capExpl(c, m) || (vig(c, m) || 0) > 0); }
 function mkCon(p) { return MSF.length ? MK.filter(m => !sinFcst(p, m)) : MK; }      // meses de captura con tu forecast
 const algCmp = p => algPz(p, mkCon(p));      // pronóstico estimado de los mismos meses (para comparar contra tu forecast)
@@ -2494,12 +2495,15 @@ function r93Resumen() {
    "Próxima orden por país" (o10CapBar), la barra O11, los meses bloqueados en la grilla (siguen en el detalle), la leyenda de íconos (pasa a la
    ayuda) y la línea "Tu forecast · estimado" (queda en la fila Total de la grilla).
    Se conservan con el mismo nombre (otras áreas los usan): listaCaptura, pintarGrid, totFila, pieGrid, k94Refrescar, k94SugTxt, GEL,
-   K94SUC, CAP_LIM, prodGrid, filasGrid, k95Mostrar, k95Est, pintarResumenCap, uxCapCab, uxCapConteos e inspector. Ganchos de BASE: pintarCapturar()
+   K94SUC, CAP_LIM, prodGrid, filasGrid, k95Mostrar, k95Est, pintarResumenCap, uxCapCab y uxCapConteos. Ganchos de BASE: pintarCapturar()
    y refrescarCapturar(). El contrato de casillas no cambia: .inp con data-line / data-mes.
+   0.10.13 (propuesta B, elegida el 9-dic): casillas a la vista, franja de la fila, deshacer, pegar de Excel y «Llenar may 27 vacíos» (sección
+   "captura por fila", al final). Se fueron el globo de la casilla (TIP, tipMostrar, tipOcultar, inspector, tipHtml: lo suyo va en la franja,
+   cxInfoCelda) y el ancho variable de los meses (cxAnchoMes).
    INTEGRACION 8-dic: se fueron los meses bloqueados de k82 (K82_ANT/K82_SIG, k82Boton, k82Tira, k82MesesDet, k82Inicio, k82Det, celdaInput; el
    detalle tiene su propia copia, detK82), selCap y pintarCapGraf (sin efecto desde el rediseño). */
 
-/* 082-MESES: forecast registrado de un mes pasado (o el vigente): lo lee el tooltip de la casilla (inspector) */
+/* 082-MESES: forecast registrado de un mes pasado (o el vigente): lo lee cxInfoCelda (datos de la casilla en la franja) */
 const k82Valor = (c, m) => m < MC ? ((c.kamPasado && c.kamPasado[m] != null) ? c.kamPasado[m] : null) : vig(c, m);
 
 /* ---------- lista de la captura (filtros del menú Mostrar y buscador) ----------
@@ -2554,10 +2558,14 @@ const k95PzMes = (p, m) => p.cap.reduce((a, c) => a + kamU(c, m) * (c.pzPorU || 
 const estCas = (p, c, m) => { if (p.cap.length > 1 || c.cod !== p.principal) return k95Est(p, c, m); const u = c.pzPorU; return !u || sinEst(p) || !p.alg || p.alg[m] == null ? null : p.alg[m] / u; };
 function sugCas(p, c, m) { if (typeof r92 !== 'function' || !r92(p) || !r92Cod(p, c)) return null; const f = r92Mes(p, m); return f && r92Calc(f) && f.sugeridoPz != null ? f.sugeridoPz / (c.pzPorU || 1) : null; }
 const CX_GL = { sug: () => glifoSerie({ tipo: 'sug', color: COL.sug }, true), est: () => glifoSerie({ tipo: 'dash', color: COL.alg }, true) };
+/* 0.10.13: cuando el pedido sugerido y el estimado del mes son iguales (redondeados) va UNA sola pista con los dos glifos (▎┄ 25), no dos cifras
+   repetidas; desde 10 000 la cifra va en miles ("12 mil"; la exacta en el título). Tocarla copia ese número a ese mes (con deshacer). */
+const cxAbr = v => v >= 10000 ? fN(Math.round(v / 1000)) + ' mil' : fN1(v);
 function cxPista(p, c, m, id) {
   const s = sugCas(p, c, m), e = estCas(p, c, m); if (s == null && e == null) return '';
-  const un = plural(presDe(c)), b = (k, v, nom) => `<button type="button" class="cx-pb ${k}" data-cp="${k}" data-v="${Math.round(v)}" tabindex="-1" title="${esc(nom + ' de ' + mll(m) + ': ' + fN1(v) + ' ' + un + '. Toca para ponerlo en tu forecast de ' + ml(m) + (Math.round(v) !== v ? ' (' + fN(v) + ')' : ''))}">${CX_GL[k]()}<span class="vh">${nom.toLowerCase()} </span><span class="cx-pv">${fN1(v)}</span></button>`;
-  return `<span class="cx-pis" id="${id}">${s != null ? b('sug', s, 'Pedido sugerido') : ''}${s != null && e != null ? ' ' : ''}${e != null ? b('est', e, 'Estimado') : ''}</span>`;
+  const un = plural(presDe(c)), b = (k, cls, v, gl, nom, extra) => `<button type="button" class="cx-pb ${cls}" data-cp="${k}" data-v="${Math.round(v)}" tabindex="-1" title="${esc(nom + ' de ' + mll(m) + ': ' + fN1(v) + ' ' + un + extra + '. Toca para ponerlo en tu forecast de ' + ml(m) + (Math.round(v) !== v ? ' (' + fN(Math.round(v)) + ')' : ''))}">${gl}<span class="vh">${nom.toLowerCase()} </span><span class="cx-pv">${cxAbr(v)}</span></button>`;
+  if (s != null && e != null && Math.round(s) === Math.round(e)) return `<span class="cx-pis" id="${id}">${b('sug', 'sug igual', s, CX_GL.sug() + CX_GL.est(), 'Pedido sugerido y estimado', ' (iguales)')}</span>`;
+  return `<span class="cx-pis${s != null && e != null ? ' dos' : ''}" id="${id}">${s != null ? b('sug', 'sug', s, CX_GL.sug(), 'Pedido sugerido', '') : ''}${s != null && e != null ? ' ' : ''}${e != null ? b('est', 'est', e, CX_GL.est(), 'Estimado', '') : ''}</span>`;
 }
 /* crecimiento contra el año anterior (solo en títulos y en el detalle): con una base muy chica (el año anterior vendió menos de la décima parte)
    el porcentaje no dice nada (+10 800 %): se dice que casi no vendía. v = venta3m() o { var, pzAnt } */
@@ -2602,7 +2610,10 @@ ayudaAgregar('capturar', 'La fila de cada producto', () => `<ul class="ayuda-l">
   <li>Las cantidades de la fila van en la unidad que dice debajo del nombre (la de tu formulario). Si el producto tiene varios códigos, su fila suma los códigos y cada código va debajo con sus casillas.</li>
   <li>Cada categoría tiene su fila de subtotal en ${esc(monTxt())} a precio de lista; la última fila es el total de lo que muestra la lista.</li>
   <li>Marca la casilla <b>Listo</b> cuando termines un producto: se guarda enseguida y sus casillas quedan bloqueadas hasta que la desmarques.</li>
-  <li>Pasa el mouse o entra a una casilla para ver el estimado de ese mes, tu forecast anterior, el año pasado y el pedido sugerido; Alt+Enter: ¿de dónde sale?</li></ul>`);
+  <li>Debajo de cada casilla van el pedido sugerido (barra verde) y el estimado (raya morada) de ese mes; si son iguales, una sola cifra con los dos glifos. Tócalos para ponerlos en ese mes.</li>
+  <li>Al entrar a una casilla, debajo de su fila se abre una franja: usar el pedido sugerido o el estimado en toda la fila, solo el último mes, copiar el mes a la derecha y volver a tu formulario; el aviso del pedido de ese mes en palabras y los datos de la casilla (tu forecast anterior, el año pasado, el sell in de 12 meses, el valor). Alt+Enter: ¿de dónde sale?</li>
+  <li>Estado de cada casilla: fondo ámbar con raya = cambiada sin guardar; raya azul = cambiada y guardada; «!» = aviso (tu forecast queda corto, en exceso o la orden va tarde; o posible error de unidades); «vacío» = mes nuevo todavía sin forecast tuyo.</li>
+  <li>Teclado: Tab, Enter (Mayús+Enter sube) y flechas para moverte · Ctrl+V pega un rango copiado de Excel · Mayús+flechas elige varias casillas (Supr las pone en 0, Ctrl+C las copia) · Ctrl+R copia el mes a los meses de la derecha · Ctrl+Z deshace y Ctrl+Y rehace · Esc deja la casilla como estaba · F6 lleva a las acciones de la fila.</li></ul>`);
 const cxAvAb = id => uxAvAbierto(id) || S.abierto === id;      // 0.10.6: con el detalle abierto, los avisos del producto quedan a la vista debajo de su fila
 function k95Avisos(p) {
   const a = uxAvLista(p); if (!a.length) return '';
@@ -2658,22 +2669,18 @@ function cxSug(p, u, c) {
   const faltan = e.k === 'tarde' && e.f ? Math.ceil(e.f.faltaTardePz / (e.ppc || 1) - 1e-9) : 0;
   return { cj: 0, h: `<span class="cx-sg k-${esc(e.k)}" title="${esc(por)}"><span class="cx-sgv">${esc(K.t)}</span>${faltan ? `<small>faltan ${fN(faltan)} ${faltan === 1 ? 'caja' : 'cajas'}</small>` : ''}</span>` };
 }
-function cxCols() {      // anchos fijos: solo el producto se estira
-  return '40px minmax(200px,1fr) 96px 128px 136px repeat(' + MK.length + ',var(--cx-mes,96px)) 112px 64px';      // 0.10.8: meses de 96 px o más (casilla y, debajo, pedido sugerido y estimado: cxAnchoMes)
-}
-/* 0.10.8 · ancho del mes según las cifras de la pista de la lista: glifos, espacios y relleno (≈ 43 px) + 6,6 px por carácter de las dos cifras
-   (Inter 11 px, tabular-nums). Con cifras de 3 dígitos queda en 96 px; con miles (piezas) se ensancha hasta 128 px; el producto cede el lugar */
-function cxAnchoMes(ps) {
-  let mx = 0;
-  ps.forEach(p => p.cap.forEach(c => MK.forEach(m => { const s = sugCas(p, c, m), e = estCas(p, c, m), n = (s == null ? 0 : fN1(s).length) + (e == null ? 0 : fN1(e).length); if (n > mx) mx = n; })));
-  return Math.max(96, Math.min(128, Math.ceil((43 + mx * 6.6) / 4) * 4));
+function cxCols() {      // anchos fijos: solo el producto se estira (0.10.13: meses de 104 px siempre, con cifras grandes también; sin barra horizontal)
+  return '36px minmax(240px,1fr) 80px 100px 88px repeat(' + MK.length + ',104px) 96px 48px';
 }
 const cxCk = (p, est) => { const on = est === 'cerrado', nm = nombreProducto(p) + ' (' + p.clase + ')';
   return `<div class="c-ck" role="cell"><button type="button" role="checkbox" class="cx-ck${est === 'progreso' ? ' prog' : ''}" data-k72="${esc(p.id)}" aria-checked="${on}" aria-label="${esc('Listo: ' + nm)}" title="${esc(on ? k72CerradoTxt(p) + '. Desmárcalo para cambiar sus números.' : 'Márcalo cuando termines: se guarda y sus casillas quedan bloqueadas hasta que lo desmarques' + (est === 'progreso' ? ' (en progreso)' : ''))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg></button></div>`; };
 /* 0.10.8 · la casilla: celda limpia de hoja de cálculo (se nota al pasar el mouse, al entrar y al escribir) y debajo la pista del mes (cxPista) */
+/* 0.10.13: el mes sin formulario y sin forecast tuyo (sinFcst, hoy may 27) va vacío con «vacío» (antes mostraba un 0 que no era tuyo); el aviso
+   de la casilla (cxAvisoCelda) va en data-av y, en palabras, en aria-description junto con su estado */
 function cxCasilla(p, c, m) {
-  const iid = 'g-' + sid(c.id) + '-' + m, pis = cxPista(p, c, m, iid + '-p');
-  return `<div class="c-m" role="cell" data-c="${esc(c.id)}" data-m="${m}"><span class="mlab" aria-hidden="true">${ml(m)}</span><input class="inp${editado(c, m) ? ' ed' : ''}${k82SinGuardar(c, m) ? ' k82-sg' : ''}${unidCelda(p, c, m)}" id="${iid}" data-line="${esc(c.id)}" data-mes="${m}" inputmode="numeric" enterkeyhint="next" autocomplete="off"${editable(m) ? '' : ' readonly'} value="${esc(fCasilla(kamU(c, m)))}" aria-label="${esc(nombreProducto(p) + ' · ' + c.cod + ' · ' + mll(m))}"${pis ? ` aria-describedby="${iid}-p"` : ''}>${pis}</div>`;
+  const iid = 'g-' + sid(c.id) + '-' + m, pis = cxPista(p, c, m, iid + '-p'), vac = cxVac(p, m), av = cxAvisoCelda(p, c, m), cls = `${editado(c, m) ? ' ed' : ''}${k82SinGuardar(c, m) ? ' k82-sg' : ''}${unidCelda(p, c, m)}`;
+  const des = cxDescTxt(cls, vac, av && av.t);
+  return `<div class="c-m${vac ? ' cx-sinf' : ''}" role="cell" data-c="${esc(c.id)}" data-m="${m}"${av ? ` data-av="${av.n}" data-avt="${esc(av.t)}"` : ''}><span class="mlab" aria-hidden="true">${ml(m)}</span><input class="inp${cls}" id="${iid}" data-line="${esc(c.id)}" data-mes="${m}" inputmode="numeric" enterkeyhint="next" autocomplete="off"${editable(m) ? '' : ' readonly'} value="${vac ? '' : esc(fCasilla(kamU(c, m)))}"${vac ? ' placeholder="vacío"' : ''} aria-label="${esc(nombreProducto(p) + ' · ' + c.cod + ' · ' + mll(m))}"${des ? ` aria-description="${esc(des)}"` : ''}${pis ? ` aria-describedby="${iid}-p"` : ''} aria-keyshortcuts="F6">${pis}</div>`;
 }
 /* contenido de las celdas de un producto ([html, título]): la grilla de Capturar y la lista de consulta del Resumen (app_2a) usan las mismas.
    0.10.8: sin el % de crecimiento debajo de la venta ni el % contra el estimado debajo del estimado (quedan en el título y en el detalle) */
@@ -2701,7 +2708,7 @@ const cxEs = (p, u) => cxCel('c-es', 'Estimado', cxEsIn(p, u));
 function cxFilaProd(p) {
   const multi = p.cap.length > 1, c0 = p.cap[0], u = cxU(p), est = k72Estado(p), nm = nombreProducto(p);
   const meta = multi ? `<span class="upill ${u > 1 ? 'emp' : 'pz'}">${esc(uNom(p))}</span><span class="cx-cd">${p.cap.length} códigos</span>` : `${k94UPill(c0)}<span class="cx-cd">${esc(c0.cod)}</span>`;
-  const ms = multi ? MK.map(() => '<div class="c-m cx-vac" role="cell"></div>').join('') : MK.map(m => cxCasilla(p, c0, m)).join('');
+  const ms = multi ? `<div class="cx-bq" role="cell"><span>${p.cap.length} códigos en unidades distintas: cada uno con sus casillas, <b>sin sumar</b></span><span aria-hidden="true">↓</span></div>` : MK.map(m => cxCasilla(p, c0, m)).join('');      // 0.10.13: el encabezado del bloque dice por qué no lleva números
   const sg = cxSug(p, u, multi ? p.princ : c0);
   return `<div class="cr fp${multi ? ' multi' : ''}" role="row" data-gp="${esc(p.id)}">${cxCk(p, est)}`
     + `<div class="c-p" role="rowheader"><button type="button" class="cx-nm" data-cap-det="${esc(p.id)}" aria-expanded="${S.abierto === p.id}" aria-controls="det" title="${esc(nm + ' · ' + p.clase + (S.abierto === p.id ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle debajo de la fila'))}">${esc(nm)}</button><span class="cx-meta">${meta}${S.dist === 'TODOS' && D.clases.length > 1 ? `<span class="cx-cl">${esc(p.clase)}</span>` : ''}${pillNuevo(p)}</span></div>`
@@ -2756,7 +2763,7 @@ function cxCab(L) {
     + `<div class="c-v3 n" role="columnheader" title="${esc('Venta de los 3 últimos meses completos: ' + v.etiqueta + (v.nota ? ' · ' + v.nota : ''))}">Venta 3M<small>${esc(v.mixto ? '3 meses' : fMeses(v.meses))}</small></div>`
     + `<div class="c-di n" role="columnheader" title="Días de inventario contra el mínimo, el objetivo y el máximo del ${esc(palabraClase({ min: true }))}">Días<small>de inventario</small></div>`
     + `<div class="c-es n" role="columnheader" title="${esc('Pronóstico estimado de ' + rango(MK) + '. En las categorías y el total, debajo, tu forecast contra el estimado de los mismos meses')}">Estimado<small>${esc(fMeses(MK))}</small></div>`
-    + `<div class="ms"><span class="cx-mt" aria-hidden="true">Tu forecast <span class="cx-mtl">· debajo: ${CX_GL.sug()} pedido sugerido ${CX_GL.est()} estimado</span></span>${MK.map(x => `<div class="c-m n" role="columnheader" title="${esc(mll(x) + ': tu forecast; debajo de cada casilla, el pedido sugerido y el estimado de ese mes (tócalos para copiarlos)')}"><span class="vh">Tu forecast </span>${esc(ml(x))}</div>`).join('')}</div>`
+    + `<div class="ms"><span class="cx-mt" aria-hidden="true">Tu forecast <span class="cx-mtl">· debajo: ${CX_GL.sug()} pedido sugerido ${CX_GL.est()} estimado</span></span>${MK.map(x => `<div class="c-m n" role="columnheader" title="${esc(mll(x) + ': tu forecast; debajo de cada casilla, el pedido sugerido y el estimado de ese mes (tócalos para copiarlos)' + (MSF.includes(x) ? '. Mes nuevo: todavía no hay formulario de este mes; «vacío» = sin forecast tuyo' : ''))}"><span class="vh">Tu forecast </span>${esc(ml(x))}${MSF.includes(x) ? '<span class="cx-nuevo-t">nuevo</span>' : ''}</div>`).join('')}</div>`
     + `<div class="c-sg n" role="columnheader" title="${esc('Pedido sugerido de ' + mll(m) + ' (el mismo de Resumen), en cajas de Brinova')}">Pedido sugerido<small>${esc(ml(m))}</small></div>`
     + `<div class="c-av" role="columnheader">Aviso</div></div>`;
 }
@@ -2764,9 +2771,8 @@ let cxPintado = 0;
 function pintarGrid() {
   if (S.capCat && !P.some(p => enDist(p) && p.cap.length && catDe(p) === S.capCat)) S.capCat = '';      // la categoría elegida no existe en esta clase
   const L = listaCaptura(), lim = L.slice(0, S.capLim), g = $('#grid'); if (!g) return;
-  filasGrid = []; prodGrid = lim; tipOcultar(0);
+  filasGrid = []; prodGrid = lim;
   g.classList.add('cx'); g.style.setProperty('--cx-cols', cxCols()); g.style.setProperty('--cx-n', MK.length);
-  { const am = cxAnchoMes(lim); g.style.setProperty('--cx-mes', am + 'px'); g.style.setProperty('--cx-min', (716 + MK.length * (am - 8)) + 'px'); }      // 0.10.8: ancho del mes (y mínimo de la grilla en escritorio angosto)
   S._nLista = L.length;
   let h = cxCab(L);
   if (!DET.lectura) detAparcar();      // 0.10.6: el detalle en línea sale de la grilla antes de repintarla (detReubicar lo vuelve a poner debajo de su fila) · 0.10.8: el de consulta vive en el Resumen
@@ -2781,6 +2787,7 @@ function pintarGrid() {
   GEL.clear(); g.querySelectorAll('.pr').forEach(e => GEL.set(e.dataset.g, e)); K94SUC.clear();
   CEL.clear(); g.querySelectorAll('.cat-r').forEach(e => CEL.set(e.dataset.catr, e));
   if (!DET.lectura) detReubicar();      // 0.10.6: el detalle en línea vuelve debajo de su fila (o se cierra si la fila ya no está)
+  cxTrasPintar();      // 0.10.13: la casilla activa y su franja vuelven a su fila; el aviso del mes nuevo se recuenta
   cxPintado++;
   pieGrid(); pintarResumenCap();
 }
@@ -2811,6 +2818,8 @@ function k94Refrescar(p) {
   g.querySelectorAll('[data-gao]').forEach(x => { const o = uxAvOtros(p); x.hidden = !o; x.firstElementChild.innerHTML = o; });
   if (!g.querySelector('[data-uxav]') && UXAV.ab[p.id]) { delete UXAV.ab[p.id]; uxAvGuardar(); g.classList.add('ux-avc'); }      // un aviso resuelto se cierra solo
   const ck = g.querySelector('.cx-ck'); if (ck) ck.classList.toggle('prog', k72Estado(p) === 'progreso');
+  cxEstadosProd(p, false);      // 0.10.13: aviso, «vacío» y estado de cada casilla mientras escribes
+  if (CX.foco && LINES[CX.foco.id] && LINES[CX.foco.id].p === p) cxAcciones();
 }
 /* 0.10.8 · tocar el pedido sugerido o el estimado de debajo de una casilla lo copia a ESE mes (el mismo camino que escribirlo: setKam, sin guardar
    hasta tocar Guardar). Solo mouse o toque (tabindex=-1: Tab sigue de casilla en casilla); con el teclado, el número se lee en la casilla
@@ -2818,12 +2827,12 @@ function k94Refrescar(p) {
 document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('#grid [data-cp]'); if (!b) return;
   const cel = b.closest('.c-m'), L = cel && LINES[cel.dataset.c]; if (!L) return;
-  const { p, c } = L, m = cel.dataset.m, v = +b.dataset.v;
-  if (VENCIDO || k72Cerrado(p) || k72SoloLectura() || !editable(m)) { toast(k72Cerrado(p) ? 'El producto está listo: desmarca «Listo» para cambiarlo' : k72SoloLectura() ? k72PorQue() : 'Este mes no se captura'); return; }
-  setKam(c.id, m, v);
-  const i = cel.querySelector('.inp'); if (i) { i.value = fCasilla(v); i.classList.toggle('ed', editado(c, m)); i.classList.toggle('k82-sg', k82SinGuardar(c, m)); }
-  totFila(c.id); pieGrid(); refrescarGrupo(p); refrescarResumen();
-  toast(`${b.dataset.cp === 'sug' ? 'Pedido sugerido' : 'Estimado'} de ${ml(m)} en tu forecast: ${fN(v)} ${plural(presDe(c))} (sin guardar)`);
+  const { p, c } = L, m = cel.dataset.m, v = +b.dataset.v, bl = cxBloqueo(p, m);
+  if (bl) { toast(bl); return; }
+  const nom = b.classList.contains('igual') ? 'Pedido sugerido (= estimado)' : b.dataset.cp === 'sug' ? 'Pedido sugerido' : 'Estimado';      // 0.10.13: con deshacer
+  const r = cxAplicar(`${nom} en ${ml(m)}`, [{ id: c.id, m, v }]);
+  const i = cxInp(c.id, m); if (i) cxEnfocar(i);
+  cxAnunciar(r.n ? `${nom} de ${ml(m)} en tu forecast: ${fN(v)} ${plural(presDe(c))} (sin guardar)` : `${ml(m)} ya tenía ese número`);
 });
 /* ganchos de BASE (app_9 › vista y refrescarResumen) */
 function pintarCapturar() { if (S.abierto && DET.lectura) cerrar({ sinFoco: true }); cxCabecera(); pintarGrid(); if (S.abierto && detVisible()) pintarDetalle(PID[S.abierto]); }      // 0.10.8: el detalle de consulta del Resumen se cierra al venir a Capturar
@@ -2952,85 +2961,472 @@ document.addEventListener('click', ev => {
   detAlternar(fila.dataset.gp, { fila: true });
 });
 
-/* ---------- 094 · tooltip de la casilla: uno solo para toda la grilla (popover manual en la capa superior; sin Popover API, un div fijo).
-   Se abre al pasar el mouse (con retardo) o al entrar a la casilla, se puede recorrer con el mouse (WCAG 1.4.13), Esc lo cierra y se
-   reposiciona al desplazar. Tiene lo que antes iba debajo de cada casilla (estimado de ese mes, forecast anterior, año pasado, pedido). ---------- */
+/* ---------- datos de una casilla (los que traía el globo de la 094; 0.10.13: van en la franja de la fila, sin globo flotante) ---------- */
 const R94S = { exceso: '✕', recortado: '▲', corto: '▼', coincide: '✓', sinPedido: '', espera: '⏸', tarde: '⚠' };
 const r92Cod = (p, c) => c.cod === p.principal || (!p.cap.some(x => x.cod === p.principal) && c === p.cap[0]);
 const k94SugTxt = (v, e) => `sug. ${fN1(v)}${e && R94S[e] ? ' ' + R94S[e] : ''}<span class="vh">${e ? ' · ' + esc(R92E[e][1]) : ''}</span>`;
-const TIP = { el: null, t: 0, h: 0, ancla: null, modo: '' };
-function tipEl() {
-  if (TIP.el) return TIP.el;
-  const t = document.createElement('div'); t.id = 'cap-tip'; t.className = 'cap-tip'; t.setAttribute('role', 'tooltip');
-  if (Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover')) t.setAttribute('popover', 'manual'); else t.hidden = true;
-  t.addEventListener('pointerenter', () => clearTimeout(TIP.h));
-  t.addEventListener('pointerleave', () => { if (TIP.modo === 'hover') tipOcultar(160); });
-  t.addEventListener('mousedown', ev => { if (TIP.modo === 'foco') ev.preventDefault(); });      // tocar el botón no le quita el foco a la casilla
-  document.body.appendChild(t); return (TIP.el = t);
-}
-const tipAbierto = () => !!TIP.el && (TIP.el.hasAttribute('popover') ? TIP.el.matches(':popover-open') : !TIP.el.hidden);
-function tipMostrar(ancla, html, modo) {
-  const t = tipEl(); t.innerHTML = html; TIP.ancla = ancla; TIP.modo = modo; clearTimeout(TIP.h);
-  if (!tipAbierto()) { if (t.hasAttribute('popover')) { try { t.showPopover(); } catch (e) { } } else t.hidden = false; }
-  tipPosicion();
-}
-function tipPosicion() {
-  const t = TIP.el, a = TIP.ancla; if (!t || !tipAbierto()) return;
-  if (!a || !a.isConnected) { tipOcultar(0); return; }
-  const r = a.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, mg = 8, arriba = matchMedia('(pointer:coarse)').matches;
-  let y = arriba ? r.top - h - 6 : r.bottom + 6;
-  if (!arriba && y + h > innerHeight - mg) y = r.top - h - 6;
-  if (arriba && y < mg) y = r.bottom + 6;
-  const x = Math.max(mg, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - mg));
-  t.style.left = Math.round(x) + 'px'; t.style.top = Math.round(Math.max(mg, Math.min(y, innerHeight - h - mg))) + 'px';
-}
-function tipOcultar(ms) {
-  clearTimeout(TIP.h); clearTimeout(TIP.t);
-  const f = () => { const t = TIP.el; if (!t) return; if (t.hasAttribute('popover')) { try { t.hidePopover(); } catch (e) { } } else t.hidden = true; TIP.ancla = null; TIP.modo = ''; };
-  if (ms) TIP.h = setTimeout(f, ms); else f();
-}
-function tipHtml(id, m) {
+/* filas [rótulo, html] con las mismas cifras de antes · ped: el pedido sugerido del mes (b: estado; tu: tu forecast contra el sugerido; por: el porqué)
+   · unid: el aviso de unidades del mes */
+function cxInfoCelda(id, m) {
   const { p, c } = LINES[id], u = c.pzPorU || 1, e = estadoMes(m), aa = addM(m, -12), pr = precioU(p, c), pc = c.cod === p.principal && c.pzPorU, un = plural(presDe(c)), cap = MK.includes(m);
-  const v = cap ? kamU(c, m) : k82Valor(c, m), vg = vig(c, m), s = siU(p, c, aa);
-  const fila = (k, x) => `<div class="tr"><span>${k}</span><b>${x}</b></div>`;
-  let h = `<div class="tt">${esc(nombreProducto(p))}<small>${esc(c.cod)} · ${esc(mll(m))} · ${esc(EST_C[e])}</small></div>`;
-  h += fila(cap ? 'Tu forecast' : m < MC ? 'Forecast registrado' : 'Forecast vigente', v == null ? '—' : fN(v) + ' ' + esc(un) + (u > 1 && v ? ' = ' + fN(v * u) + ' pz' : ''));
-  const es = estCas(p, c, m); h += fila('Pronóstico estimado', es == null ? '—' : fN1(es));      // 0.10.8: el mismo de la pista de la casilla
-  if (cap) h += fila('Forecast anterior', vg == null ? (CAL && (CAL.mesesSinFormulario || []).includes(m) ? 'sin formulario previo' : '—') : fN(vg));
-  if (e === 'real') { if (pc) h += fila('Venta real', fN1((p.real[m] || 0) / u)); const s0 = siU(p, c, m); if (s0 != null) h += fila('Sell in', fN1(s0)); }
-  if (e === 'curso') { const av = c.avanceU != null ? c.avanceU : (pc && p.avanceSellInPz && p.avanceSellInPz[m] != null ? p.avanceSellInPz[m] / u : null); if (av != null) h += fila('Facturado al ' + esc(fFecha(D.avanceHasta)), fN1(av)); }
+  const v = cap ? kamU(c, m) : k82Valor(c, m), vg = vig(c, m), s = siU(p, c, aa), filas = [], fila = (k, x) => filas.push([k, x]);
+  fila(cap ? 'Tu forecast' : m < MC ? 'Forecast registrado' : 'Forecast vigente', cap && cxVac(p, m) ? 'sin forecast todavía' : v == null ? '—' : fN(v) + ' ' + esc(un) + (u > 1 && v ? ' = ' + fN(v * u) + ' pz' : ''));
+  const es = estCas(p, c, m); fila('Pronóstico estimado', es == null ? '—' : fN1(es));
+  if (cap) fila('Forecast anterior', vg == null ? (CAL && (CAL.mesesSinFormulario || []).includes(m) ? 'sin formulario previo' : '—') : fN(vg));
+  if (e === 'real') { if (pc) fila('Venta real', fN1((p.real[m] || 0) / u)); const s0 = siU(p, c, m); if (s0 != null) fila('Sell in', fN1(s0)); }
+  if (e === 'curso') { const av = c.avanceU != null ? c.avanceU : (pc && p.avanceSellInPz && p.avanceSellInPz[m] != null ? p.avanceSellInPz[m] / u : null); if (av != null) fila('Facturado al ' + esc(fFecha(D.avanceHasta)), fN1(av)); }
   const ra = pc && p.real[aa] != null ? fN1(p.real[aa] / u) + ' venta' : '';
-  if (ra || s != null) h += fila('Año pasado (' + esc(ml(aa)) + ')', [ra, s != null ? fN1(s) + ' sell in' : ''].filter(Boolean).join(' · '));
-  if (c.u12 != null) h += fila('Sell in 12 meses', fN(c.u12) + ' ' + esc(un));
-  if (pr != null && v) h += fila('Valor', fC(v * pr) + ` <small>(${fC2(pr)} c/u)</small>`);
-  const f = r92(p) && r92Mes(p, m);
-  if (f && r92Calc(f) && r92Cod(p, c)) { const es2 = r92EstadoVis(p, m); h += `<p class="tp e-${es2}"><b>Pedido sugerido ${fN1(f.sugeridoPz / u)}${es2 ? ' · ' + esc(R92E[es2][1].toLowerCase()) : ''}${f.enCurso ? ' · mes en curso, no se captura' : ''}.</b> ${esc(r92Texto(p, m, true))}</p>`; }
-  const a = cap && unidPend(p).find(x => x.m === m); if (a) h += `<p class="tp bad">${esc(textoUnid(p, [a]))}</p>`;
-  if (cap) h += `<div class="tpie"><button type="button" class="lnk" data-exp="cel" data-c="${esc(c.id)}" data-m="${m}">¿De dónde sale?</button><span class="muted">Alt+Enter</span></div>`;
-  return h;
+  if (ra || s != null) fila('Año pasado (' + esc(ml(aa)) + ')', [ra, s != null ? fN1(s) + ' sell in' : ''].filter(Boolean).join(' · '));
+  if (c.u12 != null) fila('Sell in 12 meses', fN(c.u12) + ' ' + esc(un));
+  if (pr != null && v) fila('Valor', fC(v * pr) + ` <small>(${fC2(pr)} c/u)</small>`);
+  const f = r92(p) && r92Mes(p, m); let ped = null;
+  if (f && r92Calc(f) && r92Cod(p, c)) {
+    const es2 = r92EstadoVis(p, m), txt = r92Texto(p, m, true), i = txt.search(/T[úu] pusiste|Tu forecast oficial|Todavía no hay forecast tuyo/);
+    ped = { e: es2, b: `Pedido sugerido ${fN1(f.sugeridoPz / u)}${es2 ? ' · ' + R92E[es2][1].toLowerCase() : ''}${f.enCurso ? ' · mes en curso, no se captura' : ''}.`, tu: i >= 0 ? txt.slice(i) : '', por: i >= 0 ? txt.slice(0, i).trim() : txt };
+  }
+  const a = cap && unidPend(p).find(x => x.m === m);
+  return { filas, ped, unid: a ? textoUnid(p, [a]) : '' };
 }
-function inspector(id, m) {      // al enfocar o escribir en una casilla de la grilla: tooltip junto a la casilla
-  const i = document.activeElement, cel = i && i.closest ? i.closest('#grid .c-m') : null; if (!cel || !LINES[id]) return;
-  clearTimeout(TIP.t); tipMostrar(cel, tipHtml(id, m), 'foco');
-}
-document.addEventListener('pointerover', ev => {
-  if (ev.pointerType && ev.pointerType !== 'mouse') return;
-  const t = ev.target, cel = t.closest && t.closest('#grid .c-m[data-c]');
-  if (!cel) { if (TIP.modo === 'hover' && !(t.closest && t.closest('#cap-tip'))) tipOcultar(160); return; }
-  if (TIP.modo === 'foco' || TIP.ancla === cel) { clearTimeout(TIP.h); return; }
-  clearTimeout(TIP.t); clearTimeout(TIP.h);
-  TIP.t = setTimeout(() => { if (cel.isConnected && cel.matches(':hover') && TIP.modo !== 'foco') tipMostrar(cel, tipHtml(cel.dataset.c, cel.dataset.m), 'hover'); }, tipAbierto() ? 60 : 380);
-});
-document.addEventListener('focusout', ev => { if (TIP.modo !== 'foco') return; const r = ev.relatedTarget; if (r && r.closest && r.closest('#cap-tip')) return; tipOcultar(0); });
-document.addEventListener('keydown', ev => {
+document.addEventListener('keydown', ev => {      // Alt+Enter en una casilla: ¿de dónde sale?
   const t = ev.target;
-  if (ev.key === 'Escape' && tipAbierto() && t.closest && t.closest('#grid')) { ev.preventDefault(); tipOcultar(0); return; }      // primero el tooltip; el detalle se cierra con el siguiente Esc
-  if (ev.key === 'Enter' && ev.altKey && t.classList && t.classList.contains('inp') && t.closest('#grid')) { ev.preventDefault(); ev.stopImmediatePropagation(); tipOcultar(0); abrirExp(EXP.cel({ c: t.dataset.line, m: t.dataset.mes })); }
+  if (ev.key === 'Enter' && ev.altKey && t.classList && t.classList.contains('inp') && t.closest('#grid')) { ev.preventDefault(); ev.stopImmediatePropagation(); abrirExp(EXP.cel({ c: t.dataset.line, m: t.dataset.mes })); }
 });
-addEventListener('scroll', () => { if (TIP.modo === 'hover') tipOcultar(0); else if (TIP.modo === 'foco') requestAnimationFrame(tipPosicion); }, { capture: true, passive: true });
-addEventListener('resize', () => { if (tipAbierto()) tipPosicion(); }, { passive: true });
+
+/* ---------- 0.10.13 · captura por fila (propuesta B, elegida el 9-dic-2026) ----------
+   Pedido de la usuaria sobre la 0.10.11: "La sección de dónde poner los datos se ve mal, no se notan los espacios, y me gusta la opción de poder
+   reemplazar por el sugerido toda la fila o solo el último mes… busca la forma que sea más eficiente para el KAM". Eligió la B de dos propuestas.
+   - Casillas: campo blanco con contorno suave (estilos_capturar.css). Estado: sin guardar (ámbar con raya), cambiada y guardada (raya azul), aviso
+     «!» (cxAvisoCelda: el pedido de ese mes queda corto, en exceso o tarde, o posible error de unidades), vacío (mes sin formulario, cxVac).
+   - Al entrar a una casilla, la fila se levanta y debajo se abre la FRANJA (#cx-franja, en el flujo: no tapa nada): usar el pedido sugerido o el
+     estimado en toda la fila, solo el último mes, copiar el mes a la derecha, volver a mi formulario, el aviso del mes en palabras y los datos de la
+     casilla (cxInfoCelda). Mientras el botón del mouse está abajo nada se mueve (si no, el clic cae en otra fila).
+   - Deshacer / rehacer de todo lo que cambia en Capturar, también «Usar estimado» y «Volver a mi formulario» del detalle (cxAplicar). El botón va
+     junto a Guardar (#cx-undo) y en el celular en la barra de abajo (#cx-movil: Deshacer · Siguiente pendiente · Guardar).
+   - Teclado (capturando antes que app_9): Tab; Enter / Mayús+Enter; flechas (izquierda y derecha con el número elegido o en el borde); Esc deja la
+     casilla como estaba; Ctrl+Z / Ctrl+Y; Ctrl+R copia a la derecha; Mayús+flechas o Mayús+clic eligen varias (Supr = 0, Ctrl+C copia, Ctrl+D copia
+     hacia abajo); F6 lleva a las acciones de la franja (fuera del orden de Tab para no meter un paso por fila).
+   - Pegar (Ctrl+V) un rango copiado de Excel: filas y columnas desde la casilla activa (o la esquina de lo elegido); un solo número llena lo elegido.
+     Lee "1.234", "1,234", "6 000", "1.234,5" y "₡2 500"; redondea a entero como la casilla.
+   - «Llenar <último mes> vacíos con el pedido sugerido…» (#cx-nuevo, arriba de la grilla): solo los productos de la lista con ese mes vacío y pedido
+     sugerido > 0, en el código principal y en la unidad de su casilla; confirma en un <dialog> y se deshace de una vez.
+   Todo escribe por setKam / quitarKam / kamFormulario (app_9): el mismo borrador y el mismo Guardar. */
+const CX = { pila: [], rehacer: [], foco: null, ent: null, sel: null, mayus: false, ultimo: '', abajo: false, pend: false };
+const cxVac = (p, m) => MSF.includes(m) && sinFcst(p, m);
+const cxVacio = (p, m) => MSF.includes(m) ? sinFcst(p, m) : p.cap.every(c => kamU(c, m) === 0);
+const cxUlt = () => MK[MK.length - 1];
+const cxRango = ms => !ms.length ? '' : ms.length === 1 ? ml(ms[0]) : ml(ms[0]).replace(/ \d+$/, '') + '–' + ml(ms[ms.length - 1]);
+const cxInp = (id, m) => document.querySelector(`#grid .inp[data-line="${CSS.escape(id)}"][data-mes="${m}"]`);
+const cxEsInp = el => !!(el && el.classList && el.classList.contains('inp') && el.dataset.line && el.closest && el.closest('#grid') && !el.closest('#det'));
+function cxBloqueo(p, m) {
+  if (VENCIDO) return 'La captura ya cerró';
+  if (k72Cerrado(p)) return 'El producto está listo: desmarca «Listo» para cambiarlo';
+  if (k72SoloLectura()) return k72PorQue();
+  if (!editable(m)) return 'Este mes no se captura';
+  return '';
+}
+function cxAnunciar(t) {
+  CX.ultimo = t;
+  let v = document.getElementById('cx-vivo'); if (!v) { v = document.createElement('div'); v.id = 'cx-vivo'; v.className = 'vh'; v.setAttribute('role', 'status'); document.body.appendChild(v); }
+  v.textContent = ''; requestAnimationFrame(() => { v.textContent = t; });
+  cxUndoPintar();
+}
+
+/* ---------- escribir, deshacer, rehacer ---------- */
+function cxFoto(id, m) { const L = LINES[id], l = local[id]; return { lv: l && l.meses && l.meses[m] != null ? l.meses[m] : undefined, q: !!(l && l.quitar && l.quitar[m]), v: kamU(L.c, m), vac: cxVac(L.p, m) }; }
+function cxRestaurar(id, m, f) {
+  const L = LINES[id]; if (!L || cxBloqueo(L.p, m)) return;
+  if (f.lv !== undefined) { setKam(id, m, f.lv); return; }
+  const l = local[id] = local[id] || {}; if (l.meses) delete l.meses[m];
+  if (f.q) { l.quitar = l.quitar || {}; l.quitar[m] = true; } else if (l.quitar) delete l.quitar[m];
+  localLimpio(id); k82Cambio();
+  document.dispatchEvent(new CustomEvent('fcst:captura', { detail: { clase: L.p.clase, cod: L.c.cod, mes: m, id, valor: kamU(L.c, m) } }));
+  if (kamU(L.c, m) !== f.v && !f.vac) setKam(id, m, f.v);      // se guardó en el medio: vuelve el número
+}
+function cxConfirmar() {      // lo escrito en la casilla activa pasa a la pila (una entrada por casilla)
+  const e = CX.ent; if (!e || !LINES[e.id]) return;
+  const d = cxFoto(e.id, e.m);
+  if (d.v !== e.antes.v || d.vac !== e.antes.vac) { CX.pila.push({ nombre: 'Escribir en ' + ml(e.m), celdas: [{ id: e.id, m: e.m, antes: e.antes, desp: d }] }); CX.rehacer = []; }
+  CX.ent = { id: e.id, m: e.m, antes: d };
+}
+/* cambios: [{ id, m, v }] o [{ id, m, form: true }] (vuelve a tu formulario). Devuelve { n, bloq } */
+function cxAplicar(nombre, cambios) {
+  cxConfirmar();
+  const hechos = [], bloq = new Set();
+  cambios.forEach(x => {
+    const L = LINES[x.id]; if (!L) return; const b = cxBloqueo(L.p, x.m); if (b) { bloq.add(b); return; }
+    const antes = cxFoto(x.id, x.m);
+    if (x.form) kamFormulario(x.id, x.m);
+    else { const v = Math.max(0, Math.round(+x.v || 0)); if (antes.v === v && !antes.vac) return; setKam(x.id, x.m, v); }
+    const desp = cxFoto(x.id, x.m); if (desp.v === antes.v && desp.vac === antes.vac) return;
+    hechos.push({ id: x.id, m: x.m, antes, desp });
+  });
+  if (hechos.length) { CX.pila.push({ nombre, celdas: hechos }); if (CX.pila.length > 200) CX.pila.shift(); CX.rehacer = []; }
+  cxRefrescar(hechos);
+  if (CX.ent && LINES[CX.ent.id]) CX.ent.antes = cxFoto(CX.ent.id, CX.ent.m);
+  return { n: hechos.length, bloq: [...bloq] };
+}
+function cxDeshacer() {
+  cxConfirmar();
+  const a = CX.pila.pop(); if (!a) { cxAnunciar('No hay nada que deshacer'); return; }
+  a.celdas.slice().reverse().forEach(h => cxRestaurar(h.id, h.m, h.antes));
+  CX.rehacer.push(a); cxRefrescar(a.celdas); if (CX.ent && LINES[CX.ent.id]) CX.ent.antes = cxFoto(CX.ent.id, CX.ent.m);
+  cxAnunciar(`Se deshizo: ${a.nombre}${a.celdas.length > 1 ? ` (${fN(a.celdas.length)} casillas)` : ''}`);
+}
+function cxRehacer() {
+  cxConfirmar();
+  const a = CX.rehacer.pop(); if (!a) { cxAnunciar('No hay nada que rehacer'); return; }
+  a.celdas.forEach(h => cxRestaurar(h.id, h.m, h.desp));
+  CX.pila.push(a); cxRefrescar(a.celdas); if (CX.ent && LINES[CX.ent.id]) CX.ent.antes = cxFoto(CX.ent.id, CX.ent.m);
+  cxAnunciar(`Se rehízo: ${a.nombre}`);
+}
+function cxPilaLimpiar() { CX.pila = []; CX.rehacer = []; CX.ent = CX.foco ? { id: CX.foco.id, m: CX.foco.m, antes: cxFoto(CX.foco.id, CX.foco.m) } : null; CX.ultimo = ''; cxUndoPintar(); }
+
+/* ---------- estado de cada casilla ---------- */
+function cxAvisoCelda(p, c, m) {
+  if (unidCelda(p, c, m)) return { n: 'bad', t: 'Posible error de unidades' };
+  if (typeof r92 !== 'function' || !r92(p) || !r92Cod(p, c)) return null;
+  const e = r92EstadoVis(p, m);
+  return e === 'corto' || e === 'exceso' || e === 'tarde' ? { n: R92E[e][0] === 'bad' ? 'bad' : 'warn', t: R92E[e][1] } : null;
+}
+const cxDescTxt = (cls, vac, av) => [/k82-sg/.test(cls) ? 'cambiada sin guardar' : /\bed\b/.test(cls) ? 'cambiada y guardada' : '', vac ? 'mes nuevo, todavía vacío' : '', av ? 'aviso: ' + av.toLowerCase() : ''].filter(Boolean).join(' · ');
+function cxDescribir(el) { const c = el.closest('.c-m'); if (!c) return; const t = cxDescTxt(el.className, c.classList.contains('cx-sinf'), c.dataset.avt); if (t) { if (el.getAttribute('aria-description') !== t) el.setAttribute('aria-description', t); } else el.removeAttribute('aria-description'); }
+function cxMarcarVac(el, vac) { if (el.placeholder !== (vac ? 'vacío' : '')) el.placeholder = vac ? 'vacío' : ''; const c = el.closest('.c-m'); if (c) c.classList.toggle('cx-sinf', vac); }
+function cxPintarInp(el, forzar) {
+  const L = LINES[el.dataset.line]; if (!L) return;
+  const m = el.dataset.mes, v = kamU(L.c, m), act = document.activeElement === el, vac = cxVac(L.p, m);
+  if (!act || forzar) { const tx = vac ? '' : act ? String(Math.round(v)) : fCasilla(v); if (el.value !== tx) el.value = tx; if (act && !el.readOnly) el.select(); }
+  el.classList.toggle('ed', editado(L.c, m)); el.classList.toggle('k82-sg', k82SinGuardar(L.c, m)); el.classList.toggle('unid-on', !!unidCelda(L.p, L.c, m));
+  cxMarcarVac(el, vac);
+}
+function cxEstadosProd(p, forzar) {
+  const g = GEL.get(p.id); if (!g || !g.isConnected) return;
+  g.querySelectorAll('.c-m[data-c]').forEach(cel => {
+    const L = LINES[cel.dataset.c]; if (!L) return;
+    const el = cel.querySelector('.inp'); if (el) cxPintarInp(el, forzar);
+    const a = cxAvisoCelda(p, L.c, cel.dataset.m);
+    if (a) { if (cel.dataset.av !== a.n) cel.dataset.av = a.n; if (cel.dataset.avt !== a.t) cel.dataset.avt = a.t; } else if (cel.dataset.av) { delete cel.dataset.av; delete cel.dataset.avt; }
+    if (el) cxDescribir(el);
+  });
+}
+function cxRefrescar(hechos) {
+  const ps = new Map(); hechos.forEach(h => { const L = LINES[h.id]; if (L) ps.set(L.p.id, L.p); });
+  ps.forEach(p => { refrescarGrupo(p); cxEstadosProd(p, false); });
+  hechos.forEach(h => { const el = cxInp(h.id, h.m); if (el && document.activeElement === el) cxPintarInp(el, true); });
+  if (ps.size) { pieGrid(); refrescarResumen(); }
+  cxAcciones();
+}
+
+/* ---------- casillas visibles en el orden de la grilla (líneas × meses) y selección de varias ---------- */
+function cxLineas() {
+  const orden = [], mapa = new Map();
+  document.querySelectorAll('#grid .inp[data-line]').forEach(i => { if (i.closest('#det') || i.closest('[hidden]')) return; const id = i.dataset.line; if (!mapa.has(id)) { mapa.set(id, {}); orden.push(id); } mapa.get(id)[i.dataset.mes] = i; });
+  return { orden, mapa };
+}
+function cxMover(el, dl, dm) {
+  const { orden, mapa } = cxLineas(), i = orden.indexOf(el.dataset.line), mi = MK.indexOf(el.dataset.mes), ni = i + dl, nm = mi + dm;
+  if (i < 0 || ni < 0 || ni >= orden.length || nm < 0 || nm >= MK.length) return null;
+  return mapa.get(orden[ni])[MK[nm]] || null;
+}
+function cxEnfocar(x) { x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!x.readOnly) x.select(); }
+function cxSelRect() {
+  const s = CX.sel; if (!s || !s.b) return null;
+  const { orden, mapa } = cxLineas(), a = orden.indexOf(s.a[0]), b = orden.indexOf(s.b[0]), ma = MK.indexOf(s.a[1]), mb = MK.indexOf(s.b[1]);
+  if (a < 0 || b < 0) return null;
+  const r = { i0: Math.min(a, b), i1: Math.max(a, b), m0: Math.min(ma, mb), m1: Math.max(ma, mb), orden, mapa };
+  r.n = (r.i1 - r.i0 + 1) * (r.m1 - r.m0 + 1); return r;
+}
+function cxSelPintar() {
+  document.querySelectorAll('#grid .c-m.cx-sel').forEach(c => c.classList.remove('cx-sel'));
+  const r = cxSelRect(); if (!r || r.n < 2) return;
+  for (let i = r.i0; i <= r.i1; i++) for (let j = r.m0; j <= r.m1; j++) { const x = r.mapa.get(r.orden[i])[MK[j]]; if (x) x.closest('.c-m').classList.add('cx-sel'); }
+}
+const cxSelQuitar = () => { if (CX.sel) { CX.sel = null; cxSelPintar(); cxAcciones(); } };
+
+/* ---------- la casilla activa: su fila y la franja ---------- */
+function cxMarcarFoco() {
+  document.querySelectorAll('#grid .cx-fila').forEach(e => e.classList.remove('cx-fila'));
+  const f = CX.foco; if (!f || !f.el.isConnected) return;
+  const row = f.el.closest('.cr'); if (row) row.classList.add('cx-fila');
+}
+document.addEventListener('focusin', ev => {
+  const el = ev.target;
+  if (cxEsInp(el)) {
+    if (!CX.foco || CX.foco.el !== el) { cxConfirmar(); CX.foco = { id: el.dataset.line, m: el.dataset.mes, el }; CX.ent = { id: el.dataset.line, m: el.dataset.mes, antes: cxFoto(el.dataset.line, el.dataset.mes) }; }
+    if (!CX.mayus) cxSelQuitar();
+    cxMarcarFoco(); cxAcciones(); return;
+  }
+  if (el.closest && el.closest('#cx-franja, #cx-dlg, #cx-movil, #cx-undo, #cx-nuevo')) return;
+  if (CX.foco) { cxConfirmar(); CX.foco = null; CX.ent = null; cxSelQuitar(); cxMarcarFoco(); cxAcciones(); }
+});
+document.addEventListener('input', ev => { if (CX.sel && cxEsInp(ev.target)) cxSelQuitar(); });
+/* mientras el botón del mouse está abajo no se mueve nada (la franja se repinta al soltarlo); tocar la pista o un botón de la franja no le quita
+   el foco a la casilla */
+document.addEventListener('pointerdown', () => { CX.abajo = true; }, true);
+const cxSoltar = () => { if (!CX.abajo) return; CX.abajo = false; if (CX.pend) { CX.pend = false; setTimeout(cxAcciones, 0); } };
+document.addEventListener('pointerup', cxSoltar, true); document.addEventListener('pointercancel', cxSoltar, true);
+document.addEventListener('click', () => { if (CX.abajo) cxSoltar(); }, true);
+document.addEventListener('mousedown', ev => {
+  const t = ev.target; if (!t.closest) return;
+  if (t.closest('#cx-franja button, #cx-undo button, #grid [data-cp]')) { ev.preventDefault(); return; }
+  const x = t.closest('#grid .c-m[data-c]'), i = x && x.querySelector('.inp');      // Mayús+clic: elige desde la casilla activa hasta esta
+  if (i && ev.shiftKey && CX.foco) { ev.preventDefault(); if (!CX.sel) CX.sel = { a: [CX.foco.id, CX.foco.m], b: null }; CX.sel.b = [i.dataset.line, i.dataset.mes]; cxSelPintar(); cxAcciones(); }
+  else if (x && CX.sel) cxSelQuitar();
+}, true);
+
+/* ---------- pegar desde Excel y copiar lo elegido ---------- */
+function cxNumPegado(s) {
+  s = String(s).replace(/[\s   ]/g, '').replace(/US\$|[₡$€]/g, '');
+  if (s === '' || s === '-' || s === '—') return { vacio: true };
+  if (/^-/.test(s)) return null;
+  let x = s; const pc = x.lastIndexOf(','), pp = x.lastIndexOf('.');
+  if (pc >= 0 && pp >= 0) { const dec = pc > pp ? ',' : '.'; x = x.split(dec === ',' ? '.' : ',').join('').replace(dec, '.'); }
+  else if (pc >= 0 || pp >= 0) { const sep = pc >= 0 ? ',' : '.', pt = x.split(sep); x = pt.length > 2 || (pt.length === 2 && pt[1].length === 3) ? pt.join('') : pt.join('.'); }
+  const n = Number(x); return isFinite(n) && n >= 0 ? Math.round(n) : null;
+}
+function cxPegar(t, txt) {
+  const filas = String(txt).replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').map(r => r.split('\t'));
+  const r = cxSelRect(), { orden } = r || cxLineas();
+  let i0 = orden.indexOf(t.dataset.line), m0 = MK.indexOf(t.dataset.mes);
+  if (r && r.n > 1) { i0 = r.i0; m0 = r.m0; }
+  const cambios = []; let fuera = 0, malos = 0, ancho = 0;
+  if (filas.length === 1 && filas[0].length === 1) {
+    const n = cxNumPegado(filas[0][0]); if (n == null || n.vacio) { toast('Lo que pegaste no es un número'); cxAnunciar('Lo que pegaste no es un número'); return; }
+    if (r && r.n > 1) { for (let i = r.i0; i <= r.i1; i++) for (let j = r.m0; j <= r.m1; j++) cambios.push({ id: orden[i], m: MK[j], v: n }); }
+    else cambios.push({ id: t.dataset.line, m: t.dataset.mes, v: n });
+    ancho = 1;
+  } else filas.forEach((fila, di) => { ancho = Math.max(ancho, fila.length); fila.forEach((s, dj) => {
+    const li = i0 + di, mi = m0 + dj; if (li >= orden.length || mi >= MK.length) { fuera++; return; }
+    const n = cxNumPegado(s); if (n == null) { malos++; return; } if (n.vacio) return;
+    cambios.push({ id: orden[li], m: MK[mi], v: n }); }); });
+  const res = cxAplicar(cambios.length > 1 ? `Pegar ${filas.length} × ${ancho}` : `Pegar en ${ml(t.dataset.mes)}`, cambios);
+  if (cambios.length > 1) { CX.sel = { a: [cambios[0].id, cambios[0].m], b: [cambios[cambios.length - 1].id, cambios[cambios.length - 1].m] }; cxSelPintar(); }
+  const extra = [fuera ? `${fN(fuera)} quedaron fuera de la grilla` : '', malos ? `${fN(malos)} no eran números` : '', res.bloq[0] || ''].filter(Boolean).join(' · ');
+  cxAnunciar(`Se ${res.n === 1 ? 'pegó 1 casilla' : 'pegaron ' + fN(res.n) + ' casillas'} (sin guardar)${extra ? ' · ' + extra : ''}`);
+  if (extra) toast(extra);
+}
+document.addEventListener('paste', ev => {
+  const t = ev.target; if (!cxEsInp(t)) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if (t.readOnly) { const L = LINES[t.dataset.line]; toast(cxBloqueo(L.p, t.dataset.mes) || 'Esta casilla no se puede cambiar'); return; }
+  cxPegar(t, (ev.clipboardData && ev.clipboardData.getData('text/plain')) || '');
+}, true);
+document.addEventListener('copy', ev => {
+  const r = cxSelRect(); if (!r || r.n < 2 || !cxEsInp(ev.target)) return;
+  const filas = [];
+  for (let i = r.i0; i <= r.i1; i++) { const L = LINES[r.orden[i]], f = []; for (let j = r.m0; j <= r.m1; j++) f.push(String(Math.round(kamU(L.c, MK[j])))); filas.push(f.join('\t')); }
+  ev.clipboardData.setData('text/plain', filas.join('\r\n')); ev.preventDefault();
+  cxAnunciar(`Se copiaron ${fN(r.n)} casillas`);
+}, true);
+
+/* ---------- acciones de la fila (la línea de la casilla activa) ---------- */
+function cxCopiarDerecha() {
+  const f = CX.foco; if (!f) return;
+  const r = cxSelRect(), cambios = [], desde = r && r.n > 1 ? MK[r.m0] : f.m;
+  if (r && r.n > 1 && r.m1 > r.m0) { for (let i = r.i0; i <= r.i1; i++) { const id = r.orden[i], v = kamU(LINES[id].c, MK[r.m0]); for (let j = r.m0 + 1; j <= r.m1; j++) cambios.push({ id, m: MK[j], v }); } }
+  else { const v = kamU(LINES[f.id].c, f.m); MK.slice(MK.indexOf(f.m) + 1).forEach(m => cambios.push({ id: f.id, m, v })); }
+  if (!cambios.length) { cxAnunciar('Es el último mes: no hay meses a la derecha'); return; }
+  const ms = [...new Set(cambios.map(c => c.m))], res = cxAplicar(`Copiar ${ml(desde)} a ${cxRango(ms)}`, cambios);
+  cxAnunciar(res.n ? `Se copió ${ml(desde)} a ${cxRango(ms)} (sin guardar)` : (res.bloq[0] || 'Ya tenían ese número'));
+}
+function cxCopiarAbajo() {
+  const r = cxSelRect(); if (!r || r.i1 <= r.i0) return false;
+  const cambios = [];
+  for (let j = r.m0; j <= r.m1; j++) { const v = kamU(LINES[r.orden[r.i0]].c, MK[j]); for (let i = r.i0 + 1; i <= r.i1; i++) cambios.push({ id: r.orden[i], m: MK[j], v }); }
+  const res = cxAplicar('Copiar hacia abajo', cambios); cxAnunciar(`Se copió hacia abajo en ${fN(res.n)} casillas (sin guardar)`); return true;
+}
+function cxAccion(a) {
+  if (a === 'deshacer') return cxDeshacer();
+  if (a === 'rehacer') return cxRehacer();
+  if (a === 'masiva') return cxMasivaAbrir();
+  const f = CX.foco; if (!f || !LINES[f.id]) return;
+  if (a === 'der') return cxCopiarDerecha();
+  if (a === 'exp') { abrirExp(EXP.cel({ c: f.id, m: f.m })); return; }
+  const { p, c } = LINES[f.id], ms = MK.filter(editable), ult = cxUlt(), bl = cxBloqueo(p, f.m);
+  if (bl) { toast(bl); cxAnunciar(bl); return; }
+  let cambios = [], nombre = '';
+  const sin = [];
+  if (a === 'sug' || a === 'est') {
+    ms.forEach(m => { const v = a === 'sug' ? sugCas(p, c, m) : estCas(p, c, m); if (v == null) sin.push(m); else cambios.push({ id: f.id, m, v: Math.round(v) }); });
+    nombre = a === 'sug' ? 'Pedido sugerido en toda la fila' : 'Estimado en toda la fila';
+  } else if (a === 'ult') {
+    const v = sugCas(p, c, ult); if (v == null) { cxAnunciar(`${ml(ult)} no tiene pedido sugerido en este código`); return; }
+    cambios = [{ id: f.id, m: ult, v: Math.round(v) }]; nombre = `Pedido sugerido solo en ${ml(ult)}`;
+  } else if (a === 'form') { cambios = ms.map(m => ({ id: f.id, m, form: true })); nombre = 'Volver a mi formulario'; }
+  else return;
+  const res = cxAplicar(nombre, cambios);
+  cxAnunciar(res.n ? `${nombre}: ${fN(res.n)} ${res.n === 1 ? 'mes cambió' : 'meses cambiaron'} (sin guardar)${sin.length ? ' · ' + cxRango(sin) + ' sin ' + (a === 'sug' ? 'pedido sugerido' : 'estimado') + ': quedó como estaba' : ''}` : (res.bloq[0] || 'La fila ya tenía esos números'));
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-cx-a]'); if (!b) return;
+  ev.preventDefault();
+  if (b.getAttribute('aria-disabled') === 'true') { const t = b.dataset.porque || b.title || 'No se puede'; toast(t); cxAnunciar(t); return; }
+  cxAccion(b.dataset.cxA);
+});
+
+/* ---------- teclado de la grilla (fase de captura: antes que app_9) ---------- */
+const cxBotones = () => [...document.querySelectorAll('#cx-franja [role="toolbar"] button')];
+document.addEventListener('keydown', ev => {
+  const t = ev.target, key = ev.key, ctrl = ev.ctrlKey || ev.metaKey;
+  if (ev.isComposing || S.vista !== 'capturar') return;
+  /* F6: de la casilla a las acciones de su fila y de vuelta (Esc también vuelve) */
+  const enBarra = t.closest && t.closest('#cx-franja [role="toolbar"]');
+  if (key === 'F6' || (key === 'Escape' && enBarra)) {
+    if (t.closest && t.closest('#cx-franja')) { ev.preventDefault(); if (CX.foco && CX.foco.el.isConnected) cxEnfocar(CX.foco.el); return; }
+    const bs = cxBotones(); if (cxEsInp(t) && bs.length) { ev.preventDefault(); const b = bs.find(x => x.getAttribute('aria-disabled') !== 'true') || bs[0]; b.tabIndex = 0; b.focus(); return; }
+  }
+  if (enBarra && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(key)) {
+    const bs = cxBotones(), i = bs.indexOf(t.closest('button')); if (i < 0) return; ev.preventDefault();
+    const n = key === 'Home' ? 0 : key === 'End' ? bs.length - 1 : (i + (key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+    bs.forEach(b => { b.tabIndex = -1; }); bs[n].tabIndex = 0; bs[n].focus(); return;
+  }
+  const texto = t.matches && t.matches(':read-write') && !cxEsInp(t);
+  if (ctrl && !ev.altKey && /^[zy]$/i.test(key) && !texto && (cxEsInp(t) || t === document.body || (t.closest && t.closest('#v-capturar')))) {
+    ev.preventDefault(); ev.stopImmediatePropagation(); (/y/i.test(key) || ev.shiftKey) ? cxRehacer() : cxDeshacer(); return;
+  }
+  if (!cxEsInp(t)) return;
+  if (ctrl && !ev.altKey && !ev.shiftKey && /^r$/i.test(key)) { ev.preventDefault(); ev.stopImmediatePropagation(); cxCopiarDerecha(); return; }
+  if (ctrl && !ev.altKey && !ev.shiftKey && /^d$/i.test(key)) { if (cxCopiarAbajo()) { ev.preventDefault(); ev.stopImmediatePropagation(); } return; }
+  if (key === 'Escape') {
+    if (CX.sel) { ev.preventDefault(); ev.stopImmediatePropagation(); cxSelQuitar(); return; }
+    const e = CX.ent; if (e && e.id === t.dataset.line && e.m === t.dataset.mes) { const d = cxFoto(e.id, e.m); if (d.v !== e.antes.v || d.vac !== e.antes.vac) { ev.preventDefault(); ev.stopImmediatePropagation(); cxRestaurar(e.id, e.m, e.antes); cxRefrescar([{ id: e.id, m: e.m }]); cxPintarInp(t, true); CX.ent.antes = cxFoto(e.id, e.m); cxAnunciar('Se dejó como estaba'); return; } }
+    return;      // sin cambios: el Esc de siempre (cierra el detalle)
+  }
+  if (key === 'Delete' || key === 'Backspace') { const r = cxSelRect(); if (r && r.n > 1) { ev.preventDefault(); const cambios = []; for (let i = r.i0; i <= r.i1; i++) for (let j = r.m0; j <= r.m1; j++) cambios.push({ id: r.orden[i], m: MK[j], v: 0 }); const res = cxAplicar(`Poner en 0 ${fN(r.n)} casillas`, cambios); cxAnunciar(`Se pusieron en 0 ${fN(res.n)} casillas (sin guardar)`); return; } }
+  if (key === 'Enter' && !ev.altKey && !ctrl) { ev.preventDefault(); ev.stopImmediatePropagation(); cxSelQuitar(); const x = cxMover(t, ev.shiftKey ? -1 : 1, 0); if (x) cxEnfocar(x); return; }
+  const fl = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
+  if (fl && !ev.altKey && !ctrl) {
+    if (fl[1] && !ev.shiftKey) { const todo = t.selectionStart === 0 && t.selectionEnd === t.value.length, borde = fl[1] < 0 ? t.selectionStart === 0 && t.selectionEnd === 0 : t.selectionStart === t.value.length && t.selectionEnd === t.value.length; if (!todo && !borde) return; }
+    const x = cxMover(t, fl[0], fl[1]); if (!x) return;      // sin vecina: el navegador hace lo suyo
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    if (ev.shiftKey) { if (!CX.sel) CX.sel = { a: [t.dataset.line, t.dataset.mes], b: null }; CX.sel.b = [x.dataset.line, x.dataset.mes]; CX.mayus = true; cxEnfocar(x); CX.mayus = false; cxSelPintar(); cxAcciones(); return; }
+    cxSelQuitar(); cxEnfocar(x);
+  }
+}, true);
+
+/* ---------- «Llenar <último mes> vacíos con el pedido sugerido» (los productos de la lista) ---------- */
+function cxMasivaDatos() {
+  const m = cxUlt(), ps = prodGrid.slice(), llenar = [], listo = [], sinSug = [], ya = [];
+  ps.forEach(p => {
+    if (!cxVacio(p, m)) { ya.push(p); return; }
+    if (cxBloqueo(p, m)) { listo.push(p); return; }
+    const c = p.cap.find(x => sugCas(p, x, m) != null), v = c ? Math.round(sugCas(p, c, m)) : null;
+    if (!(v > 0)) { sinSug.push(p); return; }
+    llenar.push({ p, c, v });
+  });
+  return { m, ps, llenar, listo, sinSug, ya };
+}
+function cxMasivaAbrir() {
+  cxConfirmar();
+  const d = cxMasivaDatos(), dist = S.dist === 'TODOS' ? 'todos tus ' + palabraClase({ plural: true, min: true }) : S.dist;
+  let dlg = document.getElementById('cx-dlg');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id = 'cx-dlg'; dlg.className = 'cx-dlg'; dlg.setAttribute('aria-labelledby', 'cx-dlg-t'); dlg.setAttribute('closedby', 'any'); document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => { const v = dlg.returnValue; dlg.returnValue = ''; if (v === 'si') cxMasivaHacer(); });
+    if (!('closedBy' in HTMLDialogElement.prototype)) { let fuera = false; const out = e => { const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }; dlg.addEventListener('pointerdown', e => { fuera = out(e); }); dlg.addEventListener('pointerup', e => { if (fuera && out(e)) dlg.close(); }); }
+  }
+  const mm = ml(d.m), ej = d.llenar.slice(0, 6), totPz = d.llenar.reduce((a, x) => a + x.v * (x.c.pzPorU || 1), 0), n = d.llenar.length;
+  const no = [[d.sinSug.length, 'sin pedido sugerido en ' + mm + ' (el pedido es 0 o falta un dato): quedan vacíos'], [d.ya.length, 'ya tienen ' + mm + ': no se tocan'], [d.listo.length, 'están listos: no se tocan']].filter(x => x[0]).map(([k, t]) => `<li><b>${fN(k)}</b> ${esc(t)}</li>`).join('');
+  dlg.innerHTML = !n
+    ? `<h1 id="cx-dlg-t">No hay productos para llenar</h1><p>Ningún producto de la lista tiene ${esc(mm)} vacío con pedido sugerido.</p><ul class="cx-dlg-no">${no}</ul><form method="dialog" class="cx-dlg-b"><button class="btn pri" value="no" autofocus>Entendido</button></form>`
+    : `<h1 id="cx-dlg-t">¿Llenar ${esc(mm)} con el pedido sugerido?</h1>
+      <p class="cx-dlg-lead">Se pone el pedido sugerido de <b>${esc(mm)}</b> en <b>${fN(n)} ${n === 1 ? 'producto' : 'productos'}</b> de ${esc(dist)} que todavía no tienen tu forecast de ese mes (de ${fN(d.ps.length)} en la lista), cada uno en la unidad de su casilla. En total: ${fN(totPz)} pz.</p>
+      <ul class="cx-dlg-ej">${ej.map(x => `<li><span>${esc(nombreProducto(x.p))}${S.dist === 'TODOS' ? ` <small>${esc(x.p.clase)}</small>` : ''}</span><b>${CX_GL.sug()}${fN(x.v)} ${esc(plural(presDe(x.c)))}</b></li>`).join('')}${n > ej.length ? `<li class="cx-dlg-mas">y ${fN(n - ej.length)} más</li>` : ''}</ul>
+      ${no ? `<p class="cx-dlg-sub">No cambian:</p><ul class="cx-dlg-no">${no}</ul>` : ''}
+      <p class="cx-dlg-nota">Queda <b>sin guardar</b>: revísalo y toca Guardar. Se deshace de una vez con «Deshacer» (Ctrl+Z).</p>
+      <form method="dialog" class="cx-dlg-b"><button class="btn" value="no">Cancelar</button><button class="btn pri" value="si" autofocus>Llenar ${fN(n)} ${n === 1 ? 'producto' : 'productos'}</button></form>`;
+  dlg.returnValue = ''; dlg.showModal();
+}
+function cxMasivaHacer() {
+  const d = cxMasivaDatos(); if (!d.llenar.length) return;
+  const res = cxAplicar(`Llenar ${ml(d.m)} con el pedido sugerido (${fN(d.llenar.length)} productos)`, d.llenar.map(x => ({ id: x.c.id, m: d.m, v: x.v })));
+  cxAnunciar(`Se llenó ${ml(d.m)} en ${fN(res.n)} ${res.n === 1 ? 'producto' : 'productos'} con el pedido sugerido (sin guardar)`);
+  if (CX.foco && CX.foco.el.isConnected) cxEnfocar(CX.foco.el);
+}
+
+/* ---------- pintar la franja, el aviso del mes nuevo, Deshacer y la barra del celular ---------- */
+function cxPoner(el, h) {      // repinta sin perder el foco del teclado (F6 → botones)
+  if (el._cxH === h) return;
+  const a = document.activeElement, dentro = a && el.contains(a) ? a.dataset.cxA || a.dataset.cxMv : null;
+  el.innerHTML = h; el._cxH = h;
+  if (dentro) { const nb = el.querySelector(`[data-cx-a="${dentro}"], [data-cx-mv="${dentro}"]`); if (nb) { nb.tabIndex = 0; nb.focus(); } }
+}
+function cxBotonesFila(f) {
+  const { p, c } = LINES[f.id], ult = cxUlt(), bl = cxBloqueo(p, f.m);
+  const nS = MK.filter(x => sugCas(p, c, x) != null).length, nE = MK.filter(x => estCas(p, c, x) != null).length, sU = sugCas(p, c, ult), sig = MK.slice(MK.indexOf(f.m) + 1);
+  const otro = p.cap.length > 1 && !r92Cod(p, c) ? ' (el pedido sugerido va en el código principal)' : '';
+  return [
+    { a: 'sug', gl: CX_GL.sug(), t: 'Pedido sugerido', largo: 'Usar el pedido sugerido en toda la fila', dis: bl || (!nS && 'Este código no tiene pedido sugerido' + otro) },
+    { a: 'est', gl: CX_GL.est(), t: 'Estimado', largo: 'Usar el estimado en toda la fila', dis: bl || (!nE && 'Este código no tiene pronóstico estimado') },
+    { a: 'ult', gl: CX_GL.sug(), t: `Solo ${ml(ult)}` + (sU != null ? ` · ${cxAbr(sU)}` : ''), largo: `Poner el pedido sugerido solo en ${ml(ult)}` + (sU != null ? ` (${fN(Math.round(sU))})` : ''), dis: bl || (sU == null && `${ml(ult)} no tiene pedido sugerido en este código` + otro) },
+    { a: 'der', ic: '→', t: sig.length ? `Copiar ${ml(f.m).replace(/ \d+$/, '')} a ${cxRango(sig)}` : 'Copiar a la derecha', largo: sig.length ? `Copiar ${ml(f.m)} a ${cxRango(sig)} (Ctrl+R)` : 'Copiar a la derecha', kbd: 'Control+R', dis: bl || (!sig.length && 'Es el último mes: no hay meses a la derecha') },
+    { a: 'form', ic: '↺', t: 'Volver a mi formulario', largo: 'Volver a los números de tu formulario en esta fila' + (MSF.length ? ' (' + fMeses(MSF) + ' sin formulario: vacío)' : ''), dis: bl },
+  ];
+}
+const cxBtn = b => `<button type="button" class="cx-b" data-cx-a="${b.a}" tabindex="-1"${b.dis ? ` aria-disabled="true" data-porque="${esc(b.dis)}"` : ''}${b.kbd ? ` aria-keyshortcuts="${b.kbd}"` : ''} title="${esc(b.dis || b.largo)}">${b.gl ? `<span class="cx-gl">${b.gl}</span>` : `<span class="cx-ic" aria-hidden="true">${b.ic}</span>`}<span>${esc(b.t)}</span></button>`;
+function cxAvisoHtml(f, inf) {
+  const { p, c } = LINES[f.id], a = cxAvisoCelda(p, c, f.m), tp = inf.ped;
+  const exp = `<button type="button" class="lnk cx-exp" data-cx-a="exp" tabindex="-1" aria-keyshortcuts="Alt+Enter">¿De dónde sale?<kbd>Alt+Enter</kbd></button>`;
+  if (!tp && !a && !inf.unid) return `<div class="cx-fr-av cx-sin">${esc(ml(f.m))}: sin pedido sugerido calculado para este código. ${exp}</div>`;
+  return `<div class="cx-fr-av${a ? ' av-' + a.n : ''}">${a ? `<span class="cx-avchip"><span aria-hidden="true">${a.n === 'bad' ? '⚠' : '!'}</span>${esc(a.t)}</span>` : ''}<span class="cx-avx">${inf.unid ? `<span class="cx-tu">${esc(inf.unid)}</span> ` : ''}${tp ? `<b>${esc(tp.b)}</b> ${tp.tu ? `<span class="cx-tu">${esc(tp.tu)}</span> ` : ''}<span class="cx-por">${esc(tp.por)}</span>` : ''}</span>${exp}</div>`;
+}
+function cxFranja() {
+  const f = CX.foco, vieja = document.getElementById('cx-franja');
+  if (!f || !LINES[f.id] || !f.el.isConnected) { if (vieja) vieja.remove(); document.querySelectorAll('#grid .pr.cx-abierta').forEach(x => x.classList.remove('cx-abierta')); return; }
+  const { p, c } = LINES[f.id], row = f.el.closest('.cr'), pr = f.el.closest('.pr'), inf = cxInfoCelda(f.id, f.m);
+  let fr = vieja; if (!fr) { fr = document.createElement('div'); fr.id = 'cx-franja'; fr.className = 'cx-franja'; fr.setAttribute('role', 'group'); }
+  if (fr.previousElementSibling !== row) row.after(fr);
+  document.querySelectorAll('#grid .pr.cx-abierta').forEach(x => { if (x !== pr) x.classList.remove('cx-abierta'); }); pr.classList.add('cx-abierta');
+  fr.setAttribute('aria-label', 'Acciones y datos de ' + nombreProducto(p) + ' · ' + c.cod);
+  const ps = MK.filter(m => k82SinGuardar(c, m)).length, bs = cxBotonesFila(f), r = cxSelRect();
+  cxPoner(fr, `<div class="cx-fr-a" role="toolbar" aria-label="Acciones de la fila (F6)"><span class="cx-fr-t">Usar en toda la fila:</span>${cxBtn(bs[0])}${cxBtn(bs[1])}<span class="cx-sep" role="separator" aria-orientation="vertical"></span>${cxBtn(bs[2])}${cxBtn(bs[3])}${cxBtn(bs[4])}`
+    + `<span class="cx-fr-est">${r && r.n > 1 ? `<span class="cx-fr-sel">${fN(r.n)} casillas elegidas · Ctrl+C copia · Ctrl+V pega · Supr pone 0 · Ctrl+R / Ctrl+D copian la primera</span>` : ps ? `<i class="cx-pt" aria-hidden="true"></i>${fN(ps)} ${ps === 1 ? 'mes sin guardar' : 'meses sin guardar'} en esta fila` : ''}<kbd>F6</kbd></span></div>`
+    + cxAvisoHtml(f, inf)
+    + `<div class="cx-fr-i"><b class="cx-fr-m">${esc(mll(f.m))} · ${esc(c.cod)}</b>${inf.filas.map(([n, v]) => `<span class="cx-d"><span>${esc(n)}</span> <b>${v}</b></span>`).join('')}</div>`);
+}
+function cxUndoPintar() {
+  const cg = document.getElementById('cap-guardar'); if (!cg) return;
+  let b = document.getElementById('cx-undo'); if (!b) { b = document.createElement('div'); b.id = 'cx-undo'; b.className = 'cx-undo'; cg.before(b); }
+  const u = CX.pila[CX.pila.length - 1];
+  b.hidden = !u && !CX.ultimo;
+  cxPoner(b, `${CX.ultimo ? `<span class="cx-undo-t" title="${esc(CX.ultimo)}">${esc(CX.ultimo)}</span>` : ''}<button type="button" class="btn cx-b" data-cx-a="deshacer"${u ? '' : ' aria-disabled="true" data-porque="No hay nada que deshacer"'} aria-keyshortcuts="Control+Z" title="${esc(u ? 'Deshacer: ' + u.nombre + ' (Ctrl+Z)' : 'No hay nada que deshacer')}"><span aria-hidden="true">↶</span> Deshacer</button>`);
+  cxMovil();
+}
+function cxMovil() {
+  const v = document.getElementById('v-capturar'); if (!v) return;
+  let b = document.getElementById('cx-movil'); if (!b) { b = document.createElement('div'); b.id = 'cx-movil'; b.className = 'cx-movil'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Guardar y avanzar'); v.appendChild(b); }
+  const n = k82N(), u = CX.pila[CX.pila.length - 1];
+  cxPoner(b, `<button type="button" class="btn cx-mv-u" data-cx-mv="deshacer"${u ? '' : ' disabled'} aria-label="Deshacer"><span aria-hidden="true">↶</span></button><button type="button" class="btn" data-cx-mv="sig">Siguiente pendiente</button><button type="button" class="btn pri" data-cx-mv="guardar"${n ? '' : ' disabled'}>${n ? `Guardar <span class="cx-mv-n">${fN(n)}</span>` : 'Guardado'}</button>`);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-cx-mv]'); if (!b) return;
+  const a = b.dataset.cxMv;
+  if (a === 'deshacer') cxDeshacer();
+  if (a === 'guardar') { cxConfirmar(); k82GuardarTodo(); }
+  if (a === 'sig') { const s = document.querySelector('#k72-avance [data-k72-sig]'); if (s) s.click(); }
+});
+document.addEventListener('fcst:captura', () => { cancelAnimationFrame(CX.rafMv); CX.rafMv = requestAnimationFrame(cxMovil); });
+function cxNuevoPintar() {
+  const w = document.querySelector('#grid-box .cap-wrap'); if (!w) return;
+  let x = document.getElementById('cx-nuevo'); if (!x) { x = document.createElement('div'); x.id = 'cx-nuevo'; x.className = 'cx-nuevo'; w.insertBefore(x, w.firstChild); }
+  const d = cxMasivaDatos(), mm = ml(d.m), nv = d.ps.filter(p => cxVacio(p, d.m)).length, msf = MSF.includes(d.m);
+  x.hidden = !d.ps.length || (!msf && !d.llenar.length);
+  cxPoner(x, `<div class="cx-nv-t"><b>${msf ? 'Mes nuevo: ' : ''}${esc(mm)}</b> · ${nv ? `${fN(nv)} de ${fN(d.ps.length)} productos todavía sin forecast${msf ? ' (casillas «vacío»)' : ''}` : 'todos los productos ya tienen forecast'}${d.llenar.length ? `; ${fN(d.llenar.length)} tienen pedido sugerido` : ''}.</div>`
+    + `<button type="button" class="btn cx-b" data-cx-a="masiva"${d.llenar.length ? '' : ` aria-disabled="true" data-porque="${esc('Ningún producto tiene ' + mm + ' vacío con pedido sugerido')}"`}><span class="cx-gl">${CX_GL.sug()}</span>Llenar ${esc(mm)} vacíos con el pedido sugerido…</button>`
+    + `<span class="cx-eley" aria-hidden="true"><span><i class="cx-t sg"></i>sin guardar</span><span><i class="cx-t gd"></i>cambiado y guardado</span><span><i class="cx-t av"></i>aviso</span><span><span class="cx-gl">${CX_GL.sug()}${CX_GL.est()}</span>sugerido = estimado</span></span>`);
+}
+function cxAcciones() {
+  if (CX.abajo) { CX.pend = true; return; }
+  cancelAnimationFrame(CX.raf);
+  CX.raf = requestAnimationFrame(() => { cxFranja(); cxUndoPintar(); cxNuevoPintar(); });
+}
+/* después de repintar la grilla (filtros, búsqueda, Guardar…): la casilla activa vuelve a su elemento nuevo */
+function cxTrasPintar() {
+  if (CX.foco && !CX.foco.el.isConnected) { const x = cxInp(CX.foco.id, CX.foco.m); if (x) CX.foco.el = x; else { CX.foco = null; CX.ent = null; } }
+  CX.sel = null; cxMarcarFoco(); cxAcciones();
+}
+
 /* pruebas (solo en la demostración): conteos y cifras de la grilla para comparar contra la referencia */
-try { if (/[?&]demo(&|=|$)/.test(location.search)) window.portalCapturar = { listaCaptura, venta3m, dias, algPz6, fac, kamU, MK, cxSug: p => { const e = typeof ocEst === 'function' ? ocEst(p, cxSugMes()) : null; return e && e.f ? { k: e.k, cj: e.f.sugeridoCajas, pz: e.f.sugeridoPz } : { k: e && e.k }; }, mes: cxSugMes, pintado: () => cxPintado }; } catch (e) { }
+try { if (/[?&]demo(&|=|$)/.test(location.search)) window.portalCapturar = { listaCaptura, venta3m, dias, algPz6, fac, kamU, MK, cxSug: p => { const e = typeof ocEst === 'function' ? ocEst(p, cxSugMes()) : null; return e && e.f ? { k: e.k, cj: e.f.sugeridoCajas, pz: e.f.sugeridoPz } : { k: e && e.k }; }, mes: cxSugMes, pintado: () => cxPintado, cx: { numPegado: cxNumPegado, masivaDatos: cxMasivaDatos, pila: () => CX.pila.length } }; } catch (e) { }
 
 /* app_6_escena.js · ESCENA DEL CONTENEDOR 3D/2D (dueño: agente CONTENEDOR; especificación §5).
    Rediseño 8-dic: sacado de app_5_contenedor.js sin cambiar el comportamiento. nucleo3D() = empacar (plan de carga por paredes),
@@ -5181,6 +5577,54 @@ function detPalabrasHtml(p) {
     ${detOrdenTxt(p)}
     ${BI_DET(r92Html(p), 'Tabla completa del cálculo')}`;
 }
+/* 0.10.13 (9-dic, pedido de la usuaria sobre Martha › INTERMARCA: "esa sección de los inventarios se me hace muy compleja… hay demasiada info
+   ahí… no se puede interpretar con un vistazo limpio y sencillo"): a la vista solo lo de un vistazo — el resultado, UN flujo de cómo cierra el
+   mes en cajas (las piezas, en el título de cada caja), UNA frase corta y, si hace falta, una línea de tu forecast. Todo lo demás (pasos 1 y 2
+   con sus barras en piezas y cajas, la leyenda, el paso 3, las fechas, la orden del país, las reglas y la explicación en palabras) baja un nivel,
+   plegado en «Ver la cuenta paso a paso». Nada se pierde. */
+const detCajas = (pz, ppc) => fN(Math.round((pz || 0) / (ppc || 1)));      // en el vistazo, cajas enteras; la cifra exacta (piezas y cajas con decimal) va en el título
+const detCajasTit = (pz, ppc) => fN(pz) + ' pz = ' + k83Cant((pz || 0) / (ppc || 1)) + ' cajas';
+const detCjN = n => Math.round(n) === 1 ? 'caja' : 'cajas';
+const detFinCorto = st => !st ? '' : st[0] === 'up' ? 'su objetivo' : st[0] === 'down' ? 'bajo el mínimo' : st[0] === 'warn' ? 'sobre el máximo' : 'entre el mínimo y el objetivo';
+/* el flujo del mes, en cajas: tiene → (+ llega) → − vende → (+ en camino) → + pedido → cierra con N días */
+function detFlujoHtml(p, c, m) {
+  const f = c.f, ppc = c.ppc, e = c.e, L = [];
+  const caja = (cls, lb, v, u, tit, nota) => L.push(`<li class="fl-${cls}"${tit ? ` title="${esc(tit)}"` : ''}><span class="fl-l">${esc(lb)}</span><span class="fl-v"><b>${v}</b> <small>${esc(u)}</small></span>${nota ? `<small class="fl-n">${nota}</small>` : ''}</li>`);
+  caja('nivel', f.enCurso ? 'Tiene hoy' : 'Empieza ' + ml(m) + ' con', esc(detCajas(f.inicialPz, ppc)), 'cajas', detCajasTit(f.inicialPz, ppc) + (f.notaInicial ? ' · ' + detFechas(f.notaInicial) : ''));
+  if (f.llegaPz > 0) caja('llega', 'Llega', '+' + esc(detCajas(f.llegaPz, ppc)), 'cajas', detCajasTit(f.llegaPz, ppc) + ' ya compradas que llegan en ' + ml(m));
+  caja('venta', 'Vende en ' + ml(m), '−' + esc(detCajas(f.ventaPz, ppc)), 'cajas', detCajasTit(f.ventaPz, ppc) + ' · ' + (f.ventaFuente || 'pronóstico estimado'));
+  if (f.enCaminoPz > 0) caja('llega', 'En camino', '+' + esc(detCajas(f.enCaminoPz, ppc)), 'cajas', detCajasTit(f.enCaminoPz, ppc) + ' ya compradas que llegan después de ' + ml(m));
+  const sc = f.sugeridoCajas || 0;
+  caja('sug', 'Pedido', sc > 0 ? '+' + fN(sc) : '0', detCjN(sc), sc > 0 ? fN(f.sugeridoPz) + ' pz' : '', sc > 0 ? '' : esc(e.k === 'espera' ? 'este mes no pide' : e.k === 'tarde' ? 'la OC ya no llega' : 'no hace falta'));
+  const x = c.fin;
+  if (x.df != null) L.push(`<li class="fl-fin ${x.st[0]}" title="${esc('Mínimo ' + (x.mn != null ? fN(x.mn) : '—') + ' · objetivo ' + fN(x.ob) + ' · máximo ' + (x.mx != null ? fN(x.mx) : '—') + ' días' + (x.cam ? ' · contando lo que viene en camino' : ''))}"><span class="fl-l">Cierra ${esc(ml(m))} con</span><span class="fl-v"><b>${fN(Math.max(0, Math.round(x.df)))}</b> <small>${Math.round(x.df) === 1 ? 'día' : 'días'}</small></span><small class="fl-n"><span aria-hidden="true">${x.st[0] === 'up' ? '✓' : x.st[0] ? '!' : '·'}</span> ${esc(detFinCorto(x.st))}${x.st[0] === 'up' ? '' : ' (objetivo ' + fN(x.ob) + ')'}</small></li>`);
+  return `<ol class="det-flujo" aria-label="${esc('Cómo cierra ' + ml(m) + ', en cajas de ' + fN(ppc) + ' pz')}">${L.join('')}</ol>`;
+}
+/* una frase de no más de ~20 palabras */
+function detFraseTxt(p, c, m) {
+  const f = c.f, e = c.e, ppc = c.ppc, x = c.fin, mes = ml(m), proy = f.proyectadoPz || 0;
+  const cierra = x.df != null ? `llega a ${diasTxt(Math.max(0, Math.round(x.df)))}${x.st && x.st[0] !== '' ? ', ' + detFinCorto(x.st) : ''}` : 'llega a su objetivo';
+  if (e.k === 'va') {
+    if (!(f.faltaPz > 0) && f.completaPz > 0) return `No le falta, pero se suman ${detCajas(f.sugeridoPz, ppc)} ${detCjN(f.sugeridoCajas)} para llenar el contenedor de ${p.clase}.`;
+    const sin = proy <= 0 ? `sin pedir se queda sin inventario en ${mes}` : f.alcanzaDias != null ? `sin pedir cierra ${mes} con ${diasTxt(Math.max(0, Math.round(f.alcanzaDias)))}` : `sin pedir no le alcanza en ${mes}`;
+    return `${detMayus(sin)}; con ${fN(f.sugeridoCajas)} ${detCjN(f.sugeridoCajas)} ${cierra}.`;
+  }
+  if (e.k === 'tarde') return `La OC para ${mes} ya no llega a tiempo: faltan ${fN(Math.ceil((f.faltaTardePz || 0) / ppc - 1e-9))} cajas, que pasan a la orden siguiente.`;
+  if (e.k === 'espera') { const pc = detP097(p.clase), sig = pc ? (pc.ordenes || []).map(o => o.mes).filter(o => o > m).sort()[0] : null;
+    return `Le faltan ${fN(Math.ceil((f.faltaPz || 0) / ppc - 1e-9))} cajas, pero ${p.clase} no pide en ${mes}: van en la orden ${sig ? 'de ' + ml(sig) : 'siguiente'}.`; }
+  if (e.k === 'max') return `No hace falta pedir: sin pedido cierra ${mes} con ${diasTxt(Math.round(f.alcanzaDias))}, más que el máximo de ${fN(c.r.dohMax)}.`;
+  if (f.alcanzaDias == null) return 'No tiene venta reciente: no hace falta pedir.';
+  return `No hace falta pedir: sin pedido cierra ${mes} con ${diasTxt(Math.max(0, Math.round(f.alcanzaDias)))}; su objetivo es ${fN(f.objetivoDias)}.`;
+}
+/* tu forecast, solo si se separa de lo sugerido (en exportación se compara el total: se compra por embarque) */
+function detTuFcTxt(p, c, m) {
+  const f = c.f, r = c.r, ppc = c.ppc || 1, e = r92Estado(p, m);
+  if (e === 'exceso') return `Tu forecast ${f.enCurso ? 'oficial ' : ''}de ${ml(m)}: ${k83Cant(kamPz(p, m) / ppc)} ${detCjN(kamPz(p, m) / ppc)}; con este inventario conviene no pedir ese mes.`;
+  if (r92Expo(p)) { const t = r92Total(p); return t && ['recortado', 'corto'].includes(t.e) ? `Tu forecast de ${rango(t.ms)}: ${t.cj(t.kam)} cajas; lo sugerido, ${t.cj(t.sug)} (se compara el total: se compra por embarque).` : ''; }
+  if (!['recortado', 'corto'].includes(e)) return '';
+  const kc = kamPz(p, m) / ppc, sc = (r92SugMes(f) + (f.enCurso ? +f.yaCompradoPz || 0 : 0)) / ppc, d = Math.abs(kc - sc);
+  return `Tu forecast ${f.enCurso ? 'oficial ' : ''}de ${ml(m)}: ${k83Cant(kc)} ${detCjN(kc)}, ${k83Cant(d)} ${e === 'recortado' ? 'más' : 'menos'} que lo sugerido.`;
+}
 /* la tarjeta del cálculo (#det-calc). Sin cálculo: un aviso corto arriba del gráfico (det-sin) */
 function detCalcHtml(p) {
   if (!r92(p)) return '';
@@ -5191,14 +5635,20 @@ function detCalcHtml(p) {
     <div class="det-meses" role="group" aria-label="Mes del cálculo">${ms.map(x => { const fx = r92Mes(p, x), ex = detEst(p, x), v = fx && fx.sugeridoCajas > 0 ? fN(fx.sugeridoCajas) + ' cj' : ex.k === 'espera' ? 'espera' : ex.k === 'tarde' ? 'tarde' : '0';
       return `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}"><span>${esc(ml(x))}</span><small class="det-ms-${ex.k}">${esc(v)}</small></button>`; }).join('')}</div>`;
   if (c.sin) return `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
-  const f = c.f;
+  const f = c.f, tu = detTuFcTxt(p, c, m);
   return `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}
-    <div class="det-rsd"><div class="det-rsd-n"><b>${fN(f.sugeridoCajas || 0)}</b> <span>${(f.sugeridoCajas || 0) === 1 ? 'caja' : 'cajas'}</span>${(f.sugeridoPz || 0) > 0 ? `<small>= ${fN(f.sugeridoPz)} pz</small>` : ''}${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div>
-    <div class="det-pg">${detTablaPaso(c, m, 1, 'Sin pedir nada, en ' + ml(m), c.g1)}${detTablaPaso(c, m, 2, 'Lo que le falta para su objetivo', c.g2)}</div>
-    <p class="det-ley" aria-hidden="true"><span><i class="det-sw sw-nivel"></i>inventario</span><span><i class="det-sw sw-llega"></i>ya comprado</span><span><i class="det-sw sw-venta"></i>venta del mes</span><span><i class="det-sw sw-sug"></i>pedido sugerido</span><span><i class="det-sw sw-falta"></i>lo que falta</span><span><i class="det-ln"></i>objetivo</span><span class="det-ley-t">toca un paso para ver la cuenta</span></p>
-    <div class="det-pie">${detFinHtml(p, c, m)}${detDatosMes(p, c, m)}</div>
-    ${detReglas(p, c)}
-    <details class="ui-mas det-pal" data-det-sec="pal"${DET.sec.pal ? ' open' : ''}><summary>Explicación en palabras <span class="det-mut">mes por mes y las órdenes del país</span></summary><div class="ui-mas-b" id="det-pal">${detPalabrasHtml(p)}</div></details>
+    <div class="det-rsd"><div class="det-rsd-n"${(f.sugeridoPz || 0) > 0 ? ` title="${esc('= ' + fN(f.sugeridoPz) + ' pz')}"` : ''}><b>${fN(f.sugeridoCajas || 0)}</b> <span>${detCjN(f.sugeridoCajas || 0)}</span>${detEtiq(c.e)}</div></div>
+    ${detFlujoHtml(p, c, m)}
+    <p class="det-frase">${esc(detFraseTxt(p, c, m))}</p>
+    ${tu ? `<p class="det-tufc">${esc(tu)}</p>` : ''}
+    <details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">${detP097(p.clase) ? 'piezas y cajas, fechas, orden del país y reglas' : 'piezas y cajas, cómo termina el mes y reglas'}</span></summary><div class="ui-mas-b">
+      <p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p>
+      <div class="det-pg">${detTablaPaso(c, m, 1, 'Sin pedir nada, en ' + ml(m), c.g1)}${detTablaPaso(c, m, 2, 'Lo que le falta para su objetivo', c.g2)}</div>
+      <p class="det-ley" aria-hidden="true"><span><i class="det-sw sw-nivel"></i>inventario</span><span><i class="det-sw sw-llega"></i>ya comprado</span><span><i class="det-sw sw-venta"></i>venta del mes</span><span><i class="det-sw sw-sug"></i>pedido sugerido</span><span><i class="det-sw sw-falta"></i>lo que falta</span><span><i class="det-ln"></i>objetivo</span><span class="det-ley-t">toca un paso para ver la cuenta</span></p>
+      <div class="det-pie">${detFinHtml(p, c, m)}${detDatosMes(p, c, m)}</div>
+      ${detReglas(p, c)}
+      <details class="ui-mas det-pal" data-det-sec="pal"${DET.sec.pal ? ' open' : ''}><summary>Explicación en palabras <span class="det-mut">mes por mes y las órdenes del país</span></summary><div class="ui-mas-b" id="det-pal">${detPalabrasHtml(p)}</div></details>
+    </div></details>
   </section>`;
 }
 /* elegir el mes del cálculo (botones, encabezado de la tabla o gráfico): la tarjeta, la columna de la tabla y la banda del gráfico */
@@ -5345,10 +5795,10 @@ document.addEventListener('click', ev => {
     /* rediseño 8-dic (arreglo): solo los meses CON estimado. Antes, un mes sin estimado se llenaba con 0 y borraba el forecast del KAM */
     const ms = c && puedeCopiarEst(p) && p.alg ? MK.filter(m => editable(m) && p.alg[m] != null) : [];
     if (!ms.length) { toast('Este producto no tiene pronóstico estimado: tu forecast no se cambió'); return; }
-    ms.forEach(m => setKam(c.id, m, Math.round(p.alg[m] / c.pzPorU)));
+    cxAplicar(estLanz(p) ? 'Usar estimado de lanzamiento' : 'Usar estimado', ms.map(m => ({ id: c.id, m, v: Math.round(p.alg[m] / c.pzPorU) })));      // 0.10.13: con deshacer (app_2b)
     const sin = MK.filter(m => editable(m) && !ms.includes(m));
     toast((estLanz(p) ? 'Se copió el estimado de lanzamiento' : 'Se copió el pronóstico estimado') + (sin.length ? '; ' + fMeses(sin) + ' sin estimado: quedó como estaba' : ' en los meses de captura'));
-  } else { p.cap.forEach(c => MK.forEach(m => { if (editable(m)) setKam(c.id, m, vig(c, m) || 0); })); toast('Volvió a tu formulario'); }
+  } else { cxAplicar('Volver a mi formulario', p.cap.flatMap(c => MK.filter(editable).map(m => ({ id: c.id, m, form: true })))); toast('Volvió a tu formulario'); }      // 0.10.13: igual que la fila (kamFormulario): el mes sin formulario queda vacío, no en 0
   sincronizarInputs(); pieGrid(); refrescarGrupo(p); refrescarResumen(); refrescarDetalle(p);      // las casillas de la fila (la única entrada) muestran lo copiado
 });
 /* la casilla «Listo»: si el cierre no se pudo hacer (sin permiso, captura vencida), vuelve a su estado real */
@@ -5976,15 +6426,30 @@ function guardarLocal() { try { localStorage.setItem(LS, JSON.stringify({ unidad
 function setKam(id, m, v) {
   if (!editable(m) || k72Cerrado((LINES[id] || {}).p)) return;    // nunca se guarda un mes fuera de la ventana de captura · 072-CIERRE: ni de un producto cerrado
   local[id] = local[id] || { meses: {} }; local[id].meses = local[id].meses || {}; local[id].meses[m] = v;
+  if (local[id].quitar) delete local[id].quitar[m];      // 0.10.13: escribir un número deja sin efecto «quitar» de ese mes
   k82Cambio();      // 082-MESES: queda en el borrador; se guarda al tocar Guardar
   const L = LINES[id]; if (L) document.dispatchEvent(new CustomEvent('fcst:captura', { detail: { clase: L.p.clase, cod: L.c.cod, mes: m, id, valor: v } }));      // 070-GRAFICO: contrato común (brief 0.7.0 › regla 4)
 }
+/* 0.10.13 · un mes sin formulario (MSF, hoy may 27) vuelve a «sin forecast todavía»: sin número tuyo en el borrador y, si ya estaba guardado,
+   local.quitar[m] lo borra de lo guardado al tocar Guardar (kamU, capExpl, k82Pend y guardar lo leen). Así «Volver a mi formulario» (fila y
+   detalle) no deja un 0 que el KAM no escribió. */
+function localLimpio(id) { const l = local[id]; if (!l) return; if (l.meses && !Object.keys(l.meses).length) delete l.meses; if (l.quitar && !Object.keys(l.quitar).length) delete l.quitar; if (!Object.keys(l).length) delete local[id]; }
+function quitarKam(id, m) {
+  const L = LINES[id]; if (!L || !editable(m) || k72Cerrado(L.p)) return;
+  const l = local[id] = local[id] || {}; if (l.meses) delete l.meses[m];
+  const r = remote[id]; if (r && r.meses && r.meses[m] != null) { l.quitar = l.quitar || {}; l.quitar[m] = true; } else if (l.quitar) delete l.quitar[m];
+  localLimpio(id); k82Cambio();
+  document.dispatchEvent(new CustomEvent('fcst:captura', { detail: { clase: L.p.clase, cod: L.c.cod, mes: m, id, valor: kamU(L.c, m) } }));
+}
+/* «Volver a mi formulario» de una casilla: el número de tu formulario vigente; un mes sin formulario y sin número en él, vacío (quitarKam) */
+function kamFormulario(id, m) { const L = LINES[id]; if (!L) return; const v = vig(L.c, m); if (MSF.includes(m) && !(v > 0)) quitarKam(id, m); else setKam(id, m, v || 0); }
 function soloVentana(o) { const r = {}; Object.keys(o || {}).forEach(m => { if (MK.includes(m)) r[m] = o[m]; }); return r; }
 function unidCuerpo(l, r) { const o = soloVentana(Object.assign({}, r && r.confirmaUnidades, l && l.confirmaUnidades)); return Object.keys(o).length ? { confirmaUnidades: o } : {}; }
 function guardar(id) {
   const { p, c } = LINES[id], r = remote[id] || {}, l = local[id] || {};
-  const body = { clase: p.clase, cod: c.cod, producto: p.grupo, meses: soloVentana(Object.assign({}, r.meses || {}, l.meses || {})),
+  const body = { clase: p.clase, cod: c.cod, producto: p.grupo, meses: soloVentana(Object.assign({}, r.meses || {}, l.meses || {})),      // 0.10.13: sin los meses quitados (abajo)
     nota: l.nota != null ? l.nota : (r.nota || ''), por: uid || '', en: new Date().toISOString(), ...k72Cuerpo(l, r), ...unidCuerpo(l, r) };      // 072-CIERRE: listo, listoEn, listoPor · 090-UNIDADES: confirmaUnidades
+  if (l.quitar) Object.keys(l.quitar).forEach(m => { if (l.quitar[m]) delete body.meses[m]; });      // 0.10.13: «Volver a mi formulario» en un mes sin formulario
   /* 082-MESES: se pasa al guardado de una vez (remote) y se quita del borrador; si falla, el borrador vuelve (lo escrito después gana) */
   const prevL = local[id], prevR = remote[id];
   remote[id] = body; delete local[id];
@@ -5997,10 +6462,11 @@ function guardar(id) {
 function sincronizarInputs() {
   document.querySelectorAll('.inp').forEach(el => {
     const L = LINES[el.dataset.line]; if (!L) return;
-    const v = kamU(L.c, el.dataset.mes);
-    const tx = fCasilla(v); if (document.activeElement !== el && tx !== el.value) el.value = tx;      // rediseño 8-dic (§3.3): '3 500' con espacio fino
+    const v = kamU(L.c, el.dataset.mes), vac = cxVac(L.p, el.dataset.mes);
+    const tx = vac ? '' : fCasilla(v); if (document.activeElement !== el && tx !== el.value) el.value = tx;      // rediseño 8-dic (§3.3): '3 500' con espacio fino · 0.10.13: mes sin forecast todavía = vacío
     el.classList.toggle('ed', editado(L.c, el.dataset.mes));
     el.classList.toggle('k82-sg', k82SinGuardar(L.c, el.dataset.mes));      // 082-MESES: editada y sin guardar
+    cxMarcarVac(el, vac); cxDescribir(el);      // 0.10.13 (app_2b): «vacío» y el estado en palabras para el lector de pantalla
   });
 }
 /* ---------- 082-MESES · guardado explícito (borrador en memoria + barra "N cambios sin guardar · Guardar · Descartar") ----------
@@ -6014,13 +6480,14 @@ const k82NotaG = id => (remote[id] && remote[id].nota) || '';
 function k82Pend(id) {
   const l = local[id], L = LINES[id]; if (!l || !L) return 0;
   let n = 0; if (l.meses) MK.forEach(m => { if (l.meses[m] != null && l.meses[m] !== k82Guardado(L.c, m)) n++; });
+  if (l.quitar) MK.forEach(m => { const r = remote[id]; if (l.quitar[m] && (!l.meses || l.meses[m] == null) && r && r.meses && r.meses[m] != null) n++; });      // 0.10.13: quitar un número guardado cuenta como cambio
   if (l.nota != null && l.nota !== k82NotaG(id)) n++;
   if (l.confirmaUnidades) Object.keys(l.confirmaUnidades).forEach(m => { const g = remote[id] && remote[id].confirmaUnidades && remote[id].confirmaUnidades[m]; if (JSON.stringify(g || null) !== JSON.stringify(l.confirmaUnidades[m])) n++; });      // 090-UNIDADES: una confirmación sin guardar cuenta como cambio
   return n;
 }
 const k82N = () => Object.keys(local).reduce((a, id) => a + k82Pend(id), 0);
 const k82PendProd = p => [...new Set(p.cap.map(c => c.id).concat([p.princ.id]))].reduce((a, id) => a + k82Pend(id), 0);
-const k82SinGuardar = (c, m) => { const l = local[c.id]; return !!(l && l.meses && l.meses[m] != null && l.meses[m] !== k82Guardado(c, m)); };
+const k82SinGuardar = (c, m) => { const l = local[c.id], r = remote[c.id]; return !!(l && ((l.meses && l.meses[m] != null && l.meses[m] !== k82Guardado(c, m)) || (l.quitar && l.quitar[m] && r && r.meses && r.meses[m] != null))); };
 window.portalSinGuardar = () => k82N();      // portal.js lo consulta antes de cambiar de KAM, ir a "Todos los KAM" o "Dejar de editar"
 window.addEventListener('beforeunload', ev => { if (k82N() && !window.portalSalidaConfirmada) { ev.preventDefault(); ev.returnValue = ''; } });
 function k82Cambio(sil) {
@@ -6045,6 +6512,7 @@ function k82Barra() {
   }
   const t = b.querySelector('.k82-n'); if (t) { const x = n + (n === 1 ? ' cambio sin guardar' : ' cambios sin guardar'); if (t.textContent !== x) t.textContent = x; }
   b.hidden = !modo; document.body.classList.toggle('k82-hay', !!modo && !enCab);      // k82-hay = la barra flota (deja lugar abajo); en el encabezado no hace falta
+  cxMovil();      // 0.10.13 (app_2b): la barra del celular (Deshacer · Siguiente pendiente · Guardar N) sigue al conteo
 }
 function k82Despues(rs) {
   const mal = rs.filter(r => r.status === 'rejected');
@@ -6066,7 +6534,8 @@ function k82GuardarTodo() {
 }
 function k82Descartar() {
   const n = k82N(); local = {};
-  $$('.inp').forEach(x => { const L = LINES[x.dataset.line]; if (L) x.value = Math.round(kamU(L.c, x.dataset.mes)); });      // también la casilla que tiene el foco · 9-dic: el formulario puede traer decimales (Mónica): la casilla muestra el entero
+  $$('.inp').forEach(x => { const L = LINES[x.dataset.line]; if (L) x.value = cxVac(L.p, x.dataset.mes) ? '' : Math.round(kamU(L.c, x.dataset.mes)); });      // también la casilla que tiene el foco · 9-dic: el formulario puede traer decimales (Mónica): la casilla muestra el entero · 0.10.13: mes nuevo vacío
+  cxPilaLimpiar();      // 0.10.13: lo descartado no se puede deshacer (la pila de Deshacer de Capturar queda vacía)
   sincronizarInputs(); $$('textarea[data-nota]').forEach(x => { x.value = k82NotaG(x.dataset.nota); x.classList.remove('k82-sg'); });
   $$('.inp').forEach(x => { if (x.dataset.line) totFila(x.dataset.line); }); pieGrid();
   if (S.vista === 'capturar') prodGrid.forEach(refrescarGrupo);
@@ -6300,7 +6769,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => {
   const t = ev.target;
   if ((ev.key === 'Enter' || ev.key === ' ') && t.dataset && t.dataset.rsIr != null) { ev.preventDefault(); t.click(); return; }
-  if (ev.key === 'Enter' && t.classList && t.classList.contains('inp')) {      // Enter baja a la casilla de abajo (como en Excel)
+  if (ev.key === 'Enter' && t.classList && t.classList.contains('inp') && !t.closest('#grid')) {      // Enter baja a la casilla de abajo (como en Excel) · 0.10.13: en la grilla lo hace app_2b › teclado de Capturar
     ev.preventDefault();
     const caja = t.closest('dialog') || t.closest('#v-capturar') || document, todos = [...caja.querySelectorAll('.inp')].filter(o => o === t || !o.closest('[hidden]')), i = todos.indexOf(t);      // 095: sin las de categorías plegadas
     const sig = todos.slice(i + 1).find(o => o.dataset.mes === t.dataset.mes) || todos[i + 1]; if (sig) sig.focus();
@@ -6309,7 +6778,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('focusin', ev => {
   const el = ev.target;
   if (el.classList && el.classList.contains('inp') && !el.readOnly) { const n = numDe(el.value); if (n != null && String(n) !== el.value) el.value = String(n); }      // rediseño 8-dic: al entrar, el número sin espacios (para escribir)
-  if (el.classList && el.classList.contains('inp') && el.closest('#v-capturar')) { S.foco = [el.dataset.line, el.dataset.mes]; inspector(el.dataset.line, el.dataset.mes); if (!el.readOnly) el.select(); }
+  if (el.classList && el.classList.contains('inp') && el.closest('#v-capturar')) { S.foco = [el.dataset.line, el.dataset.mes]; if (!el.readOnly) el.select(); }      // 0.10.13: sin globo; los datos de la casilla van en la franja de la fila (app_2b)
 });
 document.addEventListener('focusout', ev => { const el = ev.target; if (el.classList && el.classList.contains('inp') && !el.readOnly) { const tx = fCasilla(numDe(el.value)); if (el.value !== '' && tx !== el.value) el.value = tx; } });      // rediseño 8-dic: al salir, con espacio fino
 document.addEventListener('toggle', ev => { if (ev.target.classList && ev.target.classList.contains('c3-filtros-box')) C3.filtros = ev.target.open; if (ev.target.classList && ev.target.classList.contains('cat')) S.catAbierta[ev.target.dataset.cat] = ev.target.open; if (ev.target.id === 'rs-box' && ev.target.open) abrirRastreo(); if (ev.target.id === 'lj-box' && ev.target.open) abrirLinaje(); }, true);
@@ -6327,7 +6796,6 @@ document.addEventListener('input', ev => {
     el.classList.toggle('ed', editado(LINES[id].c, m)); el.classList.toggle('k82-sg', k82SinGuardar(LINES[id].c, m));
     gem.forEach(o => { o.value = v; o.classList.toggle('ed', el.classList.contains('ed')); o.classList.toggle('k82-sg', el.classList.contains('k82-sg')); });
     totFila(id); pieGrid(); refrescarGrupo(LINES[id].p); refrescarResumen();
-    if (el.closest('#v-capturar')) inspector(id, m);
   }
 });
 document.addEventListener('change', ev => {
