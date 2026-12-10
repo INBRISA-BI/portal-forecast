@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.6 (9-dic-2026: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.8 (9-dic-2026: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -1472,8 +1472,8 @@ function dibujar(el) {
     const w = Math.max(3, Math.min(bw * 0.6, 16)), r = Math.min(3, w / 2);
     ms.forEach((m, i) => { const v = valS(s, m); if (!v || v <= 0) return; const x0 = x(i) - w / 2, y0 = y(v), yb = y(0), rr = Math.min(r, yb - y0);
       const d = `M${x0.toFixed(1)} ${yb.toFixed(1)}V${(y0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${y0.toFixed(1)} ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}H${(x0 + w - rr).toFixed(1)}Q${(x0 + w).toFixed(1)} ${y0.toFixed(1)} ${(x0 + w).toFixed(1)} ${(y0 + rr).toFixed(1)}V${yb.toFixed(1)}Z`;
-      g += s.tipo === 'sug' ? `<path class="g-sug" data-m="${m}" d="${d}" fill="${s.color}"/>`
-        : `<path class="g-esp" data-m="${m}" d="${d}" fill="#fff" fill-opacity=".6" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${x(i).toFixed(1)}" y="${(y0 - 4).toFixed(1)}" text-anchor="middle" class="g-esp-t" style="fill:${s.color};font-weight:600">⏸</text>`; });
+      g += s.tipo === 'sug' ? `<path class="g-sug" data-m="${m}" data-k="sug" d="${d}" fill="${s.color}"/>`      // 0.10.8: data-k = la serie (resaltarla desde la tabla del detalle)
+        : `<path class="g-esp" data-m="${m}" data-k="esp" d="${d}" fill="#fff" fill-opacity=".6" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${x(i).toFixed(1)}" y="${(y0 - 4).toFixed(1)}" text-anchor="middle" class="g-esp-t" style="fill:${s.color};font-weight:600">⏸</text>`; });
   });
   /* 098: orden del país (propuesta 097) en el gráfico principal: barra verde; la próxima, llena y con etiqueta; las siguientes, más suaves; espera = ⏸ */
   o.series.filter(s => s.tipo === 'ord').forEach(s => {
@@ -1487,10 +1487,10 @@ function dibujar(el) {
   o.series.filter(s => s.tipo === 'line' || s.tipo === 'dash' || s.tipo === 'lm').forEach(s => {
     let d = '', prev = false;
     ms.forEach((m, i) => { const v = valS(s, m); if (v == null) { prev = false; return; } d += (prev ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); prev = true; });
-    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.tipo === 'dash' ? ' stroke-dasharray="6 4"' : ''}/>`;
-    if (s.tipo === 'lm') ms.forEach((m, i) => { const v = valS(s, m); if (v != null) g += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`; });
+    g += `<path${s.key ? ` data-k="${esc(s.key)}"` : ''} d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.tipo === 'dash' ? ' stroke-dasharray="6 4"' : ''}/>`;
+    if (s.tipo === 'lm') ms.forEach((m, i) => { const v = valS(s, m); if (v != null) g += `<circle${s.key ? ` data-k="${esc(s.key)}"` : ''} cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`; });
   });
-  o.series.filter(s => s.tipo === 'ring').forEach(s => ms.forEach((m, i) => { const v = valS(s, m); if (v != null && v > 0) g += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#fff" stroke="${s.color}" stroke-width="2"/>`; }));
+  o.series.filter(s => s.tipo === 'ring').forEach(s => ms.forEach((m, i) => { const v = valS(s, m); if (v != null && v > 0) g += `<circle${s.key ? ` data-k="${esc(s.key)}"` : ''} cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#fff" stroke="${s.color}" stroke-width="2"/>`; }));
   g += `<line class="cruz" x1="0" x2="0" y1="${T - 16}" y2="${H - B}" stroke="#14232C" stroke-width="1" visibility="hidden"/>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc((o.titulo || 'Gráfico mensual') + '. Usa las flechas para recorrer los meses; el botón Ver tabla muestra los mismos datos.')}">${g}</svg><div class="tip" hidden></div>`;
   const svg = el.firstChild, tip = el.lastChild, cruz = svg.querySelector('.cruz');
@@ -1527,8 +1527,19 @@ function dibujar(el) {
   el.onfocus = () => mostrar(el._i ?? Math.max(0, ms.indexOf(D.corte)));
   el.onblur = ocultar;
 }
-function leyenda(series, conBandas) {
-  return series.map(s => `<span${s.desc ? ` title="${esc(s.desc)}"` : ''}><i class="sw ${s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : ''}" style="${(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : (s.tipo === 'ring' || s.tipo === 'esp') ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>${esc(s.nombre)}</span>`).join('')
+/* 0.10.8 · glifo de una serie (SVG en línea, aria-hidden) con el mismo color (s.color, de COL) y el mismo trazo con que dibujar() pinta la serie
+   (s.tipo). Lo usan la leyenda del detalle (leyenda(series, bandas, true)), la tabla «Mes a mes» y la pista de debajo de cada casilla de Capturar (mini). */
+function glifoSerie(s, mini) {
+  const c = s.color, t = s.tipo, svg = (w, x) => `<svg class="gl gl-${esc(t)}${mini ? ' mini' : ''}" viewBox="0 0 ${w} 10" width="${w}" height="10" aria-hidden="true" focusable="false">${x}</svg>`;
+  if (t === 'sug' || t === 'col' || t === 'ord') return mini ? svg(4, `<rect width="4" height="10" rx="1" fill="${c}"/>`) : svg(10, `<rect width="10" height="10" rx="2" fill="${c}"/>`);
+  if (t === 'esp') return svg(10, `<rect x=".75" y=".75" width="8.5" height="8.5" rx="2" fill="#fff" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"/>`);
+  if (t === 'ring') return svg(10, `<circle cx="5" cy="5" r="3.5" fill="#fff" stroke="${c}" stroke-width="2"/>`);
+  const w = mini ? 11 : 18, dash = t === 'dash' ? ` stroke-dasharray="${mini ? '3 2.5' : '6 4'}"` : '';
+  return svg(w, `<line x1="1" y1="5" x2="${w - 1}" y2="5" stroke="${c}" stroke-width="2" stroke-linecap="${mini ? 'butt' : 'round'}"${dash}/>${t === 'lm' ? `<circle cx="${w / 2}" cy="5" r="3.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>` : ''}`);
+}
+function leyenda(series, conBandas, svg) {      // 0.10.8: svg = los glifos de glifoSerie (los mismos de la tabla «Mes a mes» del detalle)
+  if (svg) return leyenda(series.map(s => Object.assign({}, s, { _gl: true })), conBandas);
+  return series.map(s => `<span${s.desc ? ` title="${esc(s.desc)}"` : ''}${s.key ? ` data-k="${esc(s.key)}"` : ''}>${s._gl ? glifoSerie(s) : `<i class="sw ${s.tipo === 'dash' ? 'dash' : (s.tipo === 'col' || s.tipo === 'sug') ? 'col' : s.tipo === 'esp' ? 'col esp' : s.tipo === 'ring' ? 'dot' : s.tipo === 'lm' ? 'lm' : ''}" style="${(s.tipo === 'col' || s.tipo === 'sug') ? 'background' : (s.tipo === 'ring' || s.tipo === 'esp') ? 'border-color' : 'border-top-color'}:${s.color};color:${s.color}"></i>`}${esc(s.nombre)}</span>`).join('')
     + (conBandas ? `<span><i class="sw band" style="background:repeating-linear-gradient(135deg,#F1F3F5 0 3px,#E2E7EB 3px 5px)"></i>${esc(ml(MC))} en curso</span><span><i class="sw band" style="background:#E8F5FC;border-color:#149CDC"></i>captura ${esc(rango(MK))}</span>` : '');      // 0.6.0: "última venta real" y "último mes pronosticado" ya están rotulados dentro del gráfico
 }
 function tablaSeries(o) {
@@ -1772,8 +1783,8 @@ function abrirDetalle(id) { if (typeof abrir === 'function') return abrir(id); }
    (fuente de la demanda, venta en moneda local, sesgo), el tránsito por distribuidor (r92Dist) y las notas.
    0.10.6 (9-dic, pedido de la usuaria: "una sola tabla de productos, en Capturar"): se retira "Productos del mix" (BI) con su buscador, filtros, orden,
    agrupar por producto y la barra "Pedido sugerido de: <mes>"; todo pasó a Capturar (menú Mostrar, la grilla y el detalle en línea; ver CHANGELOG 0.10.6).
-   Debajo de la tabla por clase, un bloque "Por categoría" (pintarCategorias): una fila por categoría con sus subtotales; tocarla lleva a Capturar
-   con esa categoría abierta (capIrCategoria, app_2b).
+   Debajo de la tabla por clase, un bloque "Por categoría" (pintarCategorias): una fila por categoría con sus subtotales; 0.10.8: tocarla la despliega
+   ahí mismo con sus productos en modo consulta (resFilaProd) y el detalle de solo lectura debajo de la fila (antes llevaba a Capturar).
    Siguen aquí, porque otras áreas las usan: el pedido sugerido por producto (oc*: ocEst, ocMes, OC_K, ocExpo…; CAPTURAR y el detalle los leen) y pintarMetodo. */
 
 /* ---------- rediseño 8-dic (RESUMEN, §2.1): la vista. #r92-dist nace .solo-bi en la plantilla (INTEGRACION 8-dic) ---------- */
@@ -2100,6 +2111,7 @@ function pintarDistribuidores() {
   const filas = cls.map(cl => fila(cl, P.filter(p => p.clase === cl), cl)).join('');
   const pie = cls.length > 1 ? `<tfoot>${fila('Total', P.filter(enDist), null, true)}</tfoot>` : '';
   const tt = $('#td-t'); if (tt) tt.textContent = 'Tus ' + palabraClase({ plural: true, min: true });
+  const lec = DET.lectura && S.abierto; if (lec) detAparcar();      // 0.10.8: el detalle de consulta sale antes de repintar y vuelve debajo de su fila
   $('#tab-dist').innerHTML = `<div class="ui-tabla-w res-tw"><table class="ui-tabla res-tabla" aria-labelledby="td-t">
     <colgroup><col><col class="w-128"><col class="res-w-dias"><col class="w-128"><col class="w-112"><col class="res-w-ped"><col class="w-144"></colgroup>
     <thead><tr><th scope="col">${esc(pal)}</th><th scope="col" class="n" title="Los 3 últimos meses completos de cada ${esc(palabraClase({ min: true }))}">Venta 3 meses</th><th scope="col" class="n">Días de inventario</th><th scope="col" class="n" title="${esc(fMeses(MK))}">Tu forecast</th><th scope="col" class="n">vs estimado</th><th scope="col" class="n">${esc(pedTh)}</th><th scope="col" class="n">Avance</th></tr></thead>
@@ -2107,6 +2119,7 @@ function pintarDistribuidores() {
     ${pintarCategorias()}
     <details class="ui-mas res-mas" id="res-mas"${S.resMas ? ' open' : ''}><summary>Ver más: precisión del forecast anterior</summary><div class="ui-mas-b" id="res-prec"></div></details>
     <div class="solo-bi res-dist-bi" id="res-dist-bi"></div>`;
+  if (lec && !detPoner(S.abierto)) cerrar({ sinFoco: true });
   pintarPrecision();
   pintarDistribuidoresBI();
 }
@@ -2115,6 +2128,59 @@ document.addEventListener('toggle', ev => { if (ev.target && ev.target.id === 'r
    selección de la barra (con Todos, sumadas todas las clases), en el orden de Capturar (k95Grupos). Las mismas cifras y reglas que la tabla por
    clase (venta3m, resumen().doh y .kam, difK, ocCuenta del mes ocMes, k72Cuenta) y que la fila de la categoría en Capturar (estimado sin los productos
    sin estimado). Tocar la fila o el nombre lleva a Capturar con esa categoría abierta (capIrCategoria, app_2b). ---------- */
+/* 0.10.8 (pedido de la usuaria, 9-dic: "mejor que la vista Resumen sea eso, resumen, pero que permita ver") · la categoría ya NO lleva a Capturar:
+   se despliega AHÍ MISMO con la flecha azul (S.resCatAb, mientras dure la sesión) y muestra sus productos en modo CONSULTA: una fila compacta por
+   producto (las mismas celdas de Capturar: cxV3In, cxDiIn, cxEsIn y cxSug de app_2b; tu forecast del período; el aviso y su avance), sin casillas ni
+   meses. Tocar el producto abre su detalle debajo de la fila, de solo lectura (app_3 › abrir(id, { lectura: true }) → resDetPoner); desde ahí,
+   «Capturar este producto» lleva a Capturar. Capturar sigue siendo la única tabla donde se escribe. */
+S.resCatAb = S.resCatAb || {};
+const RES_K72 = { cerrado: 'listo', progreso: 'en progreso', pendiente: 'pendiente' };
+function resAvisoLec(p) {      // el ícono de avisos de Capturar (UXT), sin acción: el texto va en el título y en el detalle
+  const a = uxAvLista(p); if (!a.length) return '';
+  const t = UXT[a[0][0]], todo = a.map(([, c, x]) => c === x ? c : c + ': ' + x).join(' · ');
+  return `<span class="av ux-avt ${t[0]} res-p-av" title="${esc(t[2] + ' · ' + todo)}"><span class="ux-avi" aria-hidden="true">${t[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'}: ${esc(todo)}</span></span>`;
+}
+function resFilaProd(p) {
+  const u = cxU(p), nm = nombreProducto(p), ab = S.abierto === p.id && DET.lectura, c0 = p.cap[0], e = k72Estado(p);
+  const [v3h, v3t] = cxV3In(p, u), [dih, dit] = cxDiIn(p), [esh, est] = cxEsIn(p, u), sg = cxSug(p, u, p.cap.length > 1 ? p.princ : c0);
+  const meta = p.cap.length > 1 ? `<span class="upill ${u > 1 ? 'emp' : 'pz'}">${esc(uNom(p))}</span><span>${p.cap.length} códigos</span>` : `${k94UPill(c0)}<span>${esc(c0.cod)}</span>`;
+  const tt = t => t ? ` title="${esc(t)}"` : '';
+  return `<tr class="res-p${ab ? ' det-on' : ''}" data-res-p="${esc(p.id)}"><th scope="row"><span class="res-p-n"><button type="button" class="res-p-b" data-res-det="${esc(p.id)}" aria-expanded="${ab}" aria-controls="det" title="${esc(nm + ' · ' + p.clase + (ab ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle debajo de la fila (solo consulta)'))}">${esc(nm)}</button>${resAvisoLec(p)}</span>`
+    + `<span class="res-p-m">${meta}${S.dist === 'TODOS' && D.clases.length > 1 ? `<span>· ${esc(p.clase)}</span>` : ''}${pillNuevo(p)}</span></th>`
+    + `<td class="n" data-l="Venta 3 meses"${tt(v3t)}>${v3h}</td><td class="n res-dias" data-l="Días de inventario"${tt(dit)}>${dih}</td>`
+    + `<td class="n" data-l="Estimado"${tt(est)}>${esh}</td><td class="n" data-l="Tu forecast" title="${esc('Tu forecast de ' + fMeses(MK) + ', en ' + uNom(p))}"><b>${fN1(kamPz6(p) / u)}</b></td>`
+    + `<td class="n res-p-vac"></td><td class="n" data-l="Pedido sugerido · ${esc(ml(ocMes()))}">${sg.h}</td>`
+    + `<td class="n" data-l="Avance"><span class="res-p-k k-${e}">${RES_K72[e]}</span></td></tr>`;
+}
+/* el detalle de consulta (app_3) va en una fila propia, justo debajo de la fila del producto */
+function resDetPoner(id) {
+  const tr = document.querySelector(`#tab-dist tr[data-res-p="${CSS.escape(id)}"]`), d = detEl(); if (!tr || !d) return false;
+  let dt = tr.nextElementSibling;
+  if (!dt || !dt.classList.contains('res-det-tr')) { dt = document.createElement('tr'); dt.className = 'res-det-tr'; const td = document.createElement('td'); td.colSpan = tr.children.length; dt.appendChild(td); tr.after(dt); }
+  if (d.parentNode !== dt.firstElementChild) dt.firstElementChild.appendChild(d);
+  d.hidden = false; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Detalle de ' + nombreProducto(PID[id]) + ', solo consulta');
+  tr.classList.add('det-on');
+  const b = tr.querySelector('[data-res-det]'); if (b) { b.setAttribute('aria-expanded', 'true'); b.title = nombreProducto(PID[id]) + ' · ' + PID[id].clase + '. Toca para cerrar el detalle'; }
+  return true;
+}
+function resDetQuitar(id) {
+  $$('#tab-dist tr.res-det-tr').forEach(x => x.remove());
+  const tr = id && document.querySelector(`#tab-dist tr[data-res-p="${CSS.escape(id)}"]`); if (tr) tr.classList.remove('det-on');
+}
+/* repinta solo "Por categoría" (sin perder el detalle de consulta abierto ni el foco) */
+function resCatRepintar(foco) {
+  const el = $('#res-cat'); if (!el) return;
+  const lec = DET.lectura && S.abierto; if (lec) detAparcar();
+  el.outerHTML = pintarCategorias();
+  if (lec && !detPoner(S.abierto)) cerrar({ sinFoco: true });
+  if (foco) { const x = document.querySelector(foco); if (x) x.focus({ preventScroll: true }); }
+}
+function resCatAlternar(k) {
+  const abrirla = !S.resCatAb[k];
+  if (!abrirla && DET.lectura && S.abierto && catDe(PID[S.abierto] || {}) === k) cerrar({ sinFoco: true });
+  if (abrirla) S.resCatAb[k] = 1; else delete S.resCatAb[k];
+  resCatRepintar(`#tab-dist [data-res-cat-ab="${CSS.escape(k)}"]`);
+}
 function pintarCategorias() {
   const ps0 = P.filter(p => enDist(p) && p.cap.length), gs = k95Grupos(ps0); if (!gs.length) return '';
   const m = ocMes(), hay = ocHay(), pedTh = `Pedido sugerido · ${ml(m)}`;
@@ -2122,25 +2188,35 @@ function pintarCategorias() {
     const r = resumen(ps), v3 = venta3m(ps), es = ps.reduce((a, p) => a + (sinEst(p) ? 0 : pv(p, algPz6(p))), 0), cl = [...new Set(ps.map(p => p.clase))];
     const di = r.conInv ? htmlInv(r.doh, reglaInventario(cl.length === 1 ? cl[0] : cl), { viejo: cl.length === 1 && invViejo(cl[0]), sinDias: 'sin venta', titulo: 'Inventario en piezas ÷ venta diaria en piezas' + (cl.length > 1 ? ' (todas las clases juntas)' : '') + (r.conInv < ps.length ? ' · ' + r.conInv + ' de ' + ps.length + ' productos con reporte' : '') }) : htmlInv(null, null, { sinDias: '—' });
     const n = hay ? ocCuenta(ps, m) : null, ped = !hay ? '<span class="res-mut">—</span>' : n.va ? `${esc(ocCj(n.cajas))}<small class="res-ce">${fN(n.va)} con pedido</small>` : '<span class="res-mut">sin pedido</span>';
-    return `<tr data-res-cat="${esc(k)}"${descCat(k) ? ` title="${esc(descCat(k))}"` : ''}><th scope="row"><button type="button" class="res-cat-b" data-res-cat-ir="${esc(k)}" aria-label="${esc(nombreCat(k) + ': ver sus productos en Capturar')}">${esc(nombreCat(k))}</button><small class="res-ce">${fN(ps.length)} ${ps.length === 1 ? 'producto' : 'productos'}</small></th>`
-      + `<td class="n" data-l="Venta 3 meses" title="${esc(v3.etiqueta + (v3.var != null ? ' · ' + fP(v3.var) + ' contra el año anterior' : ''))}">${fC(v3.valor)}</td>`
+    const ab = !!S.resCatAb[k], cm = cmpMeses(ps.filter(p => !sinEst(p)));
+    const prods = ab ? ps.slice().sort(CAP_ORD.valor).map(resFilaProd).join('') : '';
+    return `<tr data-res-cat="${esc(k)}" class="res-cat-r${ab ? ' abierta' : ''}"${descCat(k) ? ` title="${esc(descCat(k))}"` : ''}><th scope="row"><button type="button" class="res-cat-b" data-res-cat-ab="${esc(k)}" aria-expanded="${ab}" title="${esc(ab ? 'Toca para plegar sus productos' : 'Toca para ver sus productos aquí (solo consulta)')}">${esc(nombreCat(k))}</button><small class="res-ce">${fN(ps.length)} ${ps.length === 1 ? 'producto' : 'productos'}</small></th>`
+      + `<td class="n" data-l="Venta 3 meses" title="${esc(v3.etiqueta + crecTit(v3))}">${fC(v3.valor)}</td>`
       + `<td class="n res-dias" data-l="Días de inventario">${di}</td>`
       + `<td class="n" data-l="Estimado" title="${esc(fMeses(MK))}">${fC(es)}</td>`
       + `<td class="n" data-l="Tu forecast" title="${esc(fMeses(MK))}">${fC(r.kam)}</td>`
-      + `<td class="n${r.difK != null && Math.abs(r.difK) > 0.5 ? ' res-lejos' : ''}" data-l="vs estimado">${r.difK == null ? '—' : flecha(r.difK) + fP(r.difK)}</td>`
+      + `<td class="n${r.difK != null && Math.abs(r.difK) > 0.5 ? ' res-lejos' : ''}" data-l="vs estimado"${r.difK != null ? ` title="${esc('Tu forecast contra el estimado de ' + cm.largo + ': ' + fC(r.algC))}"` : ''}>${r.difK == null ? '—' : flecha(r.difK) + fP(r.difK)}</td>`
       + `<td class="n" data-l="${esc(pedTh)}">${ped}</td>`
-      + `<td class="n" data-l="Avance">${resAvance(k72Cuenta(ps))}</td></tr>`;
+      + `<td class="n" data-l="Avance">${resAvance(k72Cuenta(ps))}</td></tr>` + prods;
   };
-  return `<section class="res-cat" aria-labelledby="res-cat-t"><div class="res-cat-h"><h3 class="ui-h3" id="res-cat-t">Por categoría</h3><span class="res-mut">${esc(S.dist === 'TODOS' ? todosTxt() + ', sumados' : S.dist)} · toca una categoría para ver sus productos en Capturar</span></div>
+  return `<section class="res-cat" id="res-cat" aria-labelledby="res-cat-t"><div class="res-cat-h"><h3 class="ui-h3" id="res-cat-t">Por categoría</h3><span class="res-mut">${esc(S.dist === 'TODOS' ? todosTxt() + ', sumados' : S.dist)} · toca una categoría para ver sus productos (solo consulta; se escribe en Capturar)</span></div>
     <div class="ui-tabla-w res-tw"><table class="ui-tabla res-tabla res-cat-t" aria-labelledby="res-cat-t">
     <colgroup><col><col class="w-128"><col class="res-w-dias"><col class="w-128"><col class="w-128"><col class="w-112"><col class="res-w-ped"><col class="w-144"></colgroup>
-    <thead><tr><th scope="col">Categoría</th><th scope="col" class="n">Venta 3 meses</th><th scope="col" class="n">Días de inventario</th><th scope="col" class="n" title="${esc(fMeses(MK))}">Estimado</th><th scope="col" class="n" title="${esc(fMeses(MK))}">Tu forecast</th><th scope="col" class="n">vs estimado</th><th scope="col" class="n">${esc(pedTh)}</th><th scope="col" class="n">Avance</th></tr></thead>
+    <thead><tr><th scope="col">Categoría</th><th scope="col" class="n">Venta 3 meses</th><th scope="col" class="n">Días de inventario</th><th scope="col" class="n" title="${esc(fMeses(MK))}">Estimado</th><th scope="col" class="n" title="${esc(fMeses(MK))}">Tu forecast</th><th scope="col" class="n" title="Tu forecast contra el estimado de los mismos meses (sin los meses sin forecast todavía)">vs estimado</th><th scope="col" class="n">${esc(pedTh)}</th><th scope="col" class="n">Avance</th></tr></thead>
     <tbody>${gs.map(fila).join('')}</tbody></table></div></section>`;
 }
+/* 0.10.8: tocar la categoría la despliega aquí; tocar un producto abre (o cierra) su detalle de consulta debajo de su fila. Nada lleva a Capturar
+   por sí solo (antes: capIrCategoria) */
 document.addEventListener('click', ev => {
-  const t = ev.target; if (!t.closest) return;
+  const t = ev.target; if (!t.closest || t.closest('#det')) return;
+  const pr = t.closest('#tab-dist tr[data-res-p]');
+  if (pr) {
+    const s = window.getSelection && String(window.getSelection()); if (s && s.length > 1 && !t.closest('button')) return;      // seleccionar texto no abre el detalle
+    const b = pr.querySelector('[data-res-det]'); if (b && !t.closest('button')) b.focus({ preventScroll: true });
+    detAlternar(pr.dataset.resP, { lectura: true, fila: true }); return;
+  }
   const tr = t.closest('#tab-dist tr[data-res-cat]'); if (!tr || t.closest('.ui-aviso-i')) return;
-  capIrCategoria(tr.dataset.resCat);
+  resCatAlternar(tr.dataset.resCat);
 });
 /* "Ver más": la precisión del forecast anterior por clase (antes, la 4.ª tarjeta y la última columna de Distribuidores) */
 function pintarPrecision() {
@@ -2461,9 +2537,34 @@ function k95Est(p, c, m) {
   if (k95ConFc(p)) { const f = c.calc && c.calc.fc; return f && f[m] != null ? f[m] / u : null; }
   return c.cod === p.principal && p.alg && p.alg[m] != null ? p.alg[m] / u : null;      // datos sin calc.fc: el del producto en el código principal
 }
-function k95Vs(p, c) { let k = 0, e = 0, hay = false; mkCon(p).forEach(m => { const x = k95Est(p, c, m); if (x != null) { hay = true; e += x; } k += kamU(c, m); }); return hay && e > 0 ? k / e - 1 : null; }      // 0.9.16: sin los meses sin forecast todavía
 const k95PzMes = (p, m) => p.cap.reduce((a, c) => a + kamU(c, m) * (c.pzPorU || 0), 0);
-function k95VsProd(p) { let k = 0, e = 0, hay = false; p.cap.forEach(c => { const u = c.pzPorU || 0; mkCon(p).forEach(m => { const x = k95Est(p, c, m); if (x != null) { hay = true; e += x * u; } k += kamU(c, m) * u; }); }); return hay && e > 0 ? k / e - 1 : null; }
+/* 0.10.8 (pedido de la usuaria, 9-dic: "la visualización del forecast y del pronóstico mes a mes no queda clara") · debajo de cada casilla, en una
+   línea chica, el PEDIDO SUGERIDO y el ESTIMADO de ese mes, en la unidad de la casilla, con el glifo y el color de su serie en el gráfico
+   (glifoSerie + COL de BASE: barra verde y raya morada punteada). Tocar uno lo copia a ESE mes. Las cifras son las de siempre:
+   - estCas: un solo código de captura (el principal) = el estimado del producto ÷ su unidad (p.alg: el de la columna Estimado, el gráfico,
+     «Mes a mes» y «Usar estimado»); varios códigos = el de cada código (k95Est, calc.fc; el de «Ver más › Por código»).
+   - sugCas: el pedido sugerido del mes ÷ la unidad de la casilla, solo en el código principal (r92Cod), como el tooltip de la casilla. */
+const estCas = (p, c, m) => { if (p.cap.length > 1 || c.cod !== p.principal) return k95Est(p, c, m); const u = c.pzPorU; return !u || sinEst(p) || !p.alg || p.alg[m] == null ? null : p.alg[m] / u; };
+function sugCas(p, c, m) { if (typeof r92 !== 'function' || !r92(p) || !r92Cod(p, c)) return null; const f = r92Mes(p, m); return f && r92Calc(f) && f.sugeridoPz != null ? f.sugeridoPz / (c.pzPorU || 1) : null; }
+const CX_GL = { sug: () => glifoSerie({ tipo: 'sug', color: COL.sug }, true), est: () => glifoSerie({ tipo: 'dash', color: COL.alg }, true) };
+function cxPista(p, c, m, id) {
+  const s = sugCas(p, c, m), e = estCas(p, c, m); if (s == null && e == null) return '';
+  const un = plural(presDe(c)), b = (k, v, nom) => `<button type="button" class="cx-pb ${k}" data-cp="${k}" data-v="${Math.round(v)}" tabindex="-1" title="${esc(nom + ' de ' + mll(m) + ': ' + fN1(v) + ' ' + un + '. Toca para ponerlo en tu forecast de ' + ml(m) + (Math.round(v) !== v ? ' (' + fN(v) + ')' : ''))}">${CX_GL[k]()}<span class="vh">${nom.toLowerCase()} </span><span class="cx-pv">${fN1(v)}</span></button>`;
+  return `<span class="cx-pis" id="${id}">${s != null ? b('sug', s, 'Pedido sugerido') : ''}${s != null && e != null ? ' ' : ''}${e != null ? b('est', e, 'Estimado') : ''}</span>`;
+}
+/* crecimiento contra el año anterior (solo en títulos y en el detalle): con una base muy chica (el año anterior vendió menos de la décima parte)
+   el porcentaje no dice nada (+10 800 %): se dice que casi no vendía. v = venta3m() o { var, pzAnt } */
+const CREC_MAX = 9;      // más de ×10 = base muy chica
+const crecChica = v => v && v.var != null && v.var > CREC_MAX;
+const crecTit = (v, f, un) => !v || v.var == null ? '' : crecChica(v) ? ' · el año anterior casi no vendió (' + fN1((v.pzAnt || 0) / (f || 1)) + (un ? ' ' + un : ' pz') + ')' : ' · ' + flecha(v.var) + fP(v.var) + ' contra el año anterior';
+/* 0.10.8 · tu forecast se compara contra el estimado de los MISMOS meses (mkCon: sin los meses sin forecast todavía). Dice cuáles: corto = "ene–abr"
+   (vacío si son todos los de captura), largo = para el título o el detalle. ps: los productos que se suman (con estimado) */
+function cmpMeses(ps) {
+  const ms = [...new Set((ps.length ? ps : []).map(p => mkCon(p).join()))];
+  if (ms.length > 1) return { corto: 'meses con forecast', largo: 'los meses con forecast de cada producto', ms: null };
+  const m = ms.length ? ms[0].split(',').filter(Boolean) : MK.slice(), fuera = MK.filter(x => !m.includes(x));
+  return { corto: fuera.length && m.length ? fMeses(m, { anio: false }) : '', largo: fMeses(m) + (fuera.length ? ' (' + fMeses(fuera) + ' todavía sin forecast)' : ''), ms: m };
+}
 
 /* ---------- avisos (UX-1201b): 4 tipos con nombre; en la columna Aviso, un ícono con el conteo que despliega sus explicaciones ----------
    ⚠ posible error de unidades ("Es correcto" / "Corregir", app_9 › unid*) · ! para revisar · ? producto nuevo o sin compras · i nota.
@@ -2551,46 +2652,62 @@ function cxSug(p, u, c) {
   return { cj: 0, h: `<span class="cx-sg k-${esc(e.k)}" title="${esc(por)}"><span class="cx-sgv">${esc(K.t)}</span>${faltan ? `<small>faltan ${fN(faltan)} ${faltan === 1 ? 'caja' : 'cajas'}</small>` : ''}</span>` };
 }
 function cxCols() {      // anchos fijos: solo el producto se estira
-  return '40px minmax(200px,1fr) 96px 128px 112px repeat(' + MK.length + ',80px) 112px 64px';
+  return '40px minmax(200px,1fr) 96px 128px 136px repeat(' + MK.length + ',var(--cx-mes,96px)) 112px 64px';      // 0.10.8: meses de 96 px o más (casilla y, debajo, pedido sugerido y estimado: cxAnchoMes)
+}
+/* 0.10.8 · ancho del mes según las cifras de la pista de la lista: glifos, espacios y relleno (≈ 43 px) + 6,6 px por carácter de las dos cifras
+   (Inter 11 px, tabular-nums). Con cifras de 3 dígitos queda en 96 px; con miles (piezas) se ensancha hasta 128 px; el producto cede el lugar */
+function cxAnchoMes(ps) {
+  let mx = 0;
+  ps.forEach(p => p.cap.forEach(c => MK.forEach(m => { const s = sugCas(p, c, m), e = estCas(p, c, m), n = (s == null ? 0 : fN1(s).length) + (e == null ? 0 : fN1(e).length); if (n > mx) mx = n; })));
+  return Math.max(96, Math.min(128, Math.ceil((43 + mx * 6.6) / 4) * 4));
 }
 const cxCk = (p, est) => { const on = est === 'cerrado', nm = nombreProducto(p) + ' (' + p.clase + ')';
   return `<div class="c-ck" role="cell"><button type="button" role="checkbox" class="cx-ck${est === 'progreso' ? ' prog' : ''}" data-k72="${esc(p.id)}" aria-checked="${on}" aria-label="${esc('Listo: ' + nm)}" title="${esc(on ? k72CerradoTxt(p) + '. Desmárcalo para cambiar sus números.' : 'Márcalo cuando termines: se guarda y sus casillas quedan bloqueadas hasta que lo desmarques' + (est === 'progreso' ? ' (en progreso)' : ''))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg></button></div>`; };
+/* 0.10.8 · la casilla: celda limpia de hoja de cálculo (se nota al pasar el mouse, al entrar y al escribir) y debajo la pista del mes (cxPista) */
 function cxCasilla(p, c, m) {
-  const iid = 'g-' + sid(c.id) + '-' + m;
-  return `<div class="c-m" role="cell" data-c="${esc(c.id)}" data-m="${m}"><span class="mlab" aria-hidden="true">${ml(m)}</span><input class="inp${editado(c, m) ? ' ed' : ''}${k82SinGuardar(c, m) ? ' k82-sg' : ''}${unidCelda(p, c, m)}" id="${iid}" data-line="${esc(c.id)}" data-mes="${m}" inputmode="numeric" enterkeyhint="next" autocomplete="off"${editable(m) ? '' : ' readonly'} value="${esc(fCasilla(kamU(c, m)))}" aria-label="${esc(nombreProducto(p) + ' · ' + c.cod + ' · ' + mll(m))}"></div>`;
+  const iid = 'g-' + sid(c.id) + '-' + m, pis = cxPista(p, c, m, iid + '-p');
+  return `<div class="c-m" role="cell" data-c="${esc(c.id)}" data-m="${m}"><span class="mlab" aria-hidden="true">${ml(m)}</span><input class="inp${editado(c, m) ? ' ed' : ''}${k82SinGuardar(c, m) ? ' k82-sg' : ''}${unidCelda(p, c, m)}" id="${iid}" data-line="${esc(c.id)}" data-mes="${m}" inputmode="numeric" enterkeyhint="next" autocomplete="off"${editable(m) ? '' : ' readonly'} value="${esc(fCasilla(kamU(c, m)))}" aria-label="${esc(nombreProducto(p) + ' · ' + c.cod + ' · ' + mll(m))}"${pis ? ` aria-describedby="${iid}-p"` : ''}>${pis}</div>`;
 }
-function cxV3(p, u) {
+/* contenido de las celdas de un producto ([html, título]): la grilla de Capturar y la lista de consulta del Resumen (app_2a) usan las mismas.
+   0.10.8: sin el % de crecimiento debajo de la venta ni el % contra el estimado debajo del estimado (quedan en el título y en el detalle) */
+const cxU = p => p.cap.length > 1 ? fac(p) : ((p.cap[0] || {}).pzPorU || 1);      // unidad de la fila: la de su casilla (varios códigos: la del producto)
+function cxV3In(p, u) {
   const v = venta3m(p);
-  if (!(v.pz > 0) && !(v.pzAnt > 0)) return `<div class="c-v3 n" role="cell" data-l="Venta 3M" title="${esc('Sin venta en ' + v.etiqueta)}">${p.esNuevo ? '<span class="cx-na">nuevo</span>' : fN1(0)}</div>`;
-  return `<div class="c-v3 n" role="cell" data-l="Venta 3M" title="${esc('Venta de ' + v.etiqueta + ': ' + fN(v.pz) + ' pz' + (v.nota ? ' · ' + v.nota : ''))}"><b>${fN1(v.pz / u)}</b><small class="${cls3(v.var)}">${v.var == null ? (p.esNuevo ? 'nuevo' : '') : flecha(v.var) + fP(v.var)}</small></div>`;
+  if (!(v.pz > 0) && !(v.pzAnt > 0)) return [p.esNuevo ? '<span class="cx-na">nuevo</span>' : fN1(0), 'Sin venta en ' + v.etiqueta];
+  return [`<b>${fN1(v.pz / u)}</b>`, 'Venta de ' + v.etiqueta + ': ' + fN(v.pz) + ' pz' + crecTit(v) + (v.nota ? ' · ' + v.nota : '')];
 }
-function cxDi(p) {
-  const r = reglaInventario(p.clase);
-  if (!p.inv) return `<div class="c-di n" role="cell" data-l="Días" title="Sin reporte de inventario de este producto">${cxNa}</div>`;
-  return `<div class="c-di n" role="cell" data-l="Días">${htmlInv(dias(p), r, { corto: true, viejo: invViejo(p.clase), sinDias: 'sin venta' })}</div>`;
+function cxDiIn(p) {
+  if (!p.inv) return [cxNa, 'Sin reporte de inventario de este producto'];
+  return [htmlInv(dias(p), reglaInventario(p.clase), { corto: true, viejo: invViejo(p.clase), sinDias: 'sin venta' }), ''];
 }
-function cxEs(p, u) {
-  if (sinEst(p)) return `<div class="c-es n" role="cell" data-l="Estimado" title="${esc(p.porQueEstimado || 'sin pronóstico estimado')}">${cxNa}<small class="flat">sin estimado</small></div>`;
-  return `<div class="c-es n" role="cell" data-l="Estimado" title="${esc('Pronóstico estimado de ' + rango(MK) + (estLanz(p) ? ' (de lanzamiento)' : '') + '; debajo, tu forecast contra el estimado')}"><b>${fN1(algPz6(p) / u)}</b><small data-gd="${esc(p.id)}">${difHtml(k95VsProd(p), p)}</small></div>`;
+function cxEsIn(p, u) {
+  if (sinEst(p)) return [`${cxNa}<small class="flat">sin estimado</small>`, p.porQueEstimado || 'sin pronóstico estimado'];
+  return [`<b>${fN1(algPz6(p) / u)}</b>`, 'Pronóstico estimado de ' + rango(MK) + (estLanz(p) ? ' (de lanzamiento)' : '') + '. El de cada mes va debajo de su casilla; tu forecast contra el estimado, en el detalle'];
 }
-/* fila del producto: un código = sus casillas; varios = el total de sus códigos por mes (los códigos van debajo) */
+const cxCel = (cls, l, [h, t]) => `<div class="${cls} n" role="cell" data-l="${l}"${t ? ` title="${esc(t)}"` : ''}>${h}</div>`;
+const cxV3 = (p, u) => cxCel('c-v3', 'Venta 3M', cxV3In(p, u));
+const cxDi = p => cxCel('c-di', 'Días', cxDiIn(p));
+const cxEs = (p, u) => cxCel('c-es', 'Estimado', cxEsIn(p, u));
+/* fila del producto: un código = sus casillas. Varios códigos (0.10.8, "bloque sin suma"): la fila del producto es el encabezado del bloque (nombre,
+   venta, días, estimado, pedido y aviso, en la unidad del producto) SIN números por mes: no se suman códigos de unidades distintas; cada código va
+   debajo con sus casillas y su pista, en su unidad */
 function cxFilaProd(p) {
-  const multi = p.cap.length > 1, c0 = p.cap[0], u = multi ? fac(p) : (c0.pzPorU || 1), est = k72Estado(p), nm = nombreProducto(p);
+  const multi = p.cap.length > 1, c0 = p.cap[0], u = cxU(p), est = k72Estado(p), nm = nombreProducto(p);
   const meta = multi ? `<span class="upill ${u > 1 ? 'emp' : 'pz'}">${esc(uNom(p))}</span><span class="cx-cd">${p.cap.length} códigos</span>` : `${k94UPill(c0)}<span class="cx-cd">${esc(c0.cod)}</span>`;
-  const ms = multi ? MK.map(m => `<div class="c-m cx-tot n" role="cell"><span class="mlab" aria-hidden="true">${ml(m)}</span><b data-gm="${m}">${fN1(k95PzMes(p, m) / u)}</b></div>`).join('') : MK.map(m => cxCasilla(p, c0, m)).join('');
+  const ms = multi ? MK.map(() => '<div class="c-m cx-vac" role="cell"></div>').join('') : MK.map(m => cxCasilla(p, c0, m)).join('');
   const sg = cxSug(p, u, multi ? p.princ : c0);
   return `<div class="cr fp${multi ? ' multi' : ''}" role="row" data-gp="${esc(p.id)}">${cxCk(p, est)}`
     + `<div class="c-p" role="rowheader"><button type="button" class="cx-nm" data-cap-det="${esc(p.id)}" aria-expanded="${S.abierto === p.id}" aria-controls="det" title="${esc(nm + ' · ' + p.clase + (S.abierto === p.id ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle debajo de la fila'))}">${esc(nm)}</button><span class="cx-meta">${meta}${S.dist === 'TODOS' && D.clases.length > 1 ? `<span class="cx-cl">${esc(p.clase)}</span>` : ''}${pillNuevo(p)}</span></div>`
     + cxV3(p, u) + cxDi(p) + cxEs(p, u) + `<div class="ms">${ms}</div>`
     + `<div class="c-sg n" role="cell" data-l="Pedido ${esc(ml(cxSugMes()))}">${sg.h}</div><div class="c-av" role="cell" data-ga="${esc(p.id)}">${k95Avisos(p) || cxNa}</div></div>`;
 }
+/* 0.10.8: la fila de un código solo trae lo suyo (código, unidad, nombre y sus casillas con su pista); las demás celdas quedan vacías, sin rayas
+   de relleno. Su estimado total y su % contra el estimado están en el detalle › Ver más › Por código */
 function cxFilaCod(p, c) {
-  let e = 0, hay = false; MK.forEach(m => { const x = k95Est(p, c, m); if (x != null) { hay = true; e += x; } });
   return `<div class="cr sub" role="row" data-gp="${esc(p.id)}"><div class="c-ck" role="cell"></div>`
     + `<div class="c-p" role="rowheader" title="${esc(nombreCodigo(c) + (c.cod === p.principal ? ' · código principal' : ''))}"><span class="cx-cod">${esc(c.cod)}</span>${k94UPill(c)}<span class="cx-cn">${esc(nombreCodigo(c))}</span></div>`
-    + `<div class="c-v3 n" role="cell">${cxNa}</div><div class="c-di n" role="cell">${cxNa}</div>`
-    + `<div class="c-es n" role="cell" data-l="Estimado">${hay ? `<b>${fN1(e)}</b><small data-vs="${esc(c.id)}">${difHtml(k95Vs(p, c), p)}</small>` : cxNa}</div>`
-    + `<div class="ms">${MK.map(m => cxCasilla(p, c, m)).join('')}</div><div class="c-sg n" role="cell">${cxNa}</div><div class="c-av" role="cell">${cxNa}</div></div>`;
+    + '<div class="c-v3" role="cell"></div><div class="c-di" role="cell"></div><div class="c-es" role="cell"></div>'
+    + `<div class="ms">${MK.map(m => cxCasilla(p, c, m)).join('')}</div><div class="c-sg" role="cell"></div><div class="c-av" role="cell"></div></div>`;
 }
 function cxProd(p) {
   const u = unidHtml(p, 'g');
@@ -2631,8 +2748,8 @@ function cxCab(L) {
   return `<div class="cr cab" role="row"><div class="c-ck" role="columnheader" title="Marca cada producto cuando termines">Listo</div><div class="c-p" role="columnheader"><span>Producto <span class="cx-cm">· ${fN(L.length)}</span></span></div>`
     + `<div class="c-v3 n" role="columnheader" title="${esc('Venta de los 3 últimos meses completos: ' + v.etiqueta + (v.nota ? ' · ' + v.nota : ''))}">Venta 3M<small>${esc(v.mixto ? '3 meses' : fMeses(v.meses))}</small></div>`
     + `<div class="c-di n" role="columnheader" title="Días de inventario contra el mínimo, el objetivo y el máximo del ${esc(palabraClase({ min: true }))}">Días<small>de inventario</small></div>`
-    + `<div class="c-es n" role="columnheader" title="${esc('Pronóstico estimado de ' + rango(MK) + ' y, debajo, tu forecast contra el estimado')}">Estimado<small>${esc(fMeses(MK))}</small></div>`
-    + `<div class="ms"><span class="cx-mt" aria-hidden="true">Tu forecast</span>${MK.map(x => `<div class="c-m n" role="columnheader" title="${esc(mll(x) + ': tu forecast')}"><span class="vh">Tu forecast </span>${esc(ml(x))}</div>`).join('')}</div>`
+    + `<div class="c-es n" role="columnheader" title="${esc('Pronóstico estimado de ' + rango(MK) + '. En las categorías y el total, debajo, tu forecast contra el estimado de los mismos meses')}">Estimado<small>${esc(fMeses(MK))}</small></div>`
+    + `<div class="ms"><span class="cx-mt" aria-hidden="true">Tu forecast <span class="cx-mtl">· debajo: ${CX_GL.sug()} pedido sugerido ${CX_GL.est()} estimado</span></span>${MK.map(x => `<div class="c-m n" role="columnheader" title="${esc(mll(x) + ': tu forecast; debajo de cada casilla, el pedido sugerido y el estimado de ese mes (tócalos para copiarlos)')}"><span class="vh">Tu forecast </span>${esc(ml(x))}</div>`).join('')}</div>`
     + `<div class="c-sg n" role="columnheader" title="${esc('Pedido sugerido de ' + mll(m) + ' (el mismo de Resumen), en cajas de Brinova')}">Pedido sugerido<small>${esc(ml(m))}</small></div>`
     + `<div class="c-av" role="columnheader">Aviso</div></div>`;
 }
@@ -2642,9 +2759,10 @@ function pintarGrid() {
   const L = listaCaptura(), lim = L.slice(0, S.capLim), g = $('#grid'); if (!g) return;
   filasGrid = []; prodGrid = lim; tipOcultar(0);
   g.classList.add('cx'); g.style.setProperty('--cx-cols', cxCols()); g.style.setProperty('--cx-n', MK.length);
+  { const am = cxAnchoMes(lim); g.style.setProperty('--cx-mes', am + 'px'); g.style.setProperty('--cx-min', (716 + MK.length * (am - 8)) + 'px'); }      // 0.10.8: ancho del mes (y mínimo de la grilla en escritorio angosto)
   S._nLista = L.length;
   let h = cxCab(L);
-  detAparcar();      // 0.10.6: el detalle en línea sale de la grilla antes de repintarla (detReubicar lo vuelve a poner debajo de su fila)
+  if (!DET.lectura) detAparcar();      // 0.10.6: el detalle en línea sale de la grilla antes de repintarla (detReubicar lo vuelve a poner debajo de su fila) · 0.10.8: el de consulta vive en el Resumen
   k95Grupos(lim).forEach(([k, ps]) => {
     h += `<div class="k95-cat" data-cat="${esc(k)}">${cxSuma(k, ps, 'cat-r', 'Subtotal de ' + nombreCat(k) + ' en ' + monTxt() + ' a precio de lista')}<div class="k95-cps"${K95CAT[k] ? ' hidden' : ''}>`;
     ps.forEach(p => { h += cxProd(p); });
@@ -2655,7 +2773,7 @@ function pintarGrid() {
   g.innerHTML = h;
   GEL.clear(); g.querySelectorAll('.pr').forEach(e => GEL.set(e.dataset.g, e)); K94SUC.clear();
   CEL.clear(); g.querySelectorAll('.cat-r').forEach(e => CEL.set(e.dataset.catr, e));
-  detReubicar();      // 0.10.6: el detalle en línea vuelve debajo de su fila (o se cierra si la fila ya no está)
+  if (!DET.lectura) detReubicar();      // 0.10.6: el detalle en línea vuelve debajo de su fila (o se cierra si la fila ya no está)
   cxPintado++;
   pieGrid(); pintarResumenCap();
 }
@@ -2667,15 +2785,16 @@ function pieGrid() {
   const ms = MK.filter(m => { const e = estadoMes(m); return e === 'abierto' || e === 'curso'; }), cat = new Map(), tot = { _v: 0 };
   filasGrid.forEach(id => { const L = LINES[id]; if (!L) return; const { p, c } = L, pr = precioU(p, c); if (!pr) return; const k = catDe(p); if (!cat.has(k)) cat.set(k, { _v: 0 });
     const o = cat.get(k); ms.forEach(m => { const v = kamU(c, m) * pr; o[m] = (o[m] || 0) + v; tot[m] = (tot[m] || 0) + v; if (estadoMes(m) === 'abierto') { o._v += v; tot._v += v; } }); });
-  const ec = new Map(); let ecT = 0;      // estimado de los mismos meses (sin los meses sin forecast todavía), para comparar
-  prodGrid.forEach(p => { if (sinEst(p)) return; const x = pv(p, algCmp(p)); ec.set(catDe(p), (ec.get(catDe(p)) || 0) + x); ecT += x; });
-  const poner = (e, o, est) => {
+  const ec = new Map(), ecM = new Map(); let ecT = 0;      // estimado de los mismos meses (sin los meses sin forecast todavía), para comparar
+  prodGrid.forEach(p => { if (sinEst(p)) return; const x = pv(p, algCmp(p)), k = catDe(p); ec.set(k, (ec.get(k) || 0) + x); ecT += x; if (!ecM.has(k)) ecM.set(k, []); ecM.get(k).push(p); });
+  /* 0.10.8: el % dice contra qué meses compara (con un mes sin forecast todavía, p. ej. "· ene–abr"); el estimado de arriba es el de todos los meses */
+  const poner = (e, o, est, ps) => {
     e.querySelectorAll('[data-cm]').forEach(x => { const m = x.dataset.cm, v = ms.includes(m) ? o[m] || 0 : null; const t = v == null ? '' : fC(v); if (x.textContent !== t) x.textContent = t; x.dataset.v = v == null ? '' : Math.round(v * 100) / 100; });
     const cv = e.querySelector('[data-cv]'); if (cv) { const t = fC(o._v); if (cv.textContent !== t) cv.textContent = t; cv.dataset.v = Math.round(o._v * 100) / 100; }
-    const cd = e.querySelector('[data-cd]'); if (cd) { const h = est > 0 ? `tú ${difHtml(o._v / est - 1)}` : ''; if (cd.innerHTML !== h) cd.innerHTML = h; }
+    const cd = e.querySelector('[data-cd]'); if (cd) { const c = cmpMeses(ps || []), h = est > 0 ? `<span title="${esc('Tu forecast contra el estimado de ' + c.largo + ' (' + fC(est) + ')')}">tú ${difHtml(o._v / est - 1)}${c.corto ? `<span class="cx-cmp"> · ${esc(c.corto)}</span>` : ''}</span>` : ''; if (cd.innerHTML !== h) cd.innerHTML = h; }
   };
-  CEL.forEach((e, k) => poner(e, cat.get(k) || { _v: 0 }, ec.get(k) || 0));
-  const pie = g.querySelector('.cr.pie'); if (pie) poner(pie, tot, ecT);
+  CEL.forEach((e, k) => poner(e, cat.get(k) || { _v: 0 }, ec.get(k) || 0, ecM.get(k)));
+  const pie = g.querySelector('.cr.pie'); if (pie) poner(pie, tot, ecT, [...ecM.values()].flat());
 }
 /* refresco de UN producto mientras se escribe (app_9 › refrescarGrupo): solo dentro de su bloque */
 function k94Refrescar(p) {
@@ -2684,13 +2803,23 @@ function k94Refrescar(p) {
   g.querySelectorAll('[data-ga]').forEach(x => { const h = k95Avisos(p) || cxNa; if (x.innerHTML !== h) x.innerHTML = h; });
   g.querySelectorAll('[data-gao]').forEach(x => { const o = uxAvOtros(p); x.hidden = !o; x.firstElementChild.innerHTML = o; });
   if (!g.querySelector('[data-uxav]') && UXAV.ab[p.id]) { delete UXAV.ab[p.id]; uxAvGuardar(); g.classList.add('ux-avc'); }      // un aviso resuelto se cierra solo
-  g.querySelectorAll('[data-vs]').forEach(x => { const L = LINES[x.dataset.vs]; if (L) x.innerHTML = difHtml(k95Vs(p, L.c), p); });
-  if (p.cap.length > 1) g.querySelectorAll('[data-gm]').forEach(x => { x.textContent = fN1(k95PzMes(p, x.dataset.gm) / f); });
-  const gd = g.querySelector('[data-gd]'); if (gd) gd.innerHTML = difHtml(k95VsProd(p), p);
   const ck = g.querySelector('.cx-ck'); if (ck) ck.classList.toggle('prog', k72Estado(p) === 'progreso');
 }
+/* 0.10.8 · tocar el pedido sugerido o el estimado de debajo de una casilla lo copia a ESE mes (el mismo camino que escribirlo: setKam, sin guardar
+   hasta tocar Guardar). Solo mouse o toque (tabindex=-1: Tab sigue de casilla en casilla); con el teclado, el número se lee en la casilla
+   (aria-describedby) y «Usar estimado» del detalle copia todos los meses */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('#grid [data-cp]'); if (!b) return;
+  const cel = b.closest('.c-m'), L = cel && LINES[cel.dataset.c]; if (!L) return;
+  const { p, c } = L, m = cel.dataset.m, v = +b.dataset.v;
+  if (VENCIDO || k72Cerrado(p) || k72SoloLectura() || !editable(m)) { toast(k72Cerrado(p) ? 'El producto está listo: desmarca «Listo» para cambiarlo' : k72SoloLectura() ? k72PorQue() : 'Este mes no se captura'); return; }
+  setKam(c.id, m, v);
+  const i = cel.querySelector('.inp'); if (i) { i.value = fCasilla(v); i.classList.toggle('ed', editado(c, m)); i.classList.toggle('k82-sg', k82SinGuardar(c, m)); }
+  totFila(c.id); pieGrid(); refrescarGrupo(p); refrescarResumen();
+  toast(`${b.dataset.cp === 'sug' ? 'Pedido sugerido' : 'Estimado'} de ${ml(m)} en tu forecast: ${fN(v)} ${plural(presDe(c))} (sin guardar)`);
+});
 /* ganchos de BASE (app_9 › vista y refrescarResumen) */
-function pintarCapturar() { cxCabecera(); pintarGrid(); if (S.abierto && detVisible()) pintarDetalle(PID[S.abierto]); }
+function pintarCapturar() { if (S.abierto && DET.lectura) cerrar({ sinFoco: true }); cxCabecera(); pintarGrid(); if (S.abierto && detVisible()) pintarDetalle(PID[S.abierto]); }      // 0.10.8: el detalle de consulta del Resumen se cierra al venir a Capturar
 function refrescarCapturar() {
   const todos = !K94SUC.size || K94SUC.has('*'), ps = todos ? prodGrid : prodGrid.filter(p => K94SUC.has(p.id)); K94SUC.clear();
   pieGrid(); ps.forEach(refrescarGrupo); pintarResumenCap();
@@ -2777,7 +2906,7 @@ document.addEventListener('click', ev => {
   if (t.closest('[data-cap-juntar]')) { S.capJuntar = !S.capJuntar; capRepintar('[data-cap-juntar]'); return; }
   const fb = t.closest('[data-ocfil]'); if (fb) { S.ocFil = fb.dataset.ocfil; capRepintar(`[data-ocfil="${fb.dataset.ocfil}"]`); }
 });
-/* Resumen › "Por categoría": tocar una categoría lleva a Capturar con esa categoría abierta (y a la vista) */
+/* lleva a Capturar con una categoría abierta (y a la vista). 0.10.8: el Resumen › "Por categoría" ya no la usa (despliega la categoría ahí mismo) */
 function capIrCategoria(k) {
   if (S.capCat && S.capCat !== k) S.capCat = '';
   delete K95CAT[k]; try { localStorage.setItem(LS_K95, JSON.stringify(K95CAT)); } catch (e) { }
@@ -2859,7 +2988,7 @@ function tipHtml(id, m) {
   const fila = (k, x) => `<div class="tr"><span>${k}</span><b>${x}</b></div>`;
   let h = `<div class="tt">${esc(nombreProducto(p))}<small>${esc(c.cod)} · ${esc(mll(m))} · ${esc(EST_C[e])}</small></div>`;
   h += fila(cap ? 'Tu forecast' : m < MC ? 'Forecast registrado' : 'Forecast vigente', v == null ? '—' : fN(v) + ' ' + esc(un) + (u > 1 && v ? ' = ' + fN(v * u) + ' pz' : ''));
-  const es = k95Est(p, c, m); h += fila('Pronóstico estimado', es == null ? '—' : fN1(es));
+  const es = estCas(p, c, m); h += fila('Pronóstico estimado', es == null ? '—' : fN1(es));      // 0.10.8: el mismo de la pista de la casilla
   if (cap) h += fila('Forecast anterior', vg == null ? (CAL && (CAL.mesesSinFormulario || []).includes(m) ? 'sin formulario previo' : '—') : fN(vg));
   if (e === 'real') { if (pc) h += fila('Venta real', fN1((p.real[m] || 0) / u)); const s0 = siU(p, c, m); if (s0 != null) h += fila('Sell in', fN1(s0)); }
   if (e === 'curso') { const av = c.avanceU != null ? c.avanceU : (pc && p.avanceSellInPz && p.avanceSellInPz[m] != null ? p.avanceSellInPz[m] / u : null); if (av != null) h += fila('Facturado al ' + esc(fFecha(D.avanceHasta)), fN1(av)); }
@@ -2917,11 +3046,160 @@ function nucleo3D() {
     const [THREE, oc] = await Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]);      // import map de la plantilla
     return (tres = { THREE, OrbitControls: oc.OrbitControls });
   }
+/* 0.10.7 (9-dic-2026, pedido de la usuaria: "a la animación agrega los pallets, estima su espacio ocupado y agrega un porcentaje máximo de
+   utilización del 95 %"): tarimas en el piso (una capa) y las cajas encima. La MISMA cuenta que fcst/tarimas.py (acomodo_piso, capacidad),
+   en milímetros enteros: el motor y el dibujo dan las mismas tarimas por contenedor.
+   acomodoPiso(L, W, a, b): carriles a lo largo (n1 con la tarima a lo largo + n2 de costado, n1·b + n2·a ≤ W) o hileras de costado
+   (m1 de fondo a + m2 de fondo b ≤ L); la primera con más tarimas. pos = [{x0, z0, l, w}] (mm; x desde el fondo, z desde la pared lejana),
+   en un orden de pintado válido (lo de atrás primero: si dos tarimas se solapan a lo largo, la de menor z; si se solapan a lo ancho, la de
+   menor x), y entre las que se pueden, del fondo a la puerta (así también se cargan). */
+function acomodoPiso(L, W, a, b) {
+  L = Math.round(L); W = Math.round(W); a = Math.round(a); b = Math.round(b);
+  if (!(L > 0 && W > 0 && a > 0 && b > 0)) return { n: 0, pos: [], texto: '' };
+  const q = (x, y) => Math.floor(x / y);
+  let f = null;
+  for (let n2 = 0; n2 <= q(W, a); n2++) { const n1 = q(W - n2 * a, b), n = n1 * q(L, a) + n2 * q(L, b); if (!f || n > f.n) f = { n, fam: 'carriles', na: n1, nb: n2 }; }
+  for (let m2 = 0; m2 <= q(L, b); m2++) { const m1 = q(L - m2 * b, a), n = m1 * q(W, b) + m2 * q(W, a); if (n > f.n) f = { n, fam: 'hileras', na: m1, nb: m2 }; }
+  const ps = [];
+  if (f.fam === 'carriles') {      // carriles a lo largo, centrados a lo ancho; cada uno desde el fondo
+    let z = (W - (f.na * b + f.nb * a)) / 2;
+    for (let i = 0; i < f.na; i++, z += b) for (let j = 0; j < q(L, a); j++) ps.push({ x0: j * a, z0: z, l: a, w: b });
+    for (let i = 0; i < f.nb; i++, z += a) for (let j = 0; j < q(L, b); j++) ps.push({ x0: j * b, z0: z, l: b, w: a });
+  } else {      // hileras de costado, desde el fondo; cada una centrada a lo ancho
+    let x = 0;
+    for (let i = 0; i < f.na; i++, x += a) { const k = q(W, b), z0 = (W - k * b) / 2; for (let j = 0; j < k; j++) ps.push({ x0: x, z0: z0 + j * b, l: a, w: b }); }
+    for (let i = 0; i < f.nb; i++, x += b) { const k = q(W, a), z0 = (W - k * a) / 2; for (let j = 0; j < k; j++) ps.push({ x0: x, z0: z0 + j * a, l: b, w: a }); }
+  }
+  // orden de pintado (topológico) con preferencia del fondo a la puerta
+  const n = ps.length, ant = ps.map(() => []), gr = new Int32Array(n), sol = (a0, a1, b0, b1) => a0 < b1 - 0.5 && b0 < a1 - 0.5;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const A = ps[i], B = ps[j]; let d = 0;
+    if (sol(A.x0, A.x0 + A.l, B.x0, B.x0 + B.l)) d = A.z0 < B.z0 ? 1 : -1;
+    else if (sol(A.z0, A.z0 + A.w, B.z0, B.z0 + B.w)) d = A.x0 < B.x0 ? 1 : -1;
+    if (d > 0) { ant[i].push(j); gr[j]++; } else if (d < 0) { ant[j].push(i); gr[i]++; }
+  }
+  const pos = [], listo = []; for (let i = 0; i < n; i++) if (!gr[i]) listo.push(i);
+  while (listo.length) {
+    listo.sort((i, j) => ps[i].x0 - ps[j].x0 || ps[i].z0 - ps[j].z0); const i = listo.shift(); pos.push(ps[i]);
+    ant[i].forEach(j => { if (!--gr[j]) listo.push(j); });
+  }
+  const t = (c, k, s1, s2) => c ? `${c} ${c === 1 ? s1 : s2} de ${k}` : '';
+  const texto = f.fam === 'carriles' ? [t(f.na, q(L, a), 'fila', 'filas') + (f.na ? ' a lo largo' : ''), t(f.nb, q(L, b), 'fila', 'filas') + (f.nb ? ' de costado' : '')].filter(Boolean).join(' + ')
+    : [t(f.na, q(W, b), 'hilera', 'hileras') + (f.na ? ' a lo ancho' : ''), t(f.nb, q(W, a), 'hilera', 'hileras') + (f.nb ? ' giradas' : '')].filter(Boolean).join(' + ');
+  return { n: f.n, pos, texto };
+}
+/* capacidad de cajas de un contenedor (m³), la misma cuenta del motor: mín(tarimas × largo × ancho × (alto − alto de la tarima), tope × volumen
+   − tarimas). T = {largoM, anchoM, altoM, utilMax}; nTar = tarimas del libro (vacío = las que caben). Solo para datos que no traen m3Util. */
+function capacidadK(k, T, nTar) {
+  if (!T || !(T.utilMax > 0)) return null;
+  const a = T.largoM * 1000, b = T.anchoM * 1000, h = T.altoM * 1000, aco = acomodoPiso(k.largo, k.ancho, a, b), n = nTar > 0 ? nTar : aco.n;
+  const vol = k.largo * k.ancho * k.alto / 1e9, geo = n * a * b * Math.max(k.alto - h, 0) / 1e9, tope = T.utilMax * vol - n * a * b * h / 1e9;
+  return { tarimas: n, tarimasQueCaben: aco.n, m3Geometria: geo, m3Tope: Math.max(tope, 0), m3Util: Math.max(Math.min(geo, tope), 0), manda: geo <= tope ? 'geometria' : 'utilizacion' };
+}
+/* 0.10.7: cajas sobre tarimas. cfg = { tarima: {largoM, anchoM, altoM, utilMax}, tarimas (las que se usan; vacío = las que caben), vMax (m³ de
+   cajas por contenedor: los m³ útiles del motor, o los de la orden con la tolerancia, sin pasar el tope) }. Cada tarima se llena como antes se
+   llenaba el contenedor (paredes → columnas → pilas, hasta el techo); se pasa a la siguiente tarima del fondo a la puerta; sin tarimas, con más
+   peso que la carga máxima o con más m³ que vMax se abre otro contenedor. Cada caja lleva tar (su tarima) y pw (su pared dentro de la tarima). */
+/* Cajas sin medidas reales (cubo de su m³ o tamaño estimado): sobre tarimas, el cubo casi nunca llena la tarima (cajas de 26 cm: 4 × 3 por
+   capa en 1,20 × 1,00 m, 65 % de la tarima), y el dibujo dejaba fuera un tercio de una orden que por m³ sí entra. Se dibujan con el MISMO m³
+   por caja y una forma que llena la tarima: largo = largo de la tarima ÷ nx, ancho = ancho ÷ nz y el alto que da el m³ (formaTarima: la menos
+   alargada, con proporción hasta maxAsp, que mejor llena el alto). Es tan estimada como el cubo (it.aTarima: "su m³, acomodado a la tarima");
+   las cajas con largo, ancho y alto de T_EMPAQUES no se tocan. */
+function formaTarima(v, a, b, Hb, maxAsp) {      // v: mm³ de una caja; a × b: tarima (mm); Hb: alto libre sobre la tarima
+  let best = null;
+  for (let nx = 1; nx <= 12; nx++) for (let nz = 1; nz <= 12; nz++) {
+    const l = a / nx, w = b / nz, h = v / (l * w); if (h > Hb || h < 40) continue;
+    const asp = Math.max(l, w, h) / Math.min(l, w, h), resto = (Hb - Math.floor(Hb / h) * h) / Hb, sc = asp <= maxAsp ? [0, resto, asp] : [1, asp, resto];
+    if (!best || sc[0] < best.sc[0] || (sc[0] === best.sc[0] && (sc[1] < best.sc[1] - 1e-9 || (Math.abs(sc[1] - best.sc[1]) < 1e-9 && sc[2] < best.sc[2])))) best = { l, w, h, sc };
+  }
+  return best;
+}
+const esEstimadaK = it => !!(it.cubo || it.estimada || it.medida === 'cubo' || it.medida === 'estimada');
+/* prueba 4 acomodos (forma hasta 1,6 o 2 de proporción × ordenadas por alto o por huella) y se queda con el que usa menos contenedores y deja
+   más cajas en el primero (unos milisegundos: 2.000–4.000 cajas por vez). Con cajas de medidas reales solo cambia el orden. */
+/* 0.10.7b (9-dic, "que se note el espacio real disponible y los pallets disponibles"): el espacio de un contenedor, la MISMA cuenta que
+   fcst/tarimas.py: todas las posiciones de tarima del tipo (las que caben o las de T_TARIMAS_CONTENEDOR) y el alto útil sobre cada una.
+   El alto útil es el techo (alto − tarima), salvo que el tope de uso mande (53' DRY VAN): entonces es el alto que deja las cajas en el
+   95 % del volumen con todas las tarimas = tope ÷ (tarimas × largo × ancho). Las cajas nunca pasan ese alto, así el dibujo y la cuenta coinciden. */
+function espacioTarimas(k, cfg) {
+  const T = cfg.tarima, a = T.largoM * 1000, b = T.anchoM * 1000, hT = T.altoM * 1000, Hb = k.alto - hT, aco = acomodoPiso(k.largo, k.ancho, a, b);
+  const pos = aco.pos.slice(0, cfg.tarimas > 0 ? Math.min(cfg.tarimas, aco.pos.length) : aco.pos.length), nP = pos.length;
+  const vol = k.largo * k.ancho * k.alto, tope = (T.utilMax > 0 ? T.utilMax : 1) * vol - nP * a * b * hT, geo = nP * a * b * Hb;
+  const limita95 = nP > 0 && tope < geo * (1 - 1e-6), hUtil = limita95 ? Math.max(0, tope / (nP * a * b)) : Hb;
+  return { a, b, hT, Hb, aco, pos, hUtil, limita95 };
+}
+function empacarTarimas(items, k, cfg) {
+  const E = espacioTarimas(k, cfg), hay = items.some(esEstimadaK);
+  let mejor = null;
+  for (const mx of hay ? [1.6, 2] : [null]) for (const orden of ['alto', 'huella']) {
+    const its = items.map(it => { if (mx == null || !esEstimadaK(it)) return it; const f = formaTarima(it.largo * it.ancho * it.alto, E.a, E.b, E.hUtil, mx); return f ? Object.assign({}, it, { largo: f.l, ancho: f.w, alto: f.h, aTarima: true }) : it; });
+    its.sort(orden === 'alto' ? (x, y) => y.alto - x.alto || y.largo * y.ancho - x.largo * x.ancho : (x, y) => y.largo * y.ancho - x.largo * x.ancho || y.largo - x.largo || y.alto - x.alto);
+    const r = empacarEnTarimas(its, k, cfg, E), sc = [r.conts.length, -(r.conts[0] ? r.conts[0].cajas.length : 0), r.noCaben.length];
+    if (!mejor || sc[0] < mejor.sc[0] || (sc[0] === mejor.sc[0] && (sc[1] < mejor.sc[1] || (sc[1] === mejor.sc[1] && sc[2] < mejor.sc[2])))) mejor = { r, sc };
+  }
+  return mejor.r;
+}
+function empacarEnTarimas(items, k, cfg, E) {
+  const L = k.largo, W = k.ancho, H = k.alto, Pm = k.pesoMax || Infinity, T = cfg.tarima, a = E.a, b = E.b, hT = E.hT, Hb = E.hUtil;      // 0.10.7b: hasta el alto útil
+  const aco = E.aco, pos = E.pos;
+  const Vmax = cfg.vMax > 0 ? cfg.vMax * 1e9 : Infinity, conts = [], noCaben = []; let pw = 0;
+  const nuevo = () => ({ cajas: [], peso: 0, vol: 0, porItem: new Map(), ti: 0, est: [], usada: new Uint8Array(pos.length), tarimas: [] });
+  let cur = nuevo();
+  const cerrar = () => { if (cur.cajas.length) { cur.tarimas = pos.filter((p, i) => cur.usada[i]); delete cur.est; delete cur.usada; conts.push(cur); } cur = nuevo(); };
+  const cabeEn = (it, p) => it.alto <= Hb && ((it.largo <= p.l && it.ancho <= p.w) || (it.ancho <= p.l && it.largo <= p.w));
+  function enTarima(it, i) {
+    const p = pos[i], h = it.alto, ori = [[it.largo, it.ancho], [it.ancho, it.largo]].filter(([l, w]) => l <= p.l && w <= p.w && h <= Hb);
+    if (!ori.length) return false;
+    const poner = (l, w, x0, z0, y0, pared) => {
+      cur.cajas.push({ it, x: p.x0 + x0 + l / 2, y: hT + y0 + h / 2, z: -W / 2 + p.z0 + z0 + w / 2, l, w, h, tar: i, pw: pared });
+      cur.peso += it.peso; cur.vol += l * w * h; cur.porItem.set(it, (cur.porItem.get(it) || 0) + 1); cur.usada[i] = 1;
+    };
+    const pa = cur.est[i];
+    if (pa) {
+      const col = pa.cols[pa.cols.length - 1];
+      const o1 = ori.filter(([l, w]) => l <= pa.d && w <= col.w).sort((x, y) => y[1] - x[1])[0];      // 1) encima de la columna actual
+      if (o1 && col.y + h <= Hb) { poner(o1[0], o1[1], pa.x0, col.z0, col.y, pa.pw); col.y += h; return true; }
+      const o2 = ori.filter(([l, w]) => l <= pa.d && pa.z + w <= p.w).sort((x, y) => x[1] - y[1])[0];      // 2) columna nueva en la pared
+      if (o2) { pa.cols.push({ z0: pa.z, w: o2[1], y: h }); poner(o2[0], o2[1], pa.x0, pa.z, 0, pa.pw); pa.z += o2[1]; return true; }
+    }
+    // 3) pared nueva en la tarima: la orientación que más llena lo que queda de la tarima con esta caja (si empatan, la pared más delgada)
+    const x0 = pa ? pa.x0 + pa.d : 0, rl = p.l - x0, llena = ([l, w]) => (l <= rl ? Math.floor(rl / l) * l : 0) * Math.floor(p.w / w) * w;
+    const o3 = ori.slice().sort((x, y) => llena(y) - llena(x) || x[0] - y[0])[0];
+    if (x0 + o3[0] > p.l) return false;
+    cur.est[i] = { x0, d: o3[0], z: o3[1], cols: [{ z0: 0, w: o3[1], y: h }], pw: ++pw };
+    poner(o3[0], o3[1], x0, 0, 0, pw);
+    return true;
+  }
+  function colocar(it) {
+    if (!pos.some(p => cabeEn(it, p))) return false;
+    if ((cur.peso + it.peso > Pm || cur.vol + it.largo * it.ancho * it.alto > Vmax) && cur.cajas.length) cerrar();
+    for (;;) {
+      while (cur.ti < pos.length && !enTarima(it, cur.ti)) cur.ti++;
+      if (cur.ti < pos.length) return true;
+      if (!cur.cajas.length) return false;
+      cerrar();
+    }
+  }
+  items.forEach(it => { for (let r = 0; r < it.cajas; r++) if (!colocar(it)) { noCaben.push(it); break; } });
+  cerrar();
+  return { conts, noCaben, vol: L * W * H, k, tarima: { l: a, w: b, h: hT, v: a * b * hT, n: pos.length, nCaben: aco.n, acomodo: aco.texto, utilMax: T.utilMax, largoM: T.largoM, anchoM: T.anchoM, altoM: T.altoM,
+    pos, hUtil: E.hUtil, techo: E.Hb, limita95: E.limita95 } };      // 0.10.7b: todas las posiciones (con carga y libres) y el alto útil
+}
+/* uso de un contenedor del plan: tarimas usadas, % del volumen (cajas + tarimas) y el tope; null sin tarimas */
+function usoCont(plan, cont) {
+  const t = plan && plan.tarima; if (!t || !cont) return null;
+  const nT = (cont.tarimas || []).length;
+  return { tarimas: nT, de: t.n, libres: Math.max(0, t.n - nT), uso: (cont.vol + nT * t.v) / plan.vol, max: t.utilMax, m3Cajas: cont.vol / 1e9, m3Tarimas: nT * t.v / 1e9 };
+}
 /* plan de carga por paredes con columnas mixtas: una pared tiene la profundidad de su primera caja; dentro de la pared se arman columnas
    a lo ancho y cada columna se apila hasta la altura útil, mezclando productos si la caja cabe (más angosta y no más profunda que la pared).
-   Las cajas solo giran sobre su base (nunca se acuestan). Se carga del fondo hacia la puerta; con más peso que la carga máxima se abre otro contenedor. */
-function empacar(items, k, factor) {
-  const L = k.largo, W = k.ancho, H = k.alto, Pm = k.pesoMax || Infinity, conts = [], noCaben = [], Vutil = L * W * H * (factor || 1);      // factor de llenado de BI (T_PARAMETROS_EXPORTACION)
+   Las cajas solo giran sobre su base (nunca se acuestan). Se carga del fondo hacia la puerta; con más peso que la carga máxima se abre otro contenedor.
+   0.10.7: con cfg.tarima van sobre tarimas (empacarTarimas). Sin tarimas (datos que todavía no las traen) queda como antes: cfg = fracción del
+   volumen (número) o nada = todo el volumen. */
+function empacar(items, k, cfg) {
+  if (cfg && typeof cfg === 'object') { if (cfg.tarima && cfg.tarima.largoM > 0 && cfg.tarima.anchoM > 0 && cfg.tarima.altoM >= 0) return empacarTarimas(items, k, cfg); cfg = cfg.factor; }
+  const factor = +cfg > 0 && +cfg <= 1.2 ? +cfg : null;
+  const L = k.largo, W = k.ancho, H = k.alto, Pm = k.pesoMax || Infinity, conts = [], noCaben = [], Vutil = L * W * H * (factor || 1);
   const nuevo = () => ({ cajas: [], peso: 0, vol: 0, porItem: new Map(), pared: null, xFin: 0 });
   let cur = nuevo();
   const cerrar = () => { if (cur.cajas.length) conts.push(cur); cur = nuevo(); };
@@ -2963,11 +3241,14 @@ function empacar(items, k, factor) {
    · Zoom propio: deltaMode normalizado, exponencial (≈11 % por clic), Ctrl+rueda = pellizco, tope por evento, amortiguado por tiempo,
      hacia el cursor y con límites según el contenedor; la cámara nunca entra en la carga (tampoco al girar o pellizcar).
    · Cotas: líneas con flechas y texto en un SVG encima (--f-cota, halo), ocultas cuando quedan de canto. Tamaño del ResizeObserver. */
-function paredesDe(cajas) {      // empacar() agrega las cajas en orden de carga: pared (x) → columna (z) → pila (y)
-  const n = cajas.length, pared = new Int32Array(n), ini = []; let x0p = NaN;
-  for (let i = 0; i < n; i++) { const b = cajas[i], x0 = b.x - b.l / 2; if (!(Math.abs(x0 - x0p) < 0.5)) { ini.push(i); x0p = x0; } pared[i] = ini.length - 1; }
-  return { pared, ini, M: ini.length };
+function paredesDe(cajas) {      // empacar() agrega las cajas en orden de carga: pared (x) → columna (z) → pila (y); 0.10.7: con tarimas, el grupo es la tarima
+  const n = cajas.length, pared = new Int32Array(n), ini = [], conT = n > 0 && cajas[0].tar != null; let x0p = NaN;
+  for (let i = 0; i < n; i++) { const b = cajas[i], x0 = conT ? b.tar : b.x - b.l / 2; if (!(Math.abs(x0 - x0p) < 0.5)) { ini.push(i); x0p = x0; } pared[i] = ini.length - 1; }
+  return { pared, ini, M: ini.length, tarimas: conT };
 }
+const MADERA = { base: '#B98A57', tapa: '#D3AD7C', lado: '#A07246', frente: '#8E6239', borde: 'rgba(92,62,32,.55)',      // tarimas: un solo material, color madera
+  libre: '#EADBC2', libreTapa: '#EFE3CF', libreLado: '#DCC8A6', libreBorde: 'rgba(150,115,70,.45)' };      // 0.10.7b: tarima libre (madera clara)
+const ESPACIO_K = { linea: '#4E7489', relleno: '#8FB3C7', linea2D: 'rgba(78,116,137,.42)', relleno2D: 'rgba(143,179,199,.10)' };      // 0.10.7b: espacio útil sobre cada tarima
 const LLENADO = { dur: 3500, vuelo: 420 };      // duración total fija del llenado (ms) y de cada caja en vuelo
 function tiemposLlenado(n, par) {      // ms en que empieza cada caja (en orden de carga): una pared tras otra; dentro de la pared, columna y pila
   const t = new Float32Array(n), M = Math.max(1, par.M), gap = (LLENADO.dur - LLENADO.vuelo) / M;
@@ -3069,6 +3350,34 @@ function escena3D(T, el, plan, cont, ops) {
   }
   if (n) pintarColores();
   mesh.count = n; if (n) { mesh.computeBoundingSphere(); mesh.computeBoundingBox(); }      // con las posiciones FINALES
+  // ---- 0.10.7: tarimas con carga: UNA InstancedMesh con un solo material color madera, quietas desde el principio; no entran en el rayo del
+  // hover (solo las cajas) y la losa queda 1 cm adentro de cada lado para que se vea dónde termina cada una.
+  // 0.10.7b ("que se noten los pallets disponibles y el espacio real"): TODAS las posiciones del tipo. Libres = la misma losa en madera clara y
+  // translúcida (otra InstancedMesh). Sobre cada tarima, su espacio útil (1,20 × 1,00 × alto útil: hasta el techo o hasta el tope del 95 %):
+  // aristas finas en todas (UNA LineSegments con todas las aristas) y un relleno muy tenue solo en las libres (UNA InstancedMesh). El espacio es
+  // transparente y se pinta después de las cajas, sin escribir profundidad: no tapa la carga; las aristas que quedan detrás de las cajas no se ven.
+  const T3 = plan.tarima || null, tars = (cont && cont.tarimas) || [], nT = tars.length, hTm = ((T3 && T3.h) || 0) / 1000;
+  const todas = (T3 && T3.pos) || tars, conCarga = new Set(tars), libres = todas.filter(t => !conCarga.has(t)), nL = libres.length, hU = ((T3 && T3.hUtil) || 0) / 1000;
+  const cubo1 = new THREE.BoxGeometry(1, 1, 1);
+  let mTar = null, mLib = null, mEsp = null, lEsp = null;
+  const losas = (m, ts) => { ts.forEach((t, i) => { M4.makeScale(t.l / 1000 - 0.02, hTm - 0.004, t.w / 1000 - 0.02); M4.setPosition((t.x0 + t.l / 2) / 1000, hTm / 2, -Wm / 2 + (t.z0 + t.w / 2) / 1000); m.setMatrixAt(i, M4); }); m.instanceMatrix.needsUpdate = true; g0.add(m); };
+  if (nT && hTm > 0) { mTar = new THREE.InstancedMesh(cubo1, new THREE.MeshStandardMaterial({ color: MADERA.base, roughness: 0.95, metalness: 0 }), nT); losas(mTar, tars); }
+  if (nL && hTm > 0) { mLib = new THREE.InstancedMesh(cubo1, new THREE.MeshStandardMaterial({ color: MADERA.libre, roughness: 1, metalness: 0 }), nL); losas(mLib, libres); }
+  if (todas.length && hU > 0) {
+    const pe = new Float32Array(todas.length * 72), AR = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]; let o = 0;
+    for (const t of todas) {
+      const x0 = t.x0 / 1000 + 0.002, x1 = (t.x0 + t.l) / 1000 - 0.002, z0 = -Wm / 2 + t.z0 / 1000 + 0.002, z1 = -Wm / 2 + (t.z0 + t.w) / 1000 - 0.002, y0 = hTm, y1 = hTm + hU;
+      const c = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+      for (const [i, j] of AR) { pe.set(c[i], o); pe.set(c[j], o + 3); o += 6; }
+    }
+    const gE = new THREE.BufferGeometry(); gE.setAttribute('position', new THREE.BufferAttribute(pe, 3));
+    lEsp = new THREE.LineSegments(gE, new THREE.LineBasicMaterial({ color: ESPACIO_K.linea, transparent: true, opacity: 0.4, depthWrite: false })); lEsp.renderOrder = 2; g0.add(lEsp);
+    if (nL) {
+      mEsp = new THREE.InstancedMesh(cubo1, new THREE.MeshBasicMaterial({ color: ESPACIO_K.relleno, transparent: true, opacity: 0.05, depthWrite: false }), nL);
+      libres.forEach((t, i) => { M4.makeScale(t.l / 1000 - 0.004, hU, t.w / 1000 - 0.004); M4.setPosition((t.x0 + t.l / 2) / 1000, hTm + hU / 2, -Wm / 2 + (t.z0 + t.w / 2) / 1000); mEsp.setMatrixAt(i, M4); });
+      mEsp.instanceMatrix.needsUpdate = true; mEsp.renderOrder = 3; g0.add(mEsp);
+    }
+  }
   const finalDe = i => { const o = i * 16; A[o + 12] = fx[i]; A[o + 13] = fy[i]; A[o + 14] = fz[i]; };
   // ---- cámara y controles (mouse y táctil); la rueda la maneja zoom() más abajo
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -3090,8 +3399,8 @@ function escena3D(T, el, plan, cont, ops) {
   const dMinAhora = () => { Of.subVectors(camera.position, controls.target).normalize(); const t = salida(controls.target, Of); return Math.max(lim.dMin, t > 0 ? t + 0.25 : 0); };
   const esq = []; for (const x of [-Lm / 2 - dC, Lm / 2 + dC]) for (const y of [0, Hm]) for (const z of [-Wm / 2, Wm / 2 + dC]) esq.push(new THREE.Vector3(x, y, z));
   const camF = new THREE.PerspectiveCamera(), tg0 = new THREE.Vector3(0, Hm * 0.3, 0), dirF = new THREE.Vector3();
-  function encajar(v) {      // distancia a la que el contenedor y sus cotas entran con margen en ESTA pantalla (bisección sobre sus esquinas proyectadas)
-    dirF.set(...(vistas[v] || vistas['34'])).normalize(); camF.fov = camera.fov; camF.aspect = camera.aspect; camF.near = camera.near; camF.far = camera.far; camF.updateProjectionMatrix();
+  function encajar(v, asp) {      // distancia a la que el contenedor y sus cotas entran con margen en ESTA pantalla (bisección sobre sus esquinas proyectadas)
+    dirF.set(...(vistas[v] || vistas['34'])).normalize(); camF.fov = camera.fov; camF.aspect = asp || camera.aspect; camF.near = camera.near; camF.far = camera.far; camF.updateProjectionMatrix();
     let lo = Math.max(Lm, Wm, Hm), hi = 400;
     for (let it = 0; it < 24; it++) {
       const dist = (lo + hi) / 2; camF.position.copy(tg0).addScaledVector(dirF, dist); camF.lookAt(tg0); camF.updateMatrixWorld();
@@ -3206,10 +3515,25 @@ function escena3D(T, el, plan, cont, ops) {
   renderer.domElement.addEventListener('pointerup', ev => { if (abajo && Math.hypot(ev.clientX - abajo[0], ev.clientY - abajo[1]) < 6) tocar(ev); abajo = null; }, o);
   renderer.domElement.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || ev.buttons) return; hoverEv = ev; pedir(1); }, o);
   renderer.domElement.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'mouse') return; hoverEv = null; if (sel >= 0) { seleccionar(-1); pedir(1); } }, o);
-  const ajustar = () => { const w = el.clientWidth || 600, h = el.clientHeight || 420; tamW = w; tamH = h; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); limites(); if (!tocada && vistaCam) camara(vistaCam); else pedir(); };
+  /* 0.10.7b: en el celular el lienzo 3D tenía mucho vacío arriba y abajo (el contenedor es largo y el lienzo, alto). Se elige el alto con el que el
+     contenedor y sus cotas, en la vista 3/4 encuadrada, ocupan la mayor parte del lienzo (entre 240 y 600 px; depende solo del ancho). */
+  let altoPuesto = false;
+  function altoIdeal(w) {
+    let mejor = -1, hM = 0;
+    for (let h = 240; h <= 600; h += 10) {
+      const d = encajar('34', w / h); camF.position.copy(tg0).addScaledVector(dirF, d); camF.lookAt(tg0); camF.updateMatrixWorld();
+      let x0 = 1, x1 = -1, y0 = 1, y1 = -1; for (const p of esq) { Vp.copy(p).project(camF); x0 = Math.min(x0, Vp.x); x1 = Math.max(x1, Vp.x); y0 = Math.min(y0, Vp.y); y1 = Math.max(y1, Vp.y); }
+      const f = (x1 - x0) * (y1 - y0) / 4; if (f > mejor + 1e-3) { mejor = f; hM = h; }
+    }
+    return hM;
+  }
+  const ajustar = () => {
+    const w0 = el.clientWidth || 600;
+    if (w0 < 560) { const hi = altoIdeal(w0); if (hi && Math.abs((el.clientHeight || 0) - hi) > 4) { el.style.height = hi + 'px'; altoPuesto = true; } }
+    const w = el.clientWidth || 600, h = el.clientHeight || 420; tamW = w; tamH = h; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); limites(); if (!tocada && vistaCam) camara(vistaCam); else pedir(); };
   const ro3 = new ResizeObserver(ajustar); ro3.observe(el);
   // 0.10.4: leyenda de la escena (también en 3D); al pasar por un renglón se atenúan las demás cajas (solo colores, sin recrear nada)
-  const ley = leyendaK81(cont, k, key => { if (key === hlK) return; hlK = key; pintarColores(); pedir(1); }); ley.pintar(modoC); el.after(ley.dom);
+  const ley = leyendaK81(cont, k, key => { if (key === hlK) return; hlK = key; pintarColores(); pedir(1); }, plan.tarima); ley.pintar(modoC); el.after(ley.dom);
   ajustar(); camara('34'); cargar(true);
   return {
     camara, animando: () => !!anim, recargar: () => cargar(!anim), modo: '3d',
@@ -3217,8 +3541,8 @@ function escena3D(T, el, plan, cont, ops) {
     resaltar(key) { hlK = key == null ? null : key; if (n) pintarColores(); pedir(1); },
     claves: () => [...new Set(modoC === 'prod' ? kP : kC)],
     // al salir se libera todo: geometrías, materiales, buffers de instancias, el contexto WebGL, los rótulos y los oyentes
-    destruir() { cancelAnimationFrame(raf); raf = 0; anim = null; document.removeEventListener('visibilitychange', alOcultar); ac.abort(); ro3.disconnect(); controls.dispose(); mesh.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) [].concat(x.material).forEach(m => m.dispose()); }); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); capa.remove(); ley.destruir(); },
-    medir() { const i = renderer.info; return { cajas: n, paredes: par.M, llamadas: i.render.calls, triangulos: i.render.triangles, geometrias: i.memory.geometries, texturas: i.memory.textures, cuadros: perf.cuadros, msRenderProm: perf.cuadros ? perf.msRender / perf.cuadros : null, fpsAnimacion: perf.animFps, rayos: perf.rayos, msRayoProm: perf.rayos ? perf.msRayo / perf.rayos : null, ultimoRayo: perf.ultimo,
+    destruir() { cancelAnimationFrame(raf); raf = 0; anim = null; document.removeEventListener('visibilitychange', alOcultar); ac.abort(); ro3.disconnect(); if (altoPuesto) el.style.height = ''; controls.dispose(); mesh.dispose(); [mTar, mLib, mEsp].forEach(m => { if (m) m.dispose(); }); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) [].concat(x.material).forEach(m => m.dispose()); }); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); capa.remove(); ley.destruir(); },
+    medir() { const i = renderer.info; return { cajas: n, paredes: par.M, tarimas: nT, libres: nL, altoUtil: hU, llamadas: i.render.calls, triangulos: i.render.triangles, geometrias: i.memory.geometries, texturas: i.memory.textures, cuadros: perf.cuadros, msRenderProm: perf.cuadros ? perf.msRender / perf.cuadros : null, fpsAnimacion: perf.animFps, rayos: perf.rayos, msRayoProm: perf.rayos ? perf.msRayo / perf.rayos : null, ultimoRayo: perf.ultimo,
       dist: camera.position.distanceTo(controls.target), dMin: lim.dMin, dMax: lim.dMax, encuadre: lim.enc, zoomEnCurso: zObj != null, ruedas: perf.ruedas, dibujadas: mesh.count, camDentro: cajaW.containsPoint(camera.position), colorModo: modoC, resaltado: hlK }; },
     medirGiro(ms = 3000) {      // solo para mediciones: gira la cámara alrededor de la carga y cuenta cuadros
       return new Promise(res => {
@@ -3250,8 +3574,9 @@ const pctK = v => nfK.format(v * 100) + ' %';
 function m2K(v) { return nfK2.format(v); }
 /* regla única de medidas (3D, 2D, tooltip y leyenda): largo × ancho × alto de T_EMPAQUES si vienen las tres; si no, el cubo del m³
    por caja, rotulado "medida estimada (cubo de m³)". Los dos módulos marcan el ítem: órdenes con it.medida, KAM con it.cubo/estimada. */
-const tipoMedidaK = it => it.medida || (it.ejemplo ? 'ejemplo' : it.cubo ? 'cubo' : it.estimada ? 'estimada' : 'real');
-const TXT_MEDIDA_K = { real: '', cubo: 'medida estimada (cubo de m³)', estimada: 'sin medidas ni m³: tamaño estimado', ejemplo: 'medida de ejemplo' };
+const tipoMedidaK = it => it.aTarima ? (it.estimada || it.medida === 'estimada' ? 'estimadaTarima' : 'tarima') : it.medida || (it.ejemplo ? 'ejemplo' : it.cubo ? 'cubo' : it.estimada ? 'estimada' : 'real');      // 0.10.7: aTarima
+const TXT_MEDIDA_K = { real: '', cubo: 'medida estimada (cubo de m³)', estimada: 'sin medidas ni m³: tamaño estimado', ejemplo: 'medida de ejemplo',
+  tarima: 'medida estimada: su m³, acomodado a la tarima', estimadaTarima: 'sin medidas ni m³: tamaño estimado, acomodado a la tarima' };
 const textoMedidaK = it => TXT_MEDIDA_K[tipoMedidaK(it)] || '';
 const cmCajaK = it => `${nfK.format(it.largo / 10)} × ${nfK.format(it.ancho / 10)} × ${nfK.format(it.alto / 10)} cm`;
 function lineasCaja(it, nC) {      // líneas comunes del tooltip: medidas, m³, cajas y piezas
@@ -3261,9 +3586,10 @@ function lineasCaja(it, nC) {      // líneas comunes del tooltip: medidas, m³,
 }
 function notaLeyenda(cont) {      // la leyenda dice qué medidas son estimadas
   if (!cont) return '';
-  const its = [...cont.porItem.keys()], cubo = its.filter(it => tipoMedidaK(it) === 'cubo').length, otras = its.filter(it => !['real', 'cubo'].includes(tipoMedidaK(it))).length;
-  if (!cubo && !otras) return `<span class="k81-ley-est">Medidas de caja reales (T_EMPAQUES)</span>`;
-  return `<span class="k81-ley-est"><i class="k81-sw-est" aria-hidden="true"></i>${cubo ? (cubo === its.length ? 'Todas las cajas: medida estimada (cubo de m³)' : `${nfK.format(cubo)} de ${nfK.format(its.length)} productos: medida estimada (cubo de m³)`) : ''}${cubo && otras ? ' · ' : ''}${otras ? `${nfK.format(otras)} con tamaño estimado (sin medidas ni m³)` : ''}</span>`;
+  const its = [...cont.porItem.keys()], tm = it => tipoMedidaK(it), deM3 = its.filter(it => tm(it) === 'cubo' || tm(it) === 'tarima').length, otras = its.filter(it => !['real', 'cubo', 'tarima'].includes(tm(it))).length;
+  const que = its.some(it => it.aTarima) ? 'medida estimada (su m³, acomodado a la tarima)' : 'medida estimada (cubo de m³)';      // 0.10.7
+  if (!deM3 && !otras) return `<span class="k81-ley-est">Medidas de caja reales (T_EMPAQUES)</span>`;
+  return `<span class="k81-ley-est"><i class="k81-sw-est" aria-hidden="true"></i>${deM3 ? (deM3 === its.length ? 'Todas las cajas: ' + que : `${nfK.format(deM3)} de ${nfK.format(its.length)} productos: ${que}`) : ''}${deM3 && otras ? ' · ' : ''}${otras ? `${nfK.format(otras)} con tamaño estimado (sin medidas ni m³)` : ''}</span>`;
 }
 function hayWebGL() {
   if (K81.webgl != null) return K81.webgl;
@@ -3339,7 +3665,12 @@ function marcar(el, m, plan, cont, aviso, ops) {
   }
   const av = box.querySelector('.k81-aviso'); if (av) { av.hidden = !aviso; av.textContent = aviso || ''; }
   const ll = box.querySelector('.k81-llenado');
-  if (ll) { const k = plan.k, u = usadoK(cont); ll.innerHTML = cont ? `Llenado: <b>${pctK(cont.vol / plan.vol)}</b> del volumen · <b>${pctK(u / k.largo)}</b> del largo (${m2K(u / 1000)} de ${m2K(k.largo / 1000)} m)` : 'Sin carga con estos filtros'; }
+  const us = usoCont(plan, cont);      // 0.10.7: con tarimas, cuántas y cuánto del volumen ocupan cajas + tarimas contra el tope (95 %)
+  if (ll) { const k = plan.k, u = usadoK(cont); ll.innerHTML = !cont ? 'Sin carga con estos filtros'
+    : us ? (us.libres ? `<b>${nfK.format(us.de)}</b> tarimas · <b>${nfK.format(us.tarimas)}</b> con carga · <b>${nfK.format(us.libres)}</b> ${us.libres === 1 ? 'libre' : 'libres'}`      // 0.10.7b
+        : `<b>${nfK.format(us.de)}</b> ${us.de === 1 ? 'tarima' : 'tarimas'} con carga`) + ` · ocupa <b>${pctK(us.uso)}</b> <span class="k81-max">(máx. ${pctK(us.max)})</span>`
+    : `Llenado: <b>${pctK(cont.vol / plan.vol)}</b> del volumen · <b>${pctK(u / k.largo)}</b> del largo (${m2K(u / 1000)} de ${m2K(k.largo / 1000)} m)`;
+    ll.title = us ? `${nfK.format(us.de)} lugares de tarima de ${m2K(plan.tarima.l / 1000)} × ${m2K(plan.tarima.w / 1000)} m en este contenedor, ${nfK.format(us.tarimas)} con carga: cajas ${nfK1.format(us.m3Cajas)} m³ + tarimas ${nfK1.format(us.m3Tarimas)} m³ = ${pctK(us.uso)} del volumen interior; el tope es ${pctK(us.max)}. Espacio útil sobre cada tarima: ${m2K(plan.tarima.hUtil / 1000)} m de alto${plan.tarima.limita95 ? ' (el tope del ' + pctK(us.max) + ' manda: el techo está a ' + m2K(plan.tarima.techo / 1000) + ' m)' : ', hasta el techo'}.` : ''; }
 }
 /* punto de entrada de los dos módulos: dibuja en 3D o 2D según la elección y devuelve la escena ({ destruir, camara, recargar, medir }).
    ops: tip, tipHtml(it, cajasEnEste, contenedor), btn (animación 3D), redibujar() (al cambiar 3D/2D), vigente() (sigue siendo la vista pedida) */
@@ -3453,7 +3784,16 @@ const muestraK = it => `<i class="k81-sw k81-sw-t" aria-hidden="true" style="--k
 function marcarTip(tip, color) { const f = tip.firstElementChild; if (!f || !color) return; const i = document.createElement('i'); i.className = 'k81-sw k81-sw-tip'; i.setAttribute('aria-hidden', 'true'); i.style.background = color; f.prepend(i); }
 /* leyenda única de la escena (2D y 3D): un renglón por color con su cantidad de cajas en este contenedor. Por producto: los 8 con más cajas y
    el resto plegado, con buscador. Pasar el mouse, enfocar o tocar un renglón resalta sus cajas (alResaltar(llave | null)); tocar fija. */
-function leyendaK81(cont, k, alResaltar) {
+/* 0.10.7b: pie de la leyenda con tarimas: con carga (madera), libres (madera clara) y el espacio útil (punteado), con su alto y qué lo limita */
+function leyTarimas(tar, cont) {
+  const nC = (cont.tarimas || []).length, nL = Math.max(0, tar.n - nC), dim = `${m2K(tar.l / 1000)} × ${m2K(tar.w / 1000)} × ${m2K(tar.h / 1000)} m`;
+  const esp = tar.hUtil > 0 ? (tar.limita95 ? `Espacio útil: hasta <b>${m2K(tar.hUtil / 1000)} m</b> sobre la tarima (el tope del ${pctK(tar.utilMax)} del volumen; el techo está a ${m2K(tar.techo / 1000)} m)`
+    : `Espacio útil: <b>${m2K(tar.hUtil / 1000)} m</b> sobre la tarima, hasta el techo`) : '';
+  return `<span class="k81-ley-t"><i class="k81-sw k81-sw-tar" aria-hidden="true"></i><span>Tarima con carga <b>${dim}</b></span></span>`
+    + (nL ? `<span class="k81-ley-t"><i class="k81-sw k81-sw-tlib" aria-hidden="true"></i><span>Tarima libre <b>${nfK.format(nL)}</b></span></span>` : '')
+    + (esp ? `<span class="k81-ley-t"><i class="k81-sw k81-sw-esp" aria-hidden="true"></i><span>${esp}</span></span>` : '');
+}
+function leyendaK81(cont, k, alResaltar, tar) {      // 0.10.7: tar = plan.tarima (la muestra de la tarima en el pie)
   const ley = document.createElement('div'); ley.className = 'k81-ley';
   const ac = new AbortController(), o = { signal: ac.signal }; let fijo = null, sobre = null;
   const pA = Math.min(k.ancho, k.puertaAncho || k.ancho) / 1000, pH = Math.min(k.alto, k.puertaAlto || k.alto) / 1000;
@@ -3468,7 +3808,7 @@ function leyendaK81(cont, k, alResaltar) {
     const corte = mc === 'prod' && xs.length > 10 ? 8 : xs.length, que = mc === 'prod' ? 'producto' : 'categoría';
     let h = !xs.length ? '<p class="k81-ley-v">Sin carga con estos filtros</p>' : `<ul class="k81-ley-l" aria-label="Cajas por ${que} en este contenedor">${xs.slice(0, corte).map(li).join('')}</ul>`;
     if (corte < xs.length) h += `<details class="k81-ley-mas"><summary>Ver los otros ${nfK.format(xs.length - corte)} productos</summary><div class="k81-ley-b"><input type="search" class="k81-ley-q" placeholder="Buscar producto" aria-label="Buscar un producto de este contenedor"><ul class="k81-ley-l" aria-label="Otros productos">${xs.slice(corte).map(li).join('')}</ul></div></details>`;
-    h += `<p class="k81-ley-pie"><span class="k81-ley-p"><i class="k81-sw k81-sw-p" aria-hidden="true"></i>Puerta <b>${m2K(pA)} × ${m2K(pH)} m</b></span>${notaLeyenda(cont)}${xs.length > 1 ? `<span class="k81-ley-ay">Pase el mouse o toque ${mc === 'prod' ? 'un producto' : 'una categoría'} para ver dónde van sus cajas.</span>` : ''}</p>`;
+    h += `<p class="k81-ley-pie"><span class="k81-ley-p"><i class="k81-sw k81-sw-p" aria-hidden="true"></i>Puerta <b>${m2K(pA)} × ${m2K(pH)} m</b></span>${tar && cont && (cont.tarimas || []).length ? leyTarimas(tar, cont) : ''}${notaLeyenda(cont)}${xs.length > 1 ? `<span class="k81-ley-ay">Pase el mouse o toque ${mc === 'prod' ? 'un producto' : 'una categoría'} para ver dónde van sus cajas.</span>` : ''}</p>`;
     ley.innerHTML = h; ley.dataset.modo = mc;
   }
   const li = ev => ev.target.closest && ev.target.closest('.k81-li');
@@ -3500,8 +3840,15 @@ function escena2D(el, plan, cont, ops) {
   // ---- geometría en metros y orden de pintado (pared → columna → pila)
   const x0 = new Float32Array(n), x1 = new Float32Array(n), y0 = new Float32Array(n), y1 = new Float32Array(n), z0 = new Float32Array(n), z1 = new Float32Array(n);
   cajas.forEach((b, i) => { x0[i] = (b.x - b.l / 2) / 1000; x1[i] = (b.x + b.l / 2) / 1000; y0[i] = (b.y - b.h / 2) / 1000; y1[i] = (b.y + b.h / 2) / 1000; z0[i] = (b.z - b.w / 2) / 1000; z1[i] = (b.z + b.w / 2) / 1000; });
-  const par = paredesDe(cajas), M = par.M;
-  const ord = Int32Array.from(cajas.map((b, i) => i).sort((a, b) => par.pared[a] - par.pared[b] || Math.round(z0[a] * 1e4) - Math.round(z0[b] * 1e4) || y0[a] - y0[b] || a - b));
+  const par = paredesDe(cajas), M = par.M;      // 0.10.7: con tarimas, cada grupo es una tarima (y dentro, sus paredes: pw)
+  const ord = Int32Array.from(cajas.map((b, i) => i).sort((a, b) => par.pared[a] - par.pared[b] || (cajas[a].pw || 0) - (cajas[b].pw || 0) || Math.round(z0[a] * 1e4) - Math.round(z0[b] * 1e4) || y0[a] - y0[b] || a - b));
+  // 0.10.7: tarimas usadas (en orden de pintado, del fondo a la puerta), losas de hTm de alto; se pintan en la base, debajo de todas las cajas
+  // (una caja nunca queda detrás de una tarima: las cajas van arriba de hTm y la vista es desde arriba)
+  const tars = (cont && cont.tarimas) || [], nT = tars.length, hTm = ((plan.tarima && plan.tarima.h) || 0) / 1000;
+  // 0.10.7b: TODAS las posiciones de tarima (con carga y libres, en orden de pintado) y su espacio útil (alto útil sobre la tarima); se pintan en
+  // la base, debajo de la carga: las libres en madera clara con su columna tenue y las de carga con el contorno de su columna (sobresale si queda espacio)
+  const todasT = (plan.tarima && plan.tarima.pos) || tars, conCargaT = new Set(tars), nA = todasT.length, libreT = todasT.map(t => !conCargaT.has(t)), nL = libreT.filter(Boolean).length;
+  const hU = ((plan.tarima && plan.tarima.hUtil) || 0) / 1000, QT = new Float32Array(nA * 14), QE = new Float32Array(nA * 14);
   const finPared = new Int32Array(M); { let p = 0; for (let w = 0; w < M; w++) { while (p < n && par.pared[ord[p]] <= w) p++; finPared[w] = p; } }      // posición (en ord) donde termina cada pared
   const inicio = tiemposLlenado(n, { M, ini: Array.from({ length: M }, (_, w) => (w ? finPared[w - 1] : 0)) });      // por posición en ord
   const paredX1 = new Float32Array(M); for (let i = 0; i < n; i++) { const w = par.pared[i]; if (x1[i] > paredX1[w]) paredX1[w] = x1[i]; }      // hasta dónde llega cada pared (m desde el fondo)
@@ -3525,6 +3872,11 @@ function escena2D(el, plan, cont, ops) {
     const hMax = cel ? Math.min(640, w * 1.45) : Math.min(620, Math.max(380, (window.innerHeight || 800) * 0.64));
     const s = Math.min((w - 2 * mX) / (mxX - mnX), (hMax - mT - mB) / (mxY - mnY));
     Object.assign(S2, { w, ej, s, h: Math.ceil((mxY - mnY) * s + mT + mB), ox: (w - (mxX - mnX) * s) / 2 - mnX * s, oy: mT - mnY * s, dpr: Math.min(3, window.devicePixelRatio || 1) });
+    for (let i = 0; i < nA; i++) {      // las 7 esquinas visibles de cada tarima (mismo orden que las cajas), 5 mm adentro de cada lado, y las de su espacio útil
+      const t = todasT[i], xa = t.x0 / 1000 + 0.005, xb = (t.x0 + t.l) / 1000 - 0.005, za = -W / 2 + t.z0 / 1000 + 0.005, zb = -W / 2 + (t.z0 + t.w) / 1000 - 0.005;
+      [[xa, 0, zb], [xb, 0, zb], [xb, 0, za], [xb, hTm, za], [xa, hTm, za], [xa, hTm, zb], [xb, hTm, zb]].forEach(([x, y, z], j) => { const [X, Y] = P(x, y, z); QT[i * 14 + j * 2] = X; QT[i * 14 + j * 2 + 1] = Y; });
+      const y1 = hTm + hU; [[xa, hTm, zb], [xb, hTm, zb], [xb, hTm, za], [xb, y1, za], [xa, y1, za], [xa, y1, zb], [xb, y1, zb]].forEach(([x, y, z], j) => { const [X, Y] = P(x, y, z); QE[i * 14 + j * 2] = X; QE[i * 14 + j * 2 + 1] = Y; });
+    }
     for (let i = 0; i < n; i++) {      // c0 (x0,y0,z1) c1 (x1,y0,z1) c2 (x1,y0,z0) c3 (x1,y1,z0) c4 (x0,y1,z0) c5 (x0,y1,z1) c6 (x1,y1,z1)
       const q = i * 14, pts = [[x0[i], y0[i], z1[i]], [x1[i], y0[i], z1[i]], [x1[i], y0[i], z0[i]], [x1[i], y1[i], z0[i]], [x0[i], y1[i], z0[i]], [x0[i], y1[i], z1[i]], [x1[i], y1[i], z1[i]]];
       let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -3538,7 +3890,31 @@ function escena2D(el, plan, cont, ops) {
   // la cara más de frente va con el color pleno, la otra más oscura y la tapa más clara (luz de arriba)
   const frenteZ = () => Math.abs(S2.ej.d[2]) >= Math.abs(S2.ej.d[0]);
   const ctx = (c, limpiar) => { const g = c.getContext('2d'); g.setTransform(S2.dpr, 0, 0, S2.dpr, 0, 0); if (limpiar) g.clearRect(0, 0, S2.w, S2.h); return g; };
-  function cara(g, q, a, b, c, d, dx, dy) { g.beginPath(); g.moveTo(Q[q + a * 2] + dx, Q[q + a * 2 + 1] + dy); g.lineTo(Q[q + b * 2] + dx, Q[q + b * 2 + 1] + dy); g.lineTo(Q[q + c * 2] + dx, Q[q + c * 2 + 1] + dy); g.lineTo(Q[q + d * 2] + dx, Q[q + d * 2 + 1] + dy); g.closePath(); g.fill(); }
+  function cara(g, q, a, b, c, d, dx, dy, A) { A = A || Q; g.beginPath(); g.moveTo(A[q + a * 2] + dx, A[q + a * 2 + 1] + dy); g.lineTo(A[q + b * 2] + dx, A[q + b * 2 + 1] + dy); g.lineTo(A[q + c * 2] + dx, A[q + c * 2 + 1] + dy); g.lineTo(A[q + d * 2] + dx, A[q + d * 2 + 1] + dy); g.closePath(); g.fill(); }
+  function aristas(g, A, q) {      // contorno de las 3 caras visibles (6 lados) y las 3 aristas que salen de la esquina cercana
+    g.beginPath(); for (let j = 0; j < 6; j++) { const X = A[q + j * 2], Y = A[q + j * 2 + 1]; if (j) g.lineTo(X, Y); else g.moveTo(X, Y); } g.closePath();
+    for (const j of [1, 3, 5]) { g.moveTo(A[q + 12], A[q + 13]); g.lineTo(A[q + j * 2], A[q + j * 2 + 1]); }
+    g.stroke();
+  }
+  function pintarTarimas(g) {      // 0.10.7: losas color madera (tapa más clara, costados más oscuros), con un borde fino; 0.10.7b: las libres en madera clara
+    const fz = frenteZ(), lw = Math.max(0.5, Math.min(1, S2.s / 90)); g.lineJoin = 'round';
+    for (let i = 0; i < nA; i++) {
+      const q = i * 14, li = libreT[i];
+      g.fillStyle = li ? MADERA.libreTapa : MADERA.tapa; cara(g, q, 4, 3, 6, 5, 0, 0, QT);
+      g.fillStyle = li ? MADERA.libreLado : fz ? MADERA.lado : MADERA.frente; cara(g, q, 0, 1, 6, 5, 0, 0, QT);
+      g.fillStyle = li ? MADERA.libreLado : fz ? MADERA.frente : MADERA.lado; cara(g, q, 2, 3, 6, 1, 0, 0, QT);
+      if (S2.s * hTm < 2.5) continue;      // muy chica: sin aristas
+      g.strokeStyle = li ? MADERA.libreBorde : MADERA.borde; g.lineWidth = lw; aristas(g, QT, q);
+    }
+    if (!(hU > 0)) return;
+    g.lineWidth = Math.max(0.5, Math.min(1, S2.s / 110)); g.setLineDash([4, 3]);      // espacio útil: tenue y punteado, debajo de la carga
+    for (let i = 0; i < nA; i++) {
+      const q = i * 14;
+      if (libreT[i]) { g.fillStyle = ESPACIO_K.relleno2D; cara(g, q, 4, 3, 6, 5, 0, 0, QE); cara(g, q, 0, 1, 6, 5, 0, 0, QE); cara(g, q, 2, 3, 6, 1, 0, 0, QE); }
+      g.strokeStyle = ESPACIO_K.linea2D; aristas(g, QE, q);
+    }
+    g.setLineDash([]);
+  }
   function pintarCaja(g, i, dx, dy) {
     const q = i * 14, c = colDe(modoC === 'prod' ? hexP[i] : hexC[i]), fz = frenteZ();
     g.fillStyle = c.claro; cara(g, q, 4, 3, 6, 5, dx, dy);                       // tapa
@@ -3560,7 +3936,7 @@ function escena2D(el, plan, cont, ops) {
     g.fillStyle = 'rgba(143,161,176,.16)'; poli(g, [[0, 0, -w2], [L, 0, -w2], [L, H, -w2], [0, H, -w2]]); g.fill(); poli(g, [[0, 0, -w2], [0, 0, w2], [0, H, w2], [0, H, -w2]]); g.fill();
     g.strokeStyle = '#A9B4BC'; g.lineWidth = 1; g.beginPath();
     for (const [a, b] of [[[0, 0, -w2], [L, 0, -w2]], [[0, 0, -w2], [0, H, -w2]], [[0, 0, -w2], [0, 0, w2]]]) { const A = P(...a), B = P(...b); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); }
-    g.stroke(); S2.cacheN = 0;
+    g.stroke(); if (nA) pintarTarimas(g); S2.cacheN = 0;
   }
   function extender(hasta) { if (hasta <= S2.cacheN) return; const g = ctx(cache); trazo(g); for (let p = S2.cacheN; p < hasta; p++) pintarCaja(g, ord[p], 0, 0); S2.cacheN = hasta; }
   function volcar() { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cache, 0, 0); return g; }
@@ -3633,13 +4009,14 @@ function escena2D(el, plan, cont, ops) {
   function barra() {
     if (!barraK) return;
     barraK.querySelectorAll('[data-k81v2d]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k81v2d === S2.vista));
-    const N = Math.max(1, Math.min(M, S2.N)), largo = M ? `Se muestran las paredes 1 a ${N} de ${M}: la carga hasta ${m2K(paredX1[N - 1])} m desde el fondo` : '';
-    if (rango) { rango.max = Math.max(1, M); rango.value = Math.max(1, S2.N); rango.disabled = M < 2; rango.setAttribute('aria-valuetext', M ? `Pared ${N} de ${M}, hasta ${m2K(paredX1[N - 1])} m` : 'Sin carga'); }
-    if (etq) etq.textContent = M ? `Pared ${nfK.format(N)} de ${nfK.format(M)}` : 'Sin carga';
+    const N = Math.max(1, Math.min(M, S2.N)), uno = par.tarimas ? 'Tarima' : 'Pared', varios = par.tarimas ? 'las tarimas' : 'las paredes';      // 0.10.7: con tarimas, el corte va por tarima
+    const largo = M ? `Se muestran ${varios} 1 a ${N} de ${M}: la carga hasta ${m2K(paredX1[N - 1])} m desde el fondo` : '';
+    if (rango) { rango.max = Math.max(1, M); rango.value = Math.max(1, S2.N); rango.disabled = M < 2; rango.setAttribute('aria-valuetext', M ? `${uno} ${N} de ${M}, hasta ${m2K(paredX1[N - 1])} m` : 'Sin carga'); }
+    if (etq) etq.textContent = M ? `${uno} ${nfK.format(N)} de ${nfK.format(M)}` : 'Sin carga';
     if (lblP) lblP.title = largo;
     if (rep) { etqRep(rep, !!S2.an); rep.disabled = !n; }
   }
-  const ley = leyendaK81(cont, k, key => { if (S2.an || key === S2.hlK) return; S2.hlK = key; encima(); });
+  const ley = leyendaK81(cont, k, key => { if (S2.an || key === S2.hlK) return; S2.hlK = key; encima(); }, plan.tarima);
   ley.pintar(modoC); el.after(ley.dom);
   // ---- llenado animado (un solo rAF a la vez)
   let raf = 0;
@@ -3696,7 +4073,7 @@ function escena2D(el, plan, cont, ops) {
   return {
     modo: '2d', camara() {}, recargar, animando: () => !!S2.an,
     destruir() { ro.disconnect(); ac.abort(); cancelAnimationFrame(raf); cancelAnimationFrame(rafH); S2.an = null; [cv, cvE, cache].forEach(c => { c.width = c.height = 0; }); cv.remove(); cvE.remove(); ley.destruir(); el.style.height = ''; el.style.minHeight = ''; el.style.touchAction = ''; if (tip) tip.hidden = true; },
-    medir: () => ({ cajas: n, paredes: M, pared: S2.N, vista: S2.vista, pintadas: S2.cacheN, msDibujo: K81.ms2D, alto: S2.h, dpr: S2.dpr, fuente: S2.fuente, nodos: el.getElementsByTagName('*').length, colorModo: modoC, resaltado: S2.hlK }),
+    medir: () => ({ cajas: n, paredes: M, tarimas: nT, libres: nL, altoUtil: hU, pared: S2.N, vista: S2.vista, pintadas: S2.cacheN, msDibujo: K81.ms2D, alto: S2.h, dpr: S2.dpr, fuente: S2.fuente, nodos: el.getElementsByTagName('*').length, colorModo: modoC, resaltado: S2.hlK }),
     // 0.10.4: cambiar de modo de color vuelve a pintar la caché una vez (mismas posiciones); resaltar solo pinta la capa de encima
     color(c) { if (c !== 'cat' && c !== 'prod') return modoC; if (c === modoC) return modoC; modoC = c; S2.hlK = null; ley.pintar(c); const N = S2.an ? M : S2.N; parar(); base(); mostrar(N); encima(); if (tip) tip.hidden = true; return modoC; },
     resaltar(key) { if (S2.an) return; S2.hlK = key == null ? null : key; encima(); },
@@ -3706,7 +4083,7 @@ function escena2D(el, plan, cont, ops) {
     pared(N) { parar(); mostrar(Math.max(0, Math.min(M, N))); return S2.N; },
   };
 }
-  return { cargarTres, empacar, escena3D, escena2D, pintarVista, barraHtml, lineasCaja, notaLeyenda, modo, hayWebGL, textoMedida: textoMedidaK, tipoMedida: tipoMedidaK, cmCaja: cmCajaK,
+  return { cargarTres, empacar, acomodoPiso, capacidadK, usoCont, escena3D, escena2D, pintarVista, barraHtml, lineasCaja, notaLeyenda, modo, hayWebGL, textoMedida: textoMedidaK, tipoMedida: tipoMedidaK, cmCaja: cmCajaK,
     modoColor, colorProducto, claveProducto, muestra: muestraK, paletaProducto: PAL_PROD.slice() };      // 0.10.4: color por producto (un estándar)
 }
 
@@ -3734,7 +4111,8 @@ function contenedores() {
   const lista = xs.map((x, i) => ({ id: String(x.tipo || x.TIPO || x.id || x.codigo || 'C' + i), nombre: String(x.tipo || x.TIPO || x.nombre || x.id || 'Contenedor ' + (i + 1)),
     largo: mm(x.largoMm ?? x.largoM ?? x.largoIntM ?? x.LARGO_INT_M ?? x.largo), ancho: mm(x.anchoMm ?? x.anchoM ?? x.anchoIntM ?? x.ANCHO_INT_M ?? x.ancho), alto: mm(x.altoMm ?? x.altoM ?? x.altoIntM ?? x.ALTO_INT_M ?? x.alto),
     puertaAncho: mm(x.puertaAnchoMm ?? x.puertaAnchoM ?? x.PUERTA_ANCHO_M ?? x.puertaAncho), puertaAlto: mm(x.puertaAltoMm ?? x.puertaAltoM ?? x.PUERTA_ALTO_M ?? x.puertaAlto),
-    pesoMax: +(x.pesoMaxKg ?? x.pesoMax ?? x.cargaMaxKg ?? x.CARGA_MAX_KG) || null, sugerencia: x.usarEnSugerencia !== false, orden: +x.orden || i + 1 }))
+    pesoMax: +(x.pesoMaxKg ?? x.pesoMax ?? x.cargaMaxKg ?? x.CARGA_MAX_KG) || null, sugerencia: x.usarEnSugerencia !== false, orden: +x.orden || i + 1,
+    tarimas: +x.tarimas || null, m3Util: +x.m3Util || null, m3Tope: +x.m3Tope || null, manda: x.manda || null }))      // 0.10.7: tarimas y m³ útiles del motor
     .filter(x => x.largo && x.ancho && x.alto).sort((a, b) => (a.orden || 0) - (b.orden || 0));
   return lista.length ? { lista, ejemplo: false } : { lista: CONT_ISO, ejemplo: true };
 }
@@ -3764,7 +4142,8 @@ function empaque(p, c) {
   const h = hashTxt(c.cod), pz = c.pzPorU || 1;
   return { largo: 480 + h % 160, ancho: 300 + (h >> 8) % 120, alto: 220 + (h >> 16) % 180, peso: Math.round((2 + pz * 0.04) * 10) / 10, pzCaja: pz, ejemplo: !EXPO, estimada: !!EXPO };
 }
-const etiquetaMedida = it => it.ejemplo ? ' (ejemplo)' : it.cubo ? ' (medida estimada: cubo de m³)' : it.estimada ? ' (sin medidas ni m³: tamaño estimado)' : '';      // 081-CONT: mismo texto que el 2D/3D
+const etiquetaMedida = it => it.ejemplo ? ' (ejemplo)' : it.aTarima ? (it.estimada ? ' (sin medidas ni m³: tamaño estimado, acomodado a la tarima)' : ' (medida estimada: su m³, acomodado a la tarima)')
+  : it.cubo ? ' (medida estimada: cubo de m³)' : it.estimada ? ' (sin medidas ni m³: tamaño estimado)' : '';      // 081-CONT: mismo texto que el 2D/3D; 0.10.7: aTarima
 const capacidadBI = (cod, tipo) => { const x = EXPO && EXPO.capacidad && EXPO.capacidad[cod]; return x ? x[tipo] || null : null; };
 /* órdenes reales para la vista 3D, separadas por fuente:
    · "programados" = pedidos programados (productos[].pedidosProgramados.ordenes; cajas = lo pedido);
@@ -3818,16 +4197,25 @@ function itemsCarga() {
   }));
   return out.sort((a, b) => b.alto - a.alto || b.largo * b.ancho - a.largo * a.ancho);
 }
-/* plan de carga: núcleo 3D con el factor de llenado de BI (T_PARAMETROS_EXPORTACION) */
+/* plan de carga: núcleo 3D. 0.10.7: cajas sobre tarimas y hasta los m³ útiles del motor (tarimas y tope de uso del 95 %); antes, el factor de
+   llenado de T_PARAMETROS_EXPORTACION (retirado). Datos sin tarimas (de antes de la 0.10.7): sin tarimas y sin tope, como el dibujo físico. */
 const N3 = nucleo3D();
-function empacar(items, k) { return N3.empacar(items, k, factorLlenado()); }
+const tarimaExpo = () => { const t = EXPO && EXPO.tarima; return t && t.largoM > 0 && t.anchoM > 0 && t.altoM >= 0 && t.utilMax > 0 ? t : null; };
+function cfgCarga(k, vMax) {
+  const t = tarimaExpo(); if (!t) return null;
+  return { tarima: t, tarimas: k.tarimas, vMax: vMax != null ? vMax : (k.m3Util || (N3.capacidadK(k, t, k.tarimas) || {}).m3Util) };
+}
+function empacar(items, k) { return N3.empacar(items, k, cfgCarga(k)); }
+const capK = x => x.m3Util || x.largo * x.ancho * x.alto / 1e9;
+/* texto de la capacidad: "cajas sobre 22 tarimas de 1,20 × 1,00 m, sin pasar el 95 % del volumen" */
+function textoTarimas(n) { const t = tarimaExpo(); return t ? `cajas sobre ${n ? fN(n) + ' ' : ''}tarimas de ${nf2.format(t.largoM)} × ${nf2.format(t.anchoM)} m, sin pasar el ${nf.format(t.utilMax * 100)} % del volumen` : ''; }
 /* ---------- O11-3D (0.9.14-CONT, 1-dic-2026) · la próxima orden y "Mi pedido" dentro del 3D ----------
    Pedido del usuario (captura de HONDURAS en Contenedores): "¿por qué no puedo ver la próxima orden dentro del contenedor? ¿Qué es 'pronóstico
    estimado' entonces? Creo que no hay cohesión entre estas dos secciones".
    - Fuentes nuevas: "Próxima orden (propuesta)" (primera y elegida sola si el país tiene orden) y "Mi pedido (simulación)" (si el KAM guardó una
      en "Armar mi pedido"). Los datos los da app_4 (window.O11.pedido3D: cajas por producto de la orden y la combinación de contenedores).
    - Se cuenta como el motor: cada contenedor de la combinación (pueden ser de tipos distintos) recibe cajas por su m³ hasta su capacidad útil
-     (volumen × factor de llenado) y el más chico va al final; el acomodo físico usa ese mismo volumen + la tolerancia del 3 %. Si los cubos
+     (0.10.7: cajas sobre tarimas, sin pasar el tope de uso) y el más chico va al final; el acomodo físico usa ese mismo volumen + la tolerancia del 3 % (sin pasar el tope). Si los cubos
      estimados no entran en el dibujo, se avisa cuántas cajas sobran: nunca se abre un contenedor que la orden no tiene.
    - Sin app_4 (portal de revisión) o sin propuesta en los datos, el 3D queda como antes. */
 const P3D = () => (window.O11 && window.O11.pedido3D) ? window.O11 : null;
@@ -3854,7 +4242,7 @@ function colorCatC3(cat) { const ord = ordenCategorias() || [...new Set(P.map(x 
 /* plan de carga de una orden: el reparto por m³ del motor entre los contenedores de la combinación y el acomodo físico de cada uno */
 function planPedido3D(ped, lista) {
   const nh = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(), tol = ped.tolerancia ?? 0.03;
-  const kDe = (t, cap) => lista.find(x => nh(x.id) === nh(t) || nh(x.nombre) === nh(t)) || lista.slice().sort((a, b) => Math.abs(a.largo * a.ancho * a.alto / 1e9 * (factorLlenado() || 0.85) - cap) - Math.abs(b.largo * b.ancho * b.alto / 1e9 * (factorLlenado() || 0.85) - cap))[0];
+  const kDe = (t, cap) => lista.find(x => nh(x.id) === nh(t) || nh(x.nombre) === nh(t)) || lista.slice().sort((a, b) => Math.abs(capK(a) - cap) - Math.abs(capK(b) - cap))[0];
   const items = ped.items.map(x => { const p = PID[x.id]; if (!p || !(x.cajas > 0)) return null;
     const cod = (p.caja && p.caja.cod) || p.principal, c = p.codigos.find(cc => cc.cod === cod) || p.codigos[0] || { cod, pzPorU: p.uPz };
     let e = empaque(p, c); const lado = Math.cbrt(x.m3Caja) * 1000;
@@ -3865,9 +4253,12 @@ function planPedido3D(ped, lista) {
     const cap = ped.caps[j], k = kDe(t, cap), ult = j === n - 1, asig = new Map(); let m3 = 0;
     items.forEach((it, i) => { if (!resto[i]) return; const cabe = ult ? resto[i] : Math.max(0, Math.floor((cap - m3) / it.m3Caja + 1e-9)), t2 = Math.min(resto[i], cabe); if (t2 > 0) { asig.set(it, t2); resto[i] -= t2; m3 += t2 * it.m3Caja; } });
     const sub = [...asig.entries()].map(([it, cj]) => Object.assign({}, it, { cajas: cj, piezas: Math.round(cj * it.pzCaja) })).sort((a, b) => b.alto - a.alto || b.largo * b.ancho - a.largo * a.ancho);
-    const volK = k.largo * k.ancho * k.alto, pl = N3.empacar(sub, k, cap * 1e9 * (1 + tol) / volK);      // el volumen útil del motor + la tolerancia, no un contenedor nuevo
-    const cont = pl.conts[0] || { cajas: [], peso: 0, vol: 0, porItem: new Map() }, cajas = sub.reduce((a, it) => a + it.cajas, 0);
-    return { tipo: t, k, cap, m3, cajas, piezas: sub.reduce((a, it) => a + it.piezas, 0), sobran: cajas - cont.cajas.length, sub: { conts: [cont], noCaben: pl.noCaben, vol: cap * 1e9, k } };
+    // el volumen útil del motor + la tolerancia, no un contenedor nuevo; 0.10.7: sobre tarimas y sin pasar el tope del 95 % (m3Tope)
+    const tope = ped.topes && ped.topes[j] != null ? ped.topes[j] : k.m3Tope, vMax = Math.min(cap * (1 + tol), tope != null ? tope : Infinity);
+    const conT = !!tarimaExpo(), volK = k.largo * k.ancho * k.alto, pl = conT ? N3.empacar(sub, k, cfgCarga(k, vMax)) : N3.empacar(sub, k, cap * 1e9 * (1 + tol) / volK);
+    const cont = pl.conts[0] || { cajas: [], peso: 0, vol: 0, porItem: new Map(), tarimas: [] }, cajas = sub.reduce((a, it) => a + it.cajas, 0);
+    return { tipo: t, k, cap, m3, cajas, piezas: sub.reduce((a, it) => a + it.piezas, 0), sobran: cajas - cont.cajas.length, tarimas: (cont.tarimas || []).length,
+      sub: conT ? { conts: [cont], noCaben: pl.noCaben, vol: pl.vol, k, tarima: pl.tarima } : { conts: [cont], noCaben: pl.noCaben, vol: cap * 1e9, k } };
   });
   return { pedido: true, unidades, conts: unidades.map(u => u.sub.conts[0]), k: unidades.length ? unidades[0].k : lista[0], vol: unidades.length ? unidades[0].sub.vol : 1, noCaben: [], items };
 }
@@ -3890,10 +4281,10 @@ function pintarPedido3D(box, ms, lista, ejemplo) {
   const sel = (id, lbl, opts, val) => `<label class="c3-f"><span>${lbl}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const pesoT = plan.items.reduce((a, it) => a + it.cajas * it.peso, 0), sinPeso = plan.items.every(it => it.sinPeso);
   box.innerHTML = `<section class="panel c3" aria-labelledby="c3-t" data-c3pedido="${esc(C3.fuente)}" data-cajas="${ped.cajas}" data-pz="${ped.pz}" data-m3="${ped.m3}" data-combo="${esc(ped.combo)}" data-tipos="${esc(plan.unidades.map(x => x.tipo).join('|'))}" data-ucajas="${plan.unidades.reduce((a, x) => a + x.cajas, 0)}" data-um3="${plan.unidades.reduce((a, x) => a + x.m3, 0)}" data-ull="${plan.unidades.map(x => (x.m3 / x.cap).toFixed(4)).join('|')}" data-sobran="${sob}" data-dibujadas="${plan.unidades.reduce((a, x) => a + x.sub.conts[0].cajas.length, 0)}">
-    <div class="panel-h"><h2 id="c3-t">Contenedores</h2><span class="nota">${esc(ped.combo)} · capacidad útil ${nf1.format(capT)} m³ (volumen × factor de llenado ${factorLlenado() ? nf.format(factorLlenado() * 100) + ' %' : ''}); hasta 3 % más cuenta como lleno</span></div>
+    <div class="panel-h"><h2 id="c3-t">Contenedores</h2><span class="nota">${esc(ped.combo)} · capacidad útil ${nf1.format(capT)} m³${tarimaExpo() ? ` (${textoTarimas()}); hasta ${nf.format((ped.tolerancia ?? 0.03) * 100)} % más cuenta como lleno, sin pasar ese tope` : ''}</span></div>
     ${fuentesHtml3()}
     ${queVes3(ped)}
-    ${sob > 0 ? `<p class="aviso c3-sobran" data-sobran="${sob}"><b>En el dibujo sobran ${fN(sob)} cajas</b> porque las medidas por caja son estimadas (cubo del m³ por caja). Por m³, la ${C3.fuente === 'orden' ? 'orden' : 'carga'} entra en ${esc(ped.combo)}: no hace falta otro contenedor. Melissa confirma las medidas reales.</p>` : ''}
+    ${sob > 0 ? `<p class="aviso c3-sobran" data-sobran="${sob}"><b>En el dibujo sobran ${fN(sob)} cajas</b> porque las medidas por caja son estimadas (${tarimaExpo() ? 'su m³ por caja, acomodado a las tarimas' : 'cubo del m³ por caja'}). Por m³, la ${C3.fuente === 'orden' ? 'orden' : 'carga'} entra en ${esc(ped.combo)}: no hace falta otro contenedor. Melissa confirma las medidas reales.</p>` : ''}
     <div class="c3-filtros">
       ${sel('c3-desde', C3.fuente === 'orden' ? 'Mes de la orden' : 'Mes', ms.map(m => [m, ml(m)]), C3.desde)}
       ${sel('c3-clase', 'Distribuidor', D.clases.map(c => [c, c]), C3.clase)}
@@ -3902,7 +4293,7 @@ function pintarPedido3D(box, ms, lista, ejemplo) {
     <div class="c3-kpis">
       <div><span>Cajas a cargar</span><b data-c3k="cajas">${fN(ped.cajas)}</b><small>${fN(ped.pz)} pz · ${nf1.format(ped.m3)} m³ · ${sinPeso ? 'peso sin dato' : fN(pesoT) + ' kg'}</small></div>
       <div><span>Contenedores ${C3.fuente === 'orden' ? 'de la orden' : 'de tu pedido'}</span><b data-c3k="n">${fN(n)}</b><small>${esc(ped.combo)}</small></div>
-      <div><span>Contenedor ${C3.idx + 1} de ${n}</span><b>${fN(u.cajas)} cajas</b><small>${esc(u.tipo)} · ${nf1.format(u.m3)} de ${nf1.format(u.cap)} m³</small></div>
+      <div><span>Contenedor ${C3.idx + 1} de ${n}</span><b>${fN(u.cajas)} cajas</b><small>${esc(u.tipo)} · ${nf1.format(u.m3)} de ${nf1.format(u.cap)} m³${u.tarimas ? ' · ' + fN(u.tarimas) + ' de ' + fN((u.sub.tarima || {}).n || u.tarimas) + ' tarimas con carga' : ''}</small></div>
       <div><span>Ocupación de este contenedor</span><b data-c3k="ll">${pct(u.m3 / u.cap)}</b><small>de la capacidad útil, como el cálculo de la orden</small><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, u.m3 / u.cap * 100).toFixed(1)}%"></i></span></div>
     </div>
     ${n > 1 ? `<nav class="c3-nav" aria-label="Contenedores">${plan.unidades.map((x, i) => `<button type="button" class="c3-mini" data-c3idx="${i}" aria-pressed="${i === C3.idx}" aria-label="Contenedor ${i + 1}, ${esc(x.tipo)}: ${fN(x.cajas)} cajas, ${pct(x.m3 / x.cap)} de la capacidad útil"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, x.m3 / x.cap * 100).toFixed(0)}%"></i></span><small>${esc(x.tipo)} · ${pct(x.m3 / x.cap)}</small></button>`).join('')}</nav>` : ''}
@@ -3912,7 +4303,7 @@ function pintarPedido3D(box, ms, lista, ejemplo) {
       <div class="c3-tip" id="c3-tip" hidden></div>
       ${n > 1 ? `<div class="c3-ctrl"><button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button></div>` : ''}
     </div>
-    <p class="small muted">Por categoría, los colores son los mismos del dibujo de la barra de arriba; por producto, cada producto tiene su color en todo el portal. <span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span>Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.</p>
+    <p class="small muted">Por categoría, los colores son los mismos del dibujo de la barra de arriba; por producto, cada producto tiene su color en todo el portal. <span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span>Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. ${tarimaExpo() ? 'Las cajas van sobre tarimas (una capa), tarima por tarima del fondo a la puerta. ' : ''}${tarimaExpo() ? 'Las cajas sin medidas reales se dibujan con su m³ por caja en una forma que llena la tarima (estimada hasta que Melissa dé las medidas).' : 'Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.'}</p>
     <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${tablaPlanPedido(plan)}</details>
   </section>`;
   dibujar3D(plan);
@@ -3938,7 +4329,6 @@ function opcionesC3() {
   return ms;
 }
 const conExportacion = () => !!EXPO || KAMN === 'MONICA';
-const factorLlenado = () => { const x = EXPO || {}, pr = x.parametros || {}, f = pr.FACTOR_LLENADO; const v = +(x.factorLlenado ?? x.FACTOR_LLENADO ?? (f && typeof f === 'object' ? f.valor : f) ?? pr.factorLlenado); return v > 0 && v <= 1 ? v : null; };      // T_PARAMETROS_EXPORTACION
 function pintarContenedor() {
   const box = $('#v-contenedor'); if (!box) return;
   const ms = opcionesC3(), { lista, ejemplo } = contenedores(), k = lista.find(x => x.id === C3.tipo) || tipoInicial(lista); C3.tipo = k.id;
@@ -3948,14 +4338,14 @@ function pintarContenedor() {
   const items = itemsCarga(), plan = empacar(items, k); C3.plan = plan; if (C3.idx >= plan.conts.length) C3.idx = 0;
   const ejEmp = items.some(i => i.ejemplo), totC = items.reduce((a, i) => a + i.cajas, 0), totPz = items.reduce((a, i) => a + i.piezas, 0);
   const volT = items.reduce((a, i) => a + i.cajas * i.largo * i.ancho * i.alto, 0) / 1e9, pesoT = items.reduce((a, i) => a + i.cajas * i.peso, 0);
-  const cu = plan.conts[C3.idx], n = plan.conts.length, pct = x => nf.format(x * 100) + ' %';
+  const cu = plan.conts[C3.idx], n = plan.conts.length, pct = x => nf.format(x * 100) + ' %', ocupa = x => { const u = N3.usoCont(plan, x); return u ? u.uso : x.vol / plan.vol; };      // 0.10.7: con tarimas, cajas + tarimas
   const sel = (id, lbl, opts, val) => `<label class="c3-f"><span>${lbl}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const seg = (attr, opts, val) => `<div class="seg" role="group">${opts.map(([v, t, dis]) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${v === val}"${dis ? ' disabled title="Sin órdenes de esta fuente en los datos"' : ''}>${esc(t)}</button>`).join('')}</div>`;
   box.innerHTML = `<section class="panel c3" aria-labelledby="c3-t">
     <div class="panel-h"><h2 id="c3-t">Contenedores</h2><span class="nota">${esc(k.nombre)} · interior ${nf2.format(k.largo / 1000)} × ${nf2.format(k.ancho / 1000)} × ${nf2.format(k.alto / 1000)} m · ${nf1.format(k.largo * k.ancho * k.alto / 1e9)} m³${k.pesoMax ? ' · carga máxima ' + fN(k.pesoMax) + ' kg' : ''}</span></div>
     ${fuentesHtml3() + queVes3(null)}
     ${ejemplo || ejEmp ? `<p class="aviso info c3-ej"><b>Ejemplo.</b> ${ejemplo ? 'Contenedores con medidas ISO estándar. ' : ''}${ejEmp ? 'Las cajas usan medidas de empaque estimadas. ' : ''}Los datos reales de contenedores y empaques llegan con la próxima carga.</p>` : ''}
-    ${items.some(i => i.cubo || i.estimada) ? `<p class="small muted c3-ej">${items.some(i => i.cubo) ? 'Medidas estimadas desde m³: las cajas sin largo, ancho y alto se dibujan como el cubo equivalente de su m³ por caja (T_EMPAQUES · M3_CAJA). ' : ''}${items.some(i => i.estimada) ? 'Algunas cajas no tienen medidas ni m³ en T_EMPAQUES: se dibujan con un tamaño estimado. ' : ''}${factorLlenado() ? 'Se llena hasta el ' + nf.format(factorLlenado() * 100) + ' % del volumen interior (factor de llenado de BI).' : ''}</p>` : (factorLlenado() ? `<p class="small muted c3-ej">Se llena hasta el ${nf.format(factorLlenado() * 100)} % del volumen interior (factor de llenado de BI).</p>` : '')}
+    ${items.some(i => i.cubo || i.estimada) || tarimaExpo() ? `<p class="small muted c3-ej">${items.some(i => i.cubo) ? (tarimaExpo() ? 'Medidas estimadas desde m³: las cajas sin largo, ancho y alto se dibujan con su m³ por caja (T_EMPAQUES · M3_CAJA) en una forma que llena la tarima. ' : 'Medidas estimadas desde m³: las cajas sin largo, ancho y alto se dibujan como el cubo equivalente de su m³ por caja (T_EMPAQUES · M3_CAJA). ') : ''}${items.some(i => i.estimada) ? 'Algunas cajas no tienen medidas ni m³ en T_EMPAQUES: se dibujan con un tamaño estimado. ' : ''}${tarimaExpo() ? `Las cajas van sobre tarimas de ${nf2.format(tarimaExpo().largoM)} × ${nf2.format(tarimaExpo().anchoM)} m (${nf.format(tarimaExpo().altoM * 100)} cm de alto, una capa); cada contenedor se usa hasta el ${nf.format(tarimaExpo().utilMax * 100)} % de su volumen, con las tarimas.` : ''}</p>` : ''}
     <details class="c3-filtros-box"${C3.filtros ?? !matchMedia('(max-width: 620px)').matches ? ' open' : ''}><summary>Filtros</summary><div class="c3-filtros">
       <div class="c3-f"><span>Contenedor</span>${seg('c3tipo', lista.map(x => [x.id, x.nombre]), C3.tipo)}</div>
       ${sel('c3-desde', 'Desde', ms.map(m => [m, ml(m)]), C3.desde)}${sel('c3-hasta', 'Hasta', ms.filter(m => m >= C3.desde).map(m => [m, ml(m)]), C3.hasta)}
@@ -3968,16 +4358,16 @@ function pintarContenedor() {
       <div><span>Cajas a cargar</span><b>${fN(totC)}</b><small>${fN(totPz)} pz · ${nf1.format(volT)} m³ · ${items.length && items.every(i => i.sinPeso) ? 'peso sin dato' : fN(pesoT) + ' kg'}</small></div>
       <div><span>Contenedores necesarios</span><b>${fN(n)}</b><small>${esc(k.nombre)}${plan.noCaben.length ? ' · ' + plan.noCaben.length + ' empaques no caben por medida' : ''}</small></div>
       <div><span>Contenedor ${n ? C3.idx + 1 : 0} de ${n}</span><b>${cu ? fN(cu.cajas.length) + ' cajas' : '—'}</b><small>${cu ? (n > 1 ? 'caben en este; ' + fN(totC - cu.cajas.length) + ' cajas van en los otros ' + (n - 1) : 'toda la carga cabe aquí') : 'sin carga con estos filtros'}</small></div>
-      <div><span>Ocupación de este contenedor</span><b>${cu ? pct(cu.vol / plan.vol) + ' vol.' : '—'}</b><small>${cu && items.length && items.every(i => i.sinPeso) ? 'peso: sin dato en T_EMPAQUES' : cu && k.pesoMax ? pct(cu.peso / k.pesoMax) + ' del peso (' + fN(cu.peso) + ' kg)' : ''}</small><span class="c3-bar" aria-hidden="true"><i style="width:${cu ? Math.min(100, cu.vol / plan.vol * 100).toFixed(1) : 0}%"></i></span></div>
+      <div><span>Ocupación de este contenedor</span><b>${cu ? pct(ocupa(cu)) + ' vol.' : '—'}</b><small>${N3.usoCont(plan, cu) ? `${fN(N3.usoCont(plan, cu).tarimas)} de ${fN(N3.usoCont(plan, cu).de)} tarimas con carga · máx. ${pct(N3.usoCont(plan, cu).max)} · ` : ''}${cu && items.length && items.every(i => i.sinPeso) ? 'peso: sin dato en T_EMPAQUES' : cu && k.pesoMax ? pct(cu.peso / k.pesoMax) + ' del peso (' + fN(cu.peso) + ' kg)' : ''}</small><span class="c3-bar" aria-hidden="true"><i style="width:${cu ? Math.min(100, ocupa(cu) * 100).toFixed(1) : 0}%"></i></span></div>
     </div>
-    ${n > 1 ? `<nav class="c3-nav" aria-label="Contenedores">${plan.conts.map((x, i) => `<button type="button" class="c3-mini" data-c3idx="${i}" aria-pressed="${i === C3.idx}" aria-label="Contenedor ${i + 1}: ${fN(x.cajas.length)} cajas, ${pct(x.vol / plan.vol)} del volumen"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, x.vol / plan.vol * 100).toFixed(0)}%"></i></span><small>${pct(x.vol / plan.vol)}</small></button>`).join('')}</nav>` : ''}
+    ${n > 1 ? `<nav class="c3-nav" aria-label="Contenedores">${plan.conts.map((x, i) => `<button type="button" class="c3-mini" data-c3idx="${i}" aria-pressed="${i === C3.idx}" aria-label="Contenedor ${i + 1}: ${fN(x.cajas.length)} cajas, ${pct(ocupa(x))} del volumen"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, ocupa(x) * 100).toFixed(0)}%"></i></span><small>${pct(ocupa(x))}</small></button>`).join('')}</nav>` : ''}
     <div class="c3-escena-box">
       ${N3.barraHtml()}
-      <div id="c3-escena" class="c3-escena" role="img" aria-label="${esc(cu ? `${k.nombre}, contenedor ${C3.idx + 1} de ${n}: ${cu.cajas.length} cajas, ${pct(cu.vol / plan.vol)} del volumen. El detalle está en la tabla Plan de carga.` : 'Contenedor vacío con estos filtros')}"><p class="c3-msg">Cargando…</p></div>
+      <div id="c3-escena" class="c3-escena" role="img" aria-label="${esc(cu ? `${k.nombre}, contenedor ${C3.idx + 1} de ${n}: ${cu.cajas.length} cajas${N3.usoCont(plan, cu) ? ' sobre ' + N3.usoCont(plan, cu).tarimas + ' tarimas' : ''}, ${pct(ocupa(cu))} del volumen. El detalle está en la tabla Plan de carga.` : 'Contenedor vacío con estos filtros')}"><p class="c3-msg">Cargando…</p></div>
       <div class="c3-tip" id="c3-tip" hidden></div>
       ${n > 1 ? `<div class="c3-ctrl"><button type="button" class="btn" data-c3idx="${Math.max(0, C3.idx - 1)}"${C3.idx ? '' : ' disabled'} aria-label="Contenedor anterior">‹</button><button type="button" class="btn" data-c3idx="${Math.min(n - 1, C3.idx + 1)}"${C3.idx < n - 1 ? '' : ' disabled'} aria-label="Contenedor siguiente">›</button></div>` : ''}
     </div>
-    <p class="small muted"><span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span><span class="k81-solo2d">Planta y lateral a escala, con la misma carga que la vista 3D. </span>Al pasar el mouse o tocar una caja se muestran su producto, sus medidas, m³ y piezas. Las cajas no se acuestan: solo giran sobre su base. La carga va del fondo hacia la puerta, piso por piso, sin pasar la altura útil.</p>
+    <p class="small muted"><span class="k81-solo3d">Arrastre para girar; rueda o pellizco para acercar. </span><span class="k81-solo2d">Planta y lateral a escala, con la misma carga que la vista 3D. </span>Al pasar el mouse o tocar una caja se muestran su producto, sus medidas, m³ y piezas. Las cajas no se acuestan: solo giran sobre su base. La carga va del fondo hacia la puerta${tarimaExpo() ? ', tarima por tarima, hasta el techo' : ', piso por piso, sin pasar la altura útil'}.</p>
     <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${tablaPlan(plan)}</details>
   </section>`;
   dibujar3D(plan);
@@ -4024,14 +4414,14 @@ function ordCarga(el, cl, m, f) {
   const u = plan.unidades[ORDC.idx], n = plan.unidades.length, pct = x => nf.format(Math.round(x * 100)) + ' %', sob = plan.unidades.reduce((a, x) => a + x.sobran, 0);
   el.innerHTML = `<div class="c3 ord-c3" data-c3pedido="${esc(f)}" data-cajas="${ped.cajas}" data-pz="${ped.pz}" data-m3="${ped.m3}" data-combo="${esc(ped.combo)}" data-tipos="${esc(plan.unidades.map(x => x.tipo).join('|'))}" data-ucajas="${plan.unidades.reduce((a, x) => a + x.cajas, 0)}" data-um3="${plan.unidades.reduce((a, x) => a + x.m3, 0)}" data-ull="${plan.unidades.map(x => (x.m3 / x.cap).toFixed(4)).join('|')}" data-sobran="${sob}" data-dibujadas="${plan.unidades.reduce((a, x) => a + x.sub.conts[0].cajas.length, 0)}">
     ${n > 1 ? `<div class="ord-c3nav" role="group" aria-label="Contenedores de la carga">${plan.unidades.map((x, i) => `<button type="button" class="c3-mini" data-ordidx="${i}" aria-pressed="${i === ORDC.idx}" aria-label="Contenedor ${i + 1}, ${esc(x.tipo)}: ${fN(x.cajas)} cajas, ${pct(x.m3 / x.cap)} de la capacidad útil"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, x.m3 / x.cap * 100).toFixed(0)}%"></i></span><small>${esc(x.tipo)} · ${pct(x.m3 / x.cap)}</small></button>`).join('')}</div>` : ''}
-    <p class="small muted ord-c3t">${n > 1 ? `Contenedor ${ORDC.idx + 1} de ${n}: ` : ''}${esc(u.tipo)} · ${fN(u.cajas)} cajas · ${nf1.format(u.m3)} de ${nf1.format(u.cap)} m³ útiles (${pct(u.m3 / u.cap)})</p>
-    ${sob > 0 ? `<p class="ui-aviso c3-sobran" data-sobran="${sob}"><span><b>En el dibujo sobran ${fN(sob)} cajas</b> porque las medidas por caja son estimadas (cubo del m³ por caja). Por m³ la carga entra en ${esc(ped.combo)}: no hace falta otro contenedor.</span></p>` : ''}
+    <p class="small muted ord-c3t">${n > 1 ? `Contenedor ${ORDC.idx + 1} de ${n}: ` : ''}${esc(u.tipo)} · ${fN(u.cajas)} cajas · ${nf1.format(u.m3)} de ${nf1.format(u.cap)} m³ útiles${tarimaExpo() ? '' : ` (${pct(u.m3 / u.cap)})`}${tarimaExpo() ? ` · capacidad útil = ${textoTarimas(u.k.tarimas)}` : ''}</p>
+    ${sob > 0 ? `<p class="ui-aviso c3-sobran" data-sobran="${sob}"><span><b>En el dibujo sobran ${fN(sob)} cajas</b> porque las medidas por caja son estimadas (${tarimaExpo() ? 'su m³ por caja, acomodado a las tarimas' : 'cubo del m³ por caja'}). Por m³ la carga entra en ${esc(ped.combo)}: no hace falta otro contenedor.</span></p>` : ''}
     <div class="c3-escena-box">
       ${N3.barraHtml()}
       <div id="ord-escena" class="c3-escena" role="img" aria-label="${esc(`${u.tipo}, contenedor ${ORDC.idx + 1} de ${n}: ${u.cajas} cajas, ${pct(u.m3 / u.cap)} de la capacidad útil. El detalle está en la tabla Plan de carga.`)}"><p class="c3-msg">Cargando…</p></div>
       <div class="c3-tip" id="ord-tip" hidden></div>
     </div>
-    <p class="small muted">Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja. El acomodo real lo define logística.</p>
+    <p class="small muted">Cada contenedor recibe las cajas por su m³, como el cálculo de la orden: primero los grandes, el más chico al final. ${tarimaExpo() ? 'Las cajas van sobre tarimas (una capa, la madera en el dibujo), tarima por tarima del fondo a la puerta. ' : ''}${tarimaExpo() ? 'Las cajas sin medidas reales se dibujan con su m³ por caja en una forma que llena la tarima (estimada hasta que Melissa dé las medidas).' : 'Las cajas sin medidas reales se dibujan como el cubo de su m³ por caja.'} El acomodo real lo define logística.</p>
     <details class="ui-mas"><summary>Plan de carga (tabla)</summary><div class="ui-mas-b">${tablaPlanPedido(plan)}</div></details>
   </div>`;
   dibujarOrd(plan);
@@ -4103,17 +4493,22 @@ function p097De(cl) { const pr = D.parametrosRestriccion, x = pr && pr.propuesta
    Copias propias (det*), para no depender de archivos ajenos: ocEst, ocPorPais, ocPaisTxt, ocExpo, ocMotivo, ocSinInv* (app_2a), k95Est y los meses
    anteriores/siguientes de k82 (app_2b), p097De, p097Unida, cont097 y o10DelProd (app_5). De BASE (app_1, app_9) se usan setKam, sincronizarInputs,
    k72*, htmlInv, reglaInventario, venta3m, nombreProducto, palabraClase, fFecha, fMeses, fCasilla; de CAPTURAR (app_2b) GEL, listaCaptura, pintarGrid, k95Mostrar. */
-const DET = { mes: null, sec: { mm: true, gr: true, pq: false, mas: false } };      // mes elegido en «¿Por qué este pedido?»; secciones abiertas (se recuerdan mientras dure la sesión)
+const DET = { mes: null, sec: { mm: true, gr: true, pq: false, mas: false }, lectura: false };      // mes elegido en «¿Por qué este pedido?»; secciones abiertas (se recuerdan mientras dure la sesión)
+/* 0.10.8 (pedido de la usuaria: "que la vista Resumen sea eso, resumen, pero que permita ver") · DET.lectura = el detalle de CONSULTA: el mismo
+   detalle, abierto debajo de la fila del producto en el Resumen › Por categoría (app_2a › resDetPoner), sin «Listo», sin «Usar estimado» ni
+   «Volver a mi formulario» y sin escribir el comentario; un enlace discreto «Capturar este producto» lleva a Capturar. Capturar sigue siendo la
+   única tabla donde se escribe. */
 const DET_EL = document.getElementById('det');      // el mismo elemento siempre (pintarGrid lo saca de la grilla antes de repintarla: detAparcar)
 const detEl = () => DET_EL;
 function detAparcar() { const d = DET_EL, v = document.getElementById('v-capturar'); if (d && v && d.parentNode !== v) v.appendChild(d); }
-const detTrig = id => id ? document.querySelector(`#grid [data-cap-det="${CSS.escape(id)}"]`) : null;      // el botón del nombre en la fila
-const detVisible = () => { const d = detEl(), v = document.getElementById('v-capturar'); return !!S.abierto && !!d && !d.hidden && !!d.closest('#grid') && !!v && !v.hidden; };
+const detTrig = id => id ? document.querySelector(DET.lectura ? `#tab-dist [data-res-det="${CSS.escape(id)}"]` : `#grid [data-cap-det="${CSS.escape(id)}"]`) : null;      // el botón del nombre en la fila
+const detVisible = () => { const d = detEl(), v = document.getElementById(DET.lectura ? 'v-resumen' : 'v-capturar'); return !!S.abierto && !!d && !d.hidden && !!d.closest(DET.lectura ? '#tab-dist' : '#grid') && !!v && !v.hidden; };
 /* pone div#det justo debajo del bloque del producto (.pr) en la grilla; false si la fila no está pintada */
 function detPoner(id) {
+  if (DET.lectura) return resDetPoner(id);      // 0.10.8: el de consulta, debajo de la fila del Resumen
   const d = detEl(), g = GEL.get(id); if (!d || !g || !g.isConnected) return false;
   if (g.nextElementSibling !== d) g.after(d);
-  d.hidden = false; g.classList.add('det-on');
+  d.hidden = false; g.classList.add('det-on'); d.setAttribute('role', 'row'); d.removeAttribute('aria-label'); d.classList.remove('det-lec');
   g.classList.remove('ux-avc'); g.querySelectorAll('[data-uxav]').forEach(b => b.setAttribute('aria-expanded', 'true'));      // los avisos del producto a la vista mientras el detalle está abierto
   const t = detTrig(id); if (t) { t.setAttribute('aria-expanded', 'true'); t.title = nombreProducto(PID[id]) + ' · ' + PID[id].clase + '. Toca para cerrar el detalle'; }
   return true;
@@ -4131,8 +4526,17 @@ function detAsegurar(p) {
 function abrir(id, o) {
   o = o || {};
   const p = PID[id]; if (!p) return;
-  if (S.abierto && S.abierto !== id) cerrar({ sinFoco: true });
+  const lec = !!o.lectura;      // 0.10.8: { lectura: true } = el detalle de consulta en el Resumen (no cambia de vista ni de filtros)
+  if (S.abierto && (S.abierto !== id || DET.lectura !== lec)) cerrar({ sinFoco: true });
   if (S.abierto !== id) DET.mes = null;
+  if (lec) {
+    DET.lectura = true; S.abierto = id;
+    if (!detPoner(id)) { S.abierto = null; DET.lectura = false; return; }
+    pintarDetalle(p);
+    const d = detEl(), r = d.getBoundingClientRect(); if (r.top > innerHeight - 140) { const tr = detTrig(id); if (tr) tr.closest('tr').scrollIntoView({ block: 'start' }); }
+    return;
+  }
+  DET.lectura = false;
   const cambio = detAsegurar(p);
   S.abierto = id;
   if (S.vista !== 'capturar') vista('capturar');      // pintarCapturar → pintarGrid → detReubicar
@@ -4155,23 +4559,24 @@ function detIrA(g) {
 function cerrar(o) {
   o = o || {};
   const id = S.abierto, d = detEl(); if (!id) return;
-  const g = GEL.get(id), t = detTrig(id), dentro = !!d && d.contains(document.activeElement);
-  S.abierto = null; RS.p = null; DET.mes = null; abrir.desde = null;
+  const lec = DET.lectura, g = lec ? null : GEL.get(id), t = detTrig(id), dentro = !!d && d.contains(document.activeElement);
+  S.abierto = null; RS.p = null; DET.mes = null; abrir.desde = null; DET.lectura = false;
   if (d) { d.hidden = true; d.innerHTML = ''; detAparcar(); }      // vuelve a su lugar fuera de la grilla
+  if (lec) resDetQuitar(id);      // 0.10.8: la fila del detalle de consulta en el Resumen
   if (g) { g.classList.remove('det-on'); const ab = uxAvAbierto(id); g.classList.toggle('ux-avc', !ab); g.querySelectorAll('[data-uxav]').forEach(b => b.setAttribute('aria-expanded', String(ab))); }
   if (t) { t.setAttribute('aria-expanded', 'false'); t.title = nombreProducto(PID[id]) + ' · ' + PID[id].clase + '. Toca para ver el detalle debajo de la fila'; }
   if (!o.sinFoco && (o.foco || dentro) && t) t.focus({ preventScroll: true });
 }
-const detAlternar = (id, o) => { if (S.abierto === id && detVisible()) cerrar({ foco: true }); else abrir(id, o); };
+const detAlternar = (id, o) => { if (S.abierto === id && DET.lectura === !!(o && o.lectura) && detVisible()) cerrar({ foco: true }); else abrir(id, o); };
 /* pintarGrid (app_2b) llama aquí después de repintar: el detalle vuelve debajo de su fila, o se cierra si la fila ya no está en la lista */
-function detReubicar() { const id = S.abierto; if (!id) return; if (!detPoner(id)) cerrar({ sinFoco: true }); }
+function detReubicar() { const id = S.abierto; if (!id) return; if (!detPoner(id)) cerrar({ sinFoco: true }); }      // 0.10.8: también el de consulta (resDetPoner) después de repintar el Resumen
 /* ✕ y Esc. Esc no cierra el detalle si antes tiene que cerrar otra cosa: el tooltip de una casilla, un menú o un aviso de unidades (sus manejadores) */
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-det-cerrar]'); if (b) cerrar({ foco: true }); });
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape' || ev.defaultPrevented || !S.abierto || !detVisible()) return;
   const t = ev.target; if (!t || !t.closest) return;
   if (t.closest('.ux-menu,[data-uxmenu][aria-expanded="true"],.unid-row,.unid-form,.ux-avo,[data-uxav],#cap-tip')) return;
-  if (!t.closest('#det') && !t.closest(`#grid .pr[data-g="${CSS.escape(S.abierto)}"]`)) return;
+  if (!t.closest('#det') && !t.closest(`#grid .pr[data-g="${CSS.escape(S.abierto)}"]`) && !t.closest(`#tab-dist tr[data-res-p="${CSS.escape(S.abierto)}"]`)) return;
   ev.preventDefault(); cerrar({ foco: true });
 });
 
@@ -4254,8 +4659,8 @@ function detListoHtml(p) {      // la casilla «Listo»: [data-k72] → k72Poner
 function detEncHtml(p) {
   const cods = [...new Set(p.codigos.map(c => c.cod))];
   return `<header class="det-ph"><div class="det-tit"><h3 class="det-t" id="det-t" tabindex="-1">${esc(nombreProducto(p))}</h3>
-      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}</p></div>
-    ${detListoHtml(p)}
+      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p></div>
+    ${DET.lectura ? (p.cap.length ? `<button type="button" class="ui-btn txt det-ircap" data-det-cap="${esc(p.id)}" title="Abre Capturar con este producto y su detalle, para escribir tu forecast">Capturar este producto</button>` : '') : detListoHtml(p)}
     <button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></header>`;
 }
 /* primera línea del cuerpo: venta de los 3 últimos meses completos (venta3m, §3.2), inventario (htmlInv, §3.4) y la unidad */
@@ -4263,16 +4668,21 @@ function detResHtml(p) {
   const v3 = venta3m(p), f = fac(p), t = v3.var, viejo = !!p.inv && invViejo(p.clase);
   const inv = p.inv ? htmlInv(dias(p), reglaInventario(p.clase), { viejo, nota: viejo ? 'corte ' + fFecha(p.inv.fecha) + ' · dato viejo' : undefined, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(p.inv.fecha) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
     : `<span class="det-mut">${tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa: sin inventario' : 'sin reporte de inventario'}</span>`;
-  return `<p class="det-res"><span title="${esc(v3.nota || 'Los 3 últimos meses completos')}">Venta ${esc(v3.etiqueta)}: <b>${fN1(v3.pz / f)}</b> ${esc(detUn(p))}${t == null ? '' : ` <span class="${cls3(t)}">${flecha(t) + fP(t)}</span> contra el año anterior`}</span><span class="det-inv">Inventario ${inv}</span>${(() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? BI('<span title="' + esc(vl.queEs || '') + '">Venta en moneda local: ' + esc(fMon(vp.total3, vl.moneda)) + '</span>') : ''; })()}</p>`;      // moneda local: solo BI (§2.1)
+  /* 0.10.8: con una base muy chica (el año anterior vendió menos de la décima parte) no se muestra un % absurdo (+10 800 %): se dice cuánto vendió */
+  const crec = t == null ? '' : crecChica(v3) ? ` <span class="flat" title="${esc('El porcentaje contra el año anterior no dice nada con una base tan chica (' + fN(v3.pzAnt) + ' pz)')}">· el año anterior casi no vendió (${fN1(v3.pzAnt / f)})</span>` : ` <span class="${cls3(t)}">${flecha(t) + fP(t)}</span> contra el año anterior`;
+  return `<p class="det-res"><span title="${esc(v3.nota || 'Los 3 últimos meses completos')}">Venta ${esc(v3.etiqueta)}: <b>${fN1(v3.pz / f)}</b> ${esc(detUn(p))}${crec}</span><span class="det-inv">Inventario ${inv}</span>${(() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? BI('<span title="' + esc(vl.queEs || '') + '">Venta en moneda local: ' + esc(fMon(vp.total3, vl.moneda)) + '</span>') : ''; })()}</p>`;      // moneda local: solo BI (§2.1)
 }
 
 /* ---------- 2) Tu forecast: el total, contra el estimado y en dinero. Las casillas viven SOLO en la fila (0.10.6): aquí no se repiten ---------- */
 function detTotHtml(p) {
-  const f = fac(p), d = dif(p);
-  return `<span>Tu forecast ${esc(fMeses(MK))}: <b>${fN1(kamPz6(p) / f)}</b> ${esc(detUn(p))}</span><span>${sinEst(p) ? 'sin estimado para comparar' : `<span class="${cls3(d)}">${flecha(d)}${fP(d)}</span> contra el estimado (${fN1(algPz6(p) / f)})`}</span><span>${fC(kamValM(p, MK))} a precio de lista</span>`;
+  /* 0.10.8: el % compara los MISMOS meses (dif: sin los meses sin forecast todavía) y ahora lo dice, con el estimado de esos meses. Antes decía
+     "contra el estimado (3 148)" con el estimado de ene–may mientras el % salía de ene–abr (2 420) */
+  const f = fac(p), d = dif(p), ms = mkCon(p), fuera = MK.filter(m => !ms.includes(m));
+  return `<span>Tu forecast ${esc(fMeses(MK))}: <b>${fN1(kamPz6(p) / f)}</b> ${esc(detUn(p))}</span><span>${sinEst(p) ? 'sin estimado para comparar' : `<span class="${cls3(d)}">${flecha(d)}${fP(d)}</span> contra el estimado de ${esc(fMeses(ms))} (${fN1(algCmp(p) / f)})${fuera.length ? `<span class="det-mut"> · ${esc(fMeses(fuera))} todavía sin forecast</span>` : ''}`}</span><span>${fC(kamValM(p, MK))} a precio de lista</span>`;
 }
 function detFcHtml(p) {
   if (!p.cap.length) return `<p class="det-mut">Este producto no tiene un código para capturar en ${esc(p.clase)}.</p>`;
+  if (DET.lectura) return `<div class="det-fc"><p class="det-tot" id="det-tot">${detTotHtml(p)}</p></div>`;      // 0.10.8: consulta, sin botones
   const cp = p.cap.find(c => c.cod === p.principal && c.pzPorU), bloq = VENCIDO || k72Cerrado(p) || k72SoloLectura(), dis = bloq ? ' disabled' : '';
   const usar = cp && puedeCopiarEst(p) ? `<button type="button" class="ui-btn sec" data-det-est="${esc(p.id)}"${dis} title="${esc('Pone en las casillas de ' + cp.cod + ' (en la fila) el pronóstico estimado de cada mes. Los meses sin estimado quedan como están.')}">${estLanz(p) ? 'Usar estimado de lanzamiento' : 'Usar estimado'}</button>` : '';
   return `<div class="det-fc"><p class="det-tot" id="det-tot">${detTotHtml(p)}</p><div class="ui-btns">${usar}<button type="button" class="ui-btn txt" data-det-volver="${esc(p.id)}"${dis} title="Deshace tus cambios de este producto: vuelve a los números de tu formulario vigente">Volver a mi formulario</button></div></div>`;
@@ -4280,6 +4690,7 @@ function detFcHtml(p) {
 function detNotaHtml(p) {
   if (!p.cap.length) return '';
   const notaId = p.princ.id, nota = (local[notaId] && local[notaId].nota != null) ? local[notaId].nota : ((remote[notaId] && remote[notaId].nota) || '');
+  if (DET.lectura) return nota.trim() ? `<p class="det-nota-lec"><span class="det-mut">Comentario</span>${esc(nota)}</p>` : '';      // 0.10.8: consulta, el comentario como texto
   return `<label class="det-nota-l">Comentario <span class="det-mut">(motivo si te separas del estimado: promociones, quiebres; se guarda al tocar Guardar)</span><textarea rows="2" id="nota-${sid(notaId)}" data-nota="${esc(notaId)}"${k82Pend(notaId) ? ' class="k82-sg"' : ''}>${esc(nota)}</textarea></label>`;
 }
 /* Ver más › por código: lo que antes mostraban las casillas del panel, sin casillas (tu forecast de cada código y su estimado, en su unidad) */
@@ -4303,17 +4714,22 @@ function detTablaHtml(p) {
   const cajas = !r || f === (r.pzPorCaja || 1), uR = r ? detU('cajas de ' + fN(r.pzPorCaja) + ' pz') : '', lbR = t => cajas ? t : t + '<small>en ' + esc(uR) + '</small>';
   const X = m => { const x = r && r92Mes(p, m); return x && r92Calc(x) ? x : null; };
   const td = (m, h, t, c) => `<td class="n${m === MC ? ' det-cur' : MK.includes(m) ? ' det-capm' : ''}${c ? ' ' + c : ''}"${t ? ` title="${esc(t)}"` : ''}>${h}</td>`;
-  const fila = (lb, fn, cls, tit) => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row"${tit ? ` title="${esc(tit)}"` : ''}>${lb}</th>${ms.map(m => { const v = fn(m) || ['']; return td(m, v[0], v[1], v[2]); }).join('')}</tr>`;
+  /* 0.10.8 · cada fila con serie en el gráfico lleva su glifo (glifoSerie: el mismo color y trazo de la leyenda, de las MISMAS series del gráfico,
+     cfgProducto) y data-k para resaltar su serie al pasar el mouse. Las filas sin serie (inventario, llega, OC límite, contenedor) sin glifo */
+  const SER = {}; cfgProducto(p).series.forEach(s => { if (s.key && s.data && Object.keys(s.data).length) SER[s.key] = s; });
+  const fila = (lb, fn, cls, tit, k) => { const s = k && SER[k];
+    return `<tr${cls ? ` class="${cls}"` : ''}${s ? ` data-k="${esc(k)}"` : ''}><th scope="row"${tit ? ` title="${esc(tit)}"` : ''}><span class="det-rl"><span class="det-gl">${s ? glifoSerie(s) : ''}</span><span>${lb}</span></span></th>${ms.map(m => { const v = fn(m) || ['']; return td(m, v[0], v[1], v[2]); }).join('')}</tr>`; };
+  const enG = k => SER[k] ? ' En el gráfico: «' + SER[k].nombre + '».' : '';
   const sinR = r ? '' : (p.restriccion && PR92 ? detMayus(detMotivo(p) || 'sin pedido sugerido') : 'sin pedido sugerido');
   const filas = [
-    fila('Venta', m => m < MC && MH.includes(m) ? (inc.includes(m) && !(p.real[m] > 0) ? ['<small>sin reporte</small>', incTxt(p.clase, m)] : [fN1((p.real[m] || 0) / f)]) : m === MC ? ['<small>en curso</small>', ml(MC) + ' está en curso: la venta se ve al cierre del mes'] : null, '', realNombre([p])),
+    fila('Venta', m => m < MC && MH.includes(m) ? (inc.includes(m) && !(p.real[m] > 0) ? ['<small>sin reporte</small>', incTxt(p.clase, m)] : [fN1((p.real[m] || 0) / f)]) : m === MC ? ['<small>en curso</small>', ml(MC) + ' está en curso: la venta se ve al cierre del mes'] : null, '', realNombre([p]) + enG('real'), 'real'),
     fila('Tu forecast', m => {
       if (m < MC) { const v = p.kamPasadoPz && p.kamPasadoPz[m]; return ok(v) && v > 0 ? [fN1(v / f), 'Forecast registrado en su momento (formulario oficial de ese mes)'] : ['—']; }
       if (sinFcst(p, m)) return ['<small>sin forecast</small>', 'Todavía no hay formulario de ' + ml(m) + ' y no lo capturaste'];
       const e = r ? r92EstadoVis(p, m) : null;
       return [`${e ? `<i class="det-e e-${e}" aria-hidden="true"></i>` : ''}${fN1(kamPz(p, m) / f)}${e ? `<span class="vh"> (${esc(R92E[e][1])})</span>` : ''}`, (m === MC ? 'Oficial del mes en curso (no se captura)' : 'Tu captura') + (e ? ' · ' + R92E[e][1] : '')];
-    }, 'det-kam'),
-    fila('Estimado', m => !sinEst(p) && p.alg && p.alg[m] != null ? [fN1(p.alg[m] / f)] : m >= MC ? ['—'] : null, '', 'Pronóstico estimado: venta real de 3, 6 y 12 meses × temporada'),
+    }, 'det-kam', 'Tu forecast.' + enG('kam') + (SER.kp ? ' Los meses pasados son el número que quedó en tu formulario de cada mes («' + SER.kp.nombre + '», el círculo naranja).' : ''), 'kam'),
+    fila('Estimado', m => !sinEst(p) && p.alg && p.alg[m] != null ? [fN1(p.alg[m] / f)] : m >= MC ? ['—'] : null, '', 'Pronóstico estimado: venta real de 3, 6 y 12 meses × temporada.' + enG('alg'), 'alg'),
     fila('Inventario (días)', m => {
       const x = m >= MC ? X(m) : null;
       if (x && x.diasFinal != null) return [htmlInv(Math.max(0, Math.round(x.diasFinal)), rg, { corto: true, nota: false }), 'Al cierre de ' + ml(m) + ' con el pedido sugerido' + (x.quiebreDohMin ? ': queda bajo el mínimo' : '')];
@@ -4327,7 +4743,7 @@ function detTablaHtml(p) {
       if (x.tarde === true ? x.faltaTardePz > 0 : x.estado === 'tarde') return ['0<small class="down">fuera de plazo</small>', t];
       if (x.decision === 'esperar' && x.faltaPz > 0) return ['0<small>en espera</small>', t];
       return ['0', t];
-    }, 'det-sug', (uR ? 'En ' + uR + '. ' : '') + 'Lo que falta para el objetivo, redondeado a cajas completas'),
+    }, 'det-sug', (uR ? 'En ' + uR + '. ' : '') + 'Lo que falta para el objetivo, redondeado a cajas completas.' + enG('sug'), 'sug'),
     fila(lbR('Llega (tránsito)'), m => { if (m < MC) return null; const x = X(m); if (!x) return ['—', sinR]; return x.llegaPz > 0 ? ['+' + r92Cj(x.llegaPz, r), (x.llega || []).map(detLlegaTxt).join(' · ')] : ['0']; }, '', 'Mercadería ya comprada que llega ese mes')
   ];
   if (expo) {
@@ -4373,8 +4789,17 @@ function graficoProducto(p) {
   const el = $('#ch-prod'); if (!el) return;
   const o = cfgProducto(p);
   grafico(el, o);
-  $('#lg-prod').innerHTML = leyenda(o.series, true);
+  $('#lg-prod').innerHTML = leyenda(o.series, true, true);      // 0.10.8: con los glifos SVG de la tabla «Mes a mes»
 }
+/* 0.10.8 · pasar el mouse por una fila de «Mes a mes» con serie resalta esa serie en el gráfico (las demás se atenúan) */
+function detResaltar(k) {
+  const svg = $('#ch-prod svg'); if (!svg) return;
+  const ks = !k ? [] : k === 'kam' ? ['kam', 'kp'] : k === 'sug' ? ['sug', 'esp'] : [k];      // la fila Tu forecast trae también los meses pasados; la del pedido, los meses en espera
+  svg.querySelectorAll('[data-k]').forEach(e => e.classList.toggle('g-tenue', !!k && !ks.includes(e.dataset.k)));
+  $$('#lg-prod [data-k]').forEach(e => e.classList.toggle('g-tenue', !!k && !ks.includes(e.dataset.k)));
+}
+document.addEventListener('pointerover', ev => { const t = ev.target; if (!t.closest || !t.closest('#det-mm')) return; const tr = t.closest('tr[data-k]'); detResaltar(tr ? tr.dataset.k : null); });
+document.addEventListener('pointerout', ev => { const t = ev.target; if (!t.closest || !t.closest('#det-mm')) return; const r = ev.relatedTarget; if (!r || !r.closest || !r.closest('#det-mm tr[data-k]')) detResaltar(null); });
 
 /* ---------- 5) ¿Por qué este pedido? (una sola explicación) ---------- */
 function detMesDef(p, ms) {
@@ -4523,7 +4948,7 @@ function detOtrosHtml(p) {
   const pc = x => { const e = ocEst(x, m), k = OC_K[e.k]; return esc(e.k === 'va' ? ocCj(e.f.sugeridoCajas) : k.t) + (e.k === 'tarde' && e.f ? `<small>faltan ${esc(ocCj(Math.ceil(e.f.faltaTardePz / e.ppc - 1e-9)))}</small>` : ''); };      // = ocTag de la lista de antes
   const va = ps.filter(x => ocEst(x, m).k === 'va'), cjV = va.reduce((s, x) => s + (ocEst(x, m).f.sugeridoCajas || 0), 0);
   const fila = x => { const t = tend(x), d = dif(x); return `<tr${x.id === p.id ? ' class="det-yo"' : ''}><th scope="row">${esc(x.clase)}${x.id === p.id ? ' <small>(este)</small>' : ''}</th>
-      <td class="n">${fN1((x.d3 || 0) / f)}<small class="${cls3(t)}">${t == null ? '' : flecha(t) + fP(t)}</small></td>
+      <td class="n">${fN1((x.d3 || 0) / f)}${t != null && t > CREC_MAX ? `<small class="flat" title="${esc('Con una base tan chica el porcentaje no dice nada (' + fP(t) + ')')}">año anterior ${fN1((x.d3ly || 0) / f)}</small>` : `<small class="${cls3(t)}">${t == null ? '' : flecha(t) + fP(t)}</small>`}</td>
       <td class="n">${x.inv ? htmlInv(dias(x), reglaInventario(x.clase), { corto: true, nota: false, viejo: invViejo(x.clase), sinDias: 'sin venta' }) : '<small>sin reporte</small>'}</td>
       <td class="n" title="${esc(ocMayus(ocEst(x, m).por) + '.')}">${pc(x)}</td><td class="n">${sinEst(x) ? '—<small>sin estimado</small>' : fN1(algPz6(x) / f) + `<small>${fC(pv(x, algPz6(x)))}</small>`}</td><td class="n">${fN1(kamPz6(x) / f)}<small class="${cls3(d)}">${d == null ? '' : flecha(d) + fP(d)}</small></td>
       <td class="n">${x.precioPz != null ? fC2(x.precioPz) : '<small>sin precio</small>'}</td>
@@ -4537,6 +4962,7 @@ function detOtrosHtml(p) {
         <td class="n">${fN(va.length)} de ${fN(ps.length)} con pedido${va.length ? `<small>${esc(ocCj(cjV))}</small>` : ''}</td><td class="n">${fN1(a.alg / f)}<small>${fC(a.algC)}</small></td><td class="n">${fN1(a.kam / f)}<small class="${cls3(a.dif)}">${a.dif == null ? '' : flecha(a.dif) + fP(a.dif)}</small></td><td class="n">${pr}</td><td></td></tr></tfoot></table></div>`;
 }
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#det [data-det-ir]'); if (b) abrir(b.dataset.detIr); });
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#det [data-det-cap]'); if (b) abrir(b.dataset.detCap); });      // 0.10.8: del detalle de consulta (Resumen) a Capturar, solo al tocarlo
 function detMasHtml(p) {
   const otros = [...new Set(P.filter(x => x.grupo === p.grupo && x.id !== p.id).map(x => x.clase))], ot = detOtrosHtml(p);
   return `<section class="ui-sec det-s" id="det-cod">${detCodHtml(p)}</section>
@@ -4554,8 +4980,11 @@ function detMasHtml(p) {
 function pintarDetalle(p) {
   const d = detEl(); if (!d || !p) return;
   const pq = r92(p) || (p.restriccion && PR92), sec = DET.sec, ab = k => sec[k] ? ' open' : '';
-  d.innerHTML = `<div class="det-cel" role="cell"><section class="det-in" aria-labelledby="det-t">
+  const lec = DET.lectura, avl = lec ? uxAvOtros(p) : '', un = lec && unidPend(p).length ? `<p class="det-mut">Posible error de unidades: se confirma o se corrige en Capturar.</p>` : '';      // 0.10.8: en consulta, los avisos del producto van arriba del detalle (en Capturar están debajo de la fila)
+  d.classList.toggle('det-lec', lec);
+  d.innerHTML = `<div class="det-cel"${lec ? '' : ' role="cell"'}><section class="det-in" aria-labelledby="det-t">
     ${detEncHtml(p)}
+    ${avl || un ? `<div class="det-avl">${un}${avl}</div>` : ''}
     <div class="det-cab">${detResHtml(p)}${detFcHtml(p)}</div>
     <div class="det-cols">
       <div class="det-col">
@@ -6003,9 +6432,12 @@ if (VENCIDO) $('#b-listo').disabled = true;
     M.contenedores = lista(DX.contenedores).map((x, i) => ({ id: String(pk(x, 'tipo', 'TIPO', 'id', '_k') || 'C' + i), nombre: String(pk(x, 'tipo', 'TIPO', 'nombre') || 'Contenedor ' + (i + 1)),
       largo: mmDe(pk(x, 'largoMm', 'largoM', 'LARGO_INT_M')), ancho: mmDe(pk(x, 'anchoMm', 'anchoM', 'ANCHO_INT_M')), alto: mmDe(pk(x, 'altoMm', 'altoM', 'ALTO_INT_M')),
       puertaAncho: mmDe(pk(x, 'puertaAnchoM', 'PUERTA_ANCHO_M')), puertaAlto: mmDe(pk(x, 'puertaAltoM', 'PUERTA_ALTO_M')), pesoMax: num(pk(x, 'cargaMaxKg', 'CARGA_MAX_KG', 'pesoMaxKg')),
-      orden: num(pk(x, 'orden', 'ORDEN')) || i + 1 })).filter(x => x.largo && x.ancho && x.alto).sort((a, b) => a.orden - b.orden);
-    const pr = DX.parametros || {}, f = pr.FACTOR_LLENADO ?? pr.factorLlenado ?? DX.factorLlenado, fv = num(f && typeof f === 'object' ? f.valor : f);
-    M.factor = fv > 0 && fv <= 1 ? fv : null;
+      orden: num(pk(x, 'orden', 'ORDEN')) || i + 1, tarimas: num(pk(x, 'tarimas')), m3Util: num(pk(x, 'm3Util')), m3Tope: num(pk(x, 'm3Tope')) }))
+      .filter(x => x.largo && x.ancho && x.alto).sort((a, b) => a.orden - b.orden);
+    // 0.10.7: tarimas y tope de uso (datos_exportacion.json › tarima, PARAMETROS_RESTRICCION_FCST.xlsx › TARIMAS); FACTOR_LLENADO se retiró.
+    // Sin tarima (un datos_exportacion.json de antes) se dibuja sin tarimas, con todo el volumen.
+    const t = DX.tarima;
+    M.tarima = t && num(t.largoM) > 0 && num(t.anchoM) > 0 && num(t.altoM) >= 0 && num(t.utilMax) > 0 ? t : null;
     return M;
   }
   const cliDe = (M, nombre) => M.clientes.get(clave(nombre)) || null;
@@ -6489,8 +6921,9 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       const ks = S.M.contenedores;
       if (!N3 || !ks.length) { box.innerHTML = `<section class="panel ord-vacio">${!N3 ? 'La vista del contenedor no está disponible en esta página.' : 'datos_exportacion.json no trae contenedores (T_CONTENEDORES).'}</section>`; return; }
       const k = ks.find(x => x.id === S.c3.tipo) || ks.find(x => /40' HC/i.test(x.id)) || ks[ks.length - 1]; S.c3.tipo = k.id;
-      const items = itemsC3(), plan = N3.empacar(items, k, S.M.factor); S.c3.plan = plan; if (S.c3.idx >= plan.conts.length) S.c3.idx = 0;
-      const cu = plan.conts[S.c3.idx], n = plan.conts.length, pct = x => nf0.format(x * 100) + ' %';
+      const T = S.M.tarima, cfg = T ? { tarima: T, tarimas: k.tarimas, vMax: k.m3Util || (N3.capacidadK(k, T, k.tarimas) || {}).m3Util } : null;
+      const items = itemsC3(), plan = N3.empacar(items, k, cfg); S.c3.plan = plan; if (S.c3.idx >= plan.conts.length) S.c3.idx = 0;
+      const cu = plan.conts[S.c3.idx], n = plan.conts.length, pct = x => nf0.format(x * 100) + ' %', ocupa = x => { const u = N3.usoCont(plan, x); return u ? u.uso : x.vol / plan.vol; };
       const totC = items.reduce((a, i) => a + i.cajas, 0), volT = items.reduce((a, i) => a + i.cajas * i.largo * i.ancho * i.alto, 0) / 1e9;
       const ordSel = S.c3.orden ? S.doc.ordenes.find(o => o.id === S.c3.orden) : null;
       const opts = visibles().map(o => [o.id, `${o.cliente} · OC ${o.oc}`]);
@@ -6503,20 +6936,20 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
           <div class="c3-f"><span>Contenedor</span><div class="seg" role="group" aria-label="Tipo de contenedor">${ks.map(x => `<button type="button" data-oc3tipo="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.id)}</button>`).join('')}</div></div>
           <label class="c3-f"><span>Órdenes</span><select id="ord-c3-orden"><option value="">Todas las del filtro (${visibles().length})</option>${opts.map(([v, t]) => `<option value="${esc(v)}"${v === S.c3.orden ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
         </div>
-        ${items.some(i => i.medida !== 'real') ? `<p class="small muted c3-ej">${items.some(i => i.medida === 'cubo') ? 'Las cajas sin largo, ancho y alto en T_EMPAQUES se dibujan como el cubo de su m³ por caja. ' : ''}${items.some(i => i.medida === 'estimada') ? 'Hay códigos sin medidas ni m³: se dibujan con un tamaño estimado. ' : ''}${S.M.factor ? 'Se llena hasta el ' + nf0.format(S.M.factor * 100) + ' % del volumen interior (factor de llenado).' : ''}</p>` : ''}
+        ${items.some(i => i.medida !== 'real') ? `<p class="small muted c3-ej">${items.some(i => i.medida === 'cubo') ? (T ? 'Las cajas sin largo, ancho y alto en T_EMPAQUES se dibujan con su m³ por caja en una forma que llena la tarima. ' : 'Las cajas sin largo, ancho y alto en T_EMPAQUES se dibujan como el cubo de su m³ por caja. ') : ''}${items.some(i => i.medida === 'estimada') ? 'Hay códigos sin medidas ni m³: se dibujan con un tamaño estimado. ' : ''}${T ? `Las cajas van sobre tarimas de ${nf2.format(T.largoM)} × ${nf2.format(T.anchoM)} m (una capa) y cada contenedor se usa hasta el ${nf0.format(T.utilMax * 100)} % de su volumen.` : ''}</p>` : ''}
         <div class="c3-kpis">
           <div><span>Cajas a cargar</span><b>${fN(totC)}</b><small>${fM3(volT)} m³ · confirmadas si hay, si no pedidas</small></div>
           <div><span>Contenedores necesarios</span><b>${fN(n)}</b><small>${esc(k.nombre)}${plan.noCaben.length ? ' · ' + plan.noCaben.length + ' empaques no caben por medida' : ''}</small></div>
           <div><span>Contenedor ${n ? S.c3.idx + 1 : 0} de ${n}</span><b>${cu ? fN(cu.cajas.length) + ' cajas' : '—'}</b><small>${cu ? (n > 1 ? fN(totC - cu.cajas.length) + ' cajas van en los otros ' + (n - 1) : 'toda la carga cabe aquí') : 'sin carga con estos filtros'}</small></div>
-          <div><span>Ocupación</span><b>${cu ? pct(cu.vol / plan.vol) + ' vol.' : '—'}</b><small>${cu && items.every(i => i.sinPeso) ? 'peso sin dato en T_EMPAQUES' : cu && k.pesoMax ? pct(cu.peso / k.pesoMax) + ' del peso' : ''}</small><span class="c3-bar" aria-hidden="true"><i style="width:${cu ? Math.min(100, cu.vol / plan.vol * 100).toFixed(1) : 0}%"></i></span></div>
+          <div><span>Ocupación</span><b>${cu ? pct(ocupa(cu)) + ' vol.' : '—'}</b><small>${N3.usoCont(plan, cu) ? `${fN(N3.usoCont(plan, cu).tarimas)} de ${fN(N3.usoCont(plan, cu).de)} tarimas con carga · máx. ${pct(N3.usoCont(plan, cu).max)} · ` : ''}${cu && items.every(i => i.sinPeso) ? 'peso sin dato en T_EMPAQUES' : cu && k.pesoMax ? pct(cu.peso / k.pesoMax) + ' del peso' : ''}</small><span class="c3-bar" aria-hidden="true"><i style="width:${cu ? Math.min(100, ocupa(cu) * 100).toFixed(1) : 0}%"></i></span></div>
         </div>
-        ${n > 1 ? `<nav class="c3-nav" aria-label="Contenedores">${plan.conts.map((x, i) => `<button type="button" class="c3-mini" data-oc3idx="${i}" aria-pressed="${i === S.c3.idx}" aria-label="Contenedor ${i + 1}: ${fN(x.cajas.length)} cajas, ${pct(x.vol / plan.vol)} del volumen"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, x.vol / plan.vol * 100).toFixed(0)}%"></i></span><small>${pct(x.vol / plan.vol)}</small></button>`).join('')}</nav>` : ''}
+        ${n > 1 ? `<nav class="c3-nav" aria-label="Contenedores">${plan.conts.map((x, i) => `<button type="button" class="c3-mini" data-oc3idx="${i}" aria-pressed="${i === S.c3.idx}" aria-label="Contenedor ${i + 1}: ${fN(x.cajas.length)} cajas, ${pct(ocupa(x))} del volumen"><b>${i + 1}</b><span class="c3-bar" aria-hidden="true"><i style="width:${Math.min(100, ocupa(x) * 100).toFixed(0)}%"></i></span><small>${pct(ocupa(x))}</small></button>`).join('')}</nav>` : ''}
         <div class="c3-escena-box">
           ${N3.barraHtml()}
-          <div id="ord-c3-escena" class="c3-escena" role="img" aria-label="${esc(cu ? `${k.nombre}, contenedor ${S.c3.idx + 1} de ${n}: ${cu.cajas.length} cajas, ${pct(cu.vol / plan.vol)} del volumen. El detalle está en la tabla Plan de carga.` : 'Contenedor vacío con estos filtros')}"><p class="c3-msg">Cargando…</p></div>
+          <div id="ord-c3-escena" class="c3-escena" role="img" aria-label="${esc(cu ? `${k.nombre}, contenedor ${S.c3.idx + 1} de ${n}: ${cu.cajas.length} cajas, ${pct(ocupa(cu))} del volumen. El detalle está en la tabla Plan de carga.` : 'Contenedor vacío con estos filtros')}"><p class="c3-msg">Cargando…</p></div>
           <div class="c3-tip" id="ord-c3-tip" hidden></div>
         </div>
-        <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${filasPlan.length ? `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Código</th><th class="l">Producto</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th></tr></thead><tbody>${filasPlan.map(([i, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(it.cod)}</td><td class="l" style="white-space:normal">${N3.muestra ? N3.muestra(it) : ''}${esc(it.desc)}</td><td>${fN(nC)}</td><td>${it.pzCaja ? fN(nC * it.pzCaja) : '—'}</td><td class="l">${nf0.format(it.largo / 10)} × ${nf0.format(it.ancho / 10)} × ${nf0.format(it.alto / 10)}${it.medida === 'cubo' ? ' (cubo del m³)' : it.medida === 'estimada' ? ' (estimada)' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Sin carga con estos filtros.</p>'}</details>
+        <details class="c3-plan"><summary>Plan de carga (tabla)</summary>${filasPlan.length ? `<div class="tw" role="region" tabindex="0" aria-label="Plan de carga" style="max-height:320px"><table class="tbl"><thead><tr><th>Cont.</th><th class="l">Código</th><th class="l">Producto</th><th>Cajas</th><th>Piezas</th><th class="l">Caja (cm)</th></tr></thead><tbody>${filasPlan.map(([i, it, nC]) => `<tr><td>${i}</td><td class="l">${esc(it.cod)}</td><td class="l" style="white-space:normal">${N3.muestra ? N3.muestra(it) : ''}${esc(it.desc)}</td><td>${fN(nC)}</td><td>${it.pzCaja ? fN(nC * it.pzCaja) : '—'}</td><td class="l">${nf0.format(it.largo / 10)} × ${nf0.format(it.ancho / 10)} × ${nf0.format(it.alto / 10)}${it.aTarima ? ' (estimada: su m³, acomodado a la tarima)' : it.medida === 'cubo' ? ' (cubo del m³)' : it.medida === 'estimada' ? ' (estimada)' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Sin carga con estos filtros.</p>'}</details>
       </section>`;
       dibujarC3(plan);
     }
@@ -6975,12 +7408,13 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const corto = s => String(s || '').replace(/^PED-0+/, 'PED-').replace(/^0{3,}(\d+)$/, '…$1').replace(/^(\d{6})\d+(\d{4})$/, '…$2');
   /* unidades de la combinación (de mayor a menor capacidad): tipos del generador o la combinación "1×40' DRY + 1×20' DRY" */
   function unidades(op, pc, o) {
-    const cap = new Map((((X7() || {}).contenedores) || []).concat((pc && pc.opciones) || []).map(x => [x.tipo, x.m3Util]));      // O11-ARMAR: también los tipos no permitidos
+    const cat = (((X7() || {}).contenedores) || []).concat((pc && pc.opciones) || []), cap = new Map(cat.map(x => [x.tipo, x.m3Util]));      // O11-ARMAR: también los tipos no permitidos
+    const tope = new Map(cat.filter(x => ok(x.m3Tope)).map(x => [x.tipo, x.m3Tope]));      // 0.10.7: m³ de cajas en el tope de uso (95 %)
     let tipos = (op && op.tipos && op.tipos.length) ? op.tipos.slice() : [];
     if (!tipos.length && op && op.combinacion) String(op.combinacion).split('+').forEach(t => { const m = t.trim().match(/^(\d+)×(.+)$/); if (m) for (let i = 0; i < +m[1]; i++) tipos.push(m[2].trim()); });
     if (!tipos.length && o && o.contenedores) for (let i = 0; i < o.contenedores; i++) tipos.push(pc.contenedor || 'contenedor');
     const capT = op && op.m3Capacidad, sinCap = tipos.filter(t => !cap.has(t)).length;
-    let us = tipos.map(t => ({ tipo: t, cap: cap.get(t) || (capT && sinCap === tipos.length ? capT / tipos.length : pc && pc.m3Util) || 0 }));
+    let us = tipos.map(t => ({ tipo: t, cap: cap.get(t) || (capT && sinCap === tipos.length ? capT / tipos.length : pc && pc.m3Util) || 0, tope: tope.has(t) ? tope.get(t) : null }));
     us.sort((a, b) => b.cap - a.cap);
     return us;
   }
@@ -6996,7 +7430,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const colorCat = c => (C && C.colorCat ? C.colorCat(c) : colorCat0(c));      // O11-3D: la paleta del 3D (app_2 › colorCatC3), por categoría
 
   /* ---------- dibujo de contenedores (SVG, a escala de m³) ----------
-     Cada contenedor = un rectángulo de ancho proporcional a su capacidad útil (m³ = volumen × factor de llenado). Los productos van en bloques
+     Cada contenedor = un rectángulo de ancho proporcional a su capacidad útil (m³ útiles: tarimas y tope de uso, 0.10.7). Los productos van en bloques
      proporcionales a su m³, de mayor a menor, llenando primero los contenedores grandes y el más chico al final (así mide el motor el llenado
      mínimo). Línea punteada: llenado mínimo de la unidad más chica. Lo que pasa la capacidad útil (hasta 3 %) se dibuja rayado afuera. */
   function svgCont(o, pc, op, { escala, ancho = 640, alto = 46, mini = false, sel = null, items = null, colorPor = null } = {}) {
@@ -7019,7 +7453,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       }
       usado += dentro;
       const fuera = ult ? Math.max(0, dentro - u.cap) : 0;
-      if (fuera > 1e-6) bloques += `<rect class="o11-over" data-o11t="${esc('Pasa la capacidad útil en ' + nf2.format(fuera) + ' m³: el m³ por caja es estimado y hasta 3 % cuenta como lleno')}" x="${(x + w).toFixed(2)}" y="${y0}" width="${Math.max(2, fuera * k).toFixed(2)}" height="${H}"><title>Pasa la capacidad útil</title></rect>`;
+      if (fuera > 1e-6) bloques += `<rect class="o11-over" data-o11t="${esc('Pasa la capacidad útil en ' + nf2.format(fuera) + ' m³: el m³ por caja es estimado y hasta 3 % cuenta como lleno, sin pasar el tope de uso del contenedor')}" x="${(x + w).toFixed(2)}" y="${y0}" width="${Math.max(2, fuera * k).toFixed(2)}" height="${H}"><title>Pasa la capacidad útil</title></rect>`;
       const ll = dentro / u.cap, lm = ult && llMin ? `<line class="o11-min" x1="${(x + u.cap * llMin * k).toFixed(2)}" x2="${(x + u.cap * llMin * k).toFixed(2)}" y1="${y0 - 4}" y2="${y0 + H + 4}"><title>Llenado mínimo: ${pct(llMin)}</title></line>` : '';
       out += `<g class="o11-u" data-cap="${u.cap}" data-tipo="${esc(u.tipo)}" data-ll="${ll.toFixed(4)}"><rect class="o11-uf" x="${x.toFixed(2)}" y="${y0}" width="${w.toFixed(2)}" height="${H}" rx="3"/>${bloques}<rect class="o11-ub" x="${x.toFixed(2)}" y="${y0}" width="${w.toFixed(2)}" height="${H}" rx="3"/>${lm}`
         + (mini ? '' : `<text class="o11-ut" x="${(x + 2).toFixed(2)}" y="${y0 - 7}">${esc(u.tipo)} · ${pct(ll)} de ${f1(u.cap)} m³</text>`) + '</g>';
@@ -7209,7 +7643,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ${li('Venta diaria', ven.length ? ven.map(([s, n]) => `promedio de ${rango(s)} (${fN(n)} productos)`).join('; ') + '. La venta de cada mes que viene es el pronóstico estimado (o la venta diaria × días si no hay pronóstico).' : 'promedio de la venta de los últimos meses; la venta de cada mes que viene es el pronóstico estimado.')}
       ${li('Días objetivo y mínimos', `${fN(pc.dohObj)} días de inventario${conLt(pc) ? ' + ' + fN(pc.lt) + ' de tránsito' : ' al cierre del mes (lead time ' + fN(pc.lt) + ' días: adelanta la OC)'}; mínimo ${fN(pc.dohMin)}${ok(pc.dohMax) ? ', máximo ' + fN(pc.dohMax) : ''}. Del libro ${esc(String(x7.archivo || 'de la propuesta de compra').split('/').pop())} (propuesta, sin validar).`)}
       ${li('m³ por caja', m3Txt)}
-      ${li('Capacidad útil de los contenedores', ((pc.opciones || []).map(x => `${esc(x.tipo)} ${f1(x.m3Util)} m³`).join(' · ') || '—') + '. Los tipos permitidos para el país <span class="solo-bi">(hoja CONTENEDORES del libro de parámetros)</span>; volumen interior × factor de llenado<span class="solo-bi"> (T_CONTENEDORES)</span>; hasta 3 % más cuenta como lleno.')}
+      ${li('Capacidad útil de los contenedores', ((pc.opciones || []).map(x => `${esc(x.tipo)} ${f1(x.m3Util)} m³`).join(' · ') || '—') + '. Los tipos permitidos para el país <span class="solo-bi">(hoja CONTENEDORES del libro de parámetros)</span>; lo que cabe sobre sus tarimas hasta el techo, sin pasar el ' + (tarimaTxt() || 'tope de uso') + '<span class="solo-bi"> (hoja TARIMAS del libro de parámetros)</span>; hasta ' + pct(regla().toleranciaCapacidad ?? 0.03) + ' más cuenta como lleno, sin pasar ese tope.')}
       ${li('Monto', `piezas × precio de lista del distribuidor${(F.sinPrecio || []).length ? '; sin precio: ' + F.sinPrecio.map(id => esc(nomP(id))).join(', ') : ''}. US$ con el tipo de cambio ${tcDe(o) ? nf2.format(tcDe(o)) : '—'}.`)}
       ${li('Fechas', fx.motor ? 'las da el motor: fecha límite de la OC, mes en que se factura y llegada.' : `estimadas: factura el día 15 del mes${fx.tramos ? `, la OC ${fN(tr.pedidoFactura)} días antes, ${tr.facturaEmbarque >= 0.5 ? 'sale ' + fN(tr.facturaEmbarque) + ' días después' : 'sale el mismo día'} y llega ${fN((tr.facturaEmbarque || 0) + (tr.transito || 0))} días después de facturar` : `; llega con el lead time total de ${fN(pc.lt)} días`} (lead time de la propuesta). Logística confirma las fechas reales.`)}
     </dl>`;
@@ -7265,6 +7699,9 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const conteo = ts => ts.reduce((a, t) => { a[t] = (a[t] || 0) + 1; return a; }, {});
   const mismaSel = (a, b) => { const ka = Object.keys(a).filter(k => a[k] > 0), kb = Object.keys(b).filter(k => b[k] > 0); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
   const regla = () => (X7() || {}).reglaContenedor || {};
+  /* 0.10.7: carga máxima de unos contenedores con la tolerancia, sin pasar el tope de uso de cada uno (fcst/tarimas.py › tope_con_tolerancia) */
+  const capConTol = (us, t) => us.reduce((a, u) => a + Math.min(u.cap * (1 + (t || 0)), ok(u.tope) ? u.tope : Infinity), 0);
+  const tarimaTxt = () => { const t = (X7() || {}).tarima; return t && t.utilMax > 0 ? `${pct(t.utilMax)} del volumen con las tarimas` : ''; };
   const llenarDef = pc => regla().completarMensual === true;      // 9-dic: sin modo lote, siempre la regla mensual
   const claveAR = (cl, m) => `o11-armar|${(C && C.D && C.D.kam) || ''}|${cl}|${m}`;
   function guardarAR() { try { localStorage.setItem(claveAR(AR.cl, AR.mes), JSON.stringify({ sel: AR.sel, modo: AR.modo, llenar: AR.llenar })); } catch (e) { } }
@@ -7294,13 +7731,14 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const combo = Object.entries(conteo(tipos)).sort((a, b) => (unidades({ tipos: [b[0]] }, pc, o)[0] || {}).cap - (unidades({ tipos: [a[0]] }, pc, o)[0] || {}).cap).map(([t, n]) => `${n}×${t}`).join(' + ');
     const us = unidades({ tipos }, pc, o), cap = us.reduce((a, u) => a + u.cap, 0);
     const sugSel = conteo(tiposSug(o)), esSug = mismaSel(AR.sel, sugSel), v = (o.contenedor || {}).ventana || {}, tcap = ok(v.toleranciaCapacidad) ? v.toleranciaCapacidad : ok(regla().toleranciaCapacidad) ? regla().toleranciaCapacidad : 0.03;
+    const capMax = capConTol(us, tcap);      // 0.10.7: la tolerancia nunca pasa el tope de uso de cada contenedor (como restriccion.elegir_contenedores)
     const sugPorId = new Map(filas(o).map(f => [f.id, f]));
     let meta = null, delta = null, cajas;
     const igualSug = AR.modo === 'mantener' || (esSug && AR.llenar === llenarDef(pc));
     if (igualSug) cajas = rows.map(r => ((sugPorId.get(r.id) || {}).cajas) || 0);
     else {
       const qObj = ok(v.m3Objetivo) ? v.m3Objetivo : o.m3, qMin = ok(v.m3MinDoh) ? v.m3MinDoh : 0;
-      meta = AR.llenar ? cap : Math.min(Math.max(qObj, qMin), cap * (1 + tcap));
+      meta = AR.llenar ? cap : Math.min(Math.max(qObj, qMin), capMax);
       const rp = repartirJS(rows, R.diasObj, meta, R.med); delta = rp.delta;
       cajas = rp.cajas.map((c, i) => Math.max(0, c + (rows[i].ajusteCajas || 0)));
     }
@@ -7309,7 +7747,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         porDefecto: !r.m3Caja, sugCajas: s ? s.cajas : 0, sugPz: s ? s.pz : 0, sugDias: vd > 0 ? (r.pos + (s ? s.pz : 0)) / vd : null }; });
     const t = k => items.reduce((a, x) => a + (+x[k] || 0), 0), vdT = t('vd'), posT = t('pos');
     const tot = { pz: t('pz'), cajas: t('cajas'), m3: t('m3'), crc: t('crc') };
-    return { us, cap, combo, items, tot, meta, delta, esSug, igualSug, tcap, cobertura: vdT > 0 ? (posT + tot.pz) / vdT : null, coberturaSug: vdT > 0 ? (posT + o.pz) / vdT : null };
+    return { us, cap, capMax, combo, items, tot, meta, delta, esSug, igualSug, tcap, cobertura: vdT > 0 ? (posT + tot.pz) / vdT : null, coberturaSug: vdT > 0 ? (posT + o.pz) / vdT : null };
   }
   /* llenado de cada contenedor con la carga (grandes primero, el más chico al final, como el dibujo) */
   function llenados(us, m3) { let r = m3; return us.map((u, j) => { const d = j === us.length - 1 ? r : Math.min(r, u.cap); r -= d; return { tipo: u.tipo, cap: u.cap, m3: d, ll: u.cap ? d / u.cap : 0 }; }); }
@@ -7318,9 +7756,9 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     if (!A.us.length) return [['bad', 'Elige al menos un contenedor con los botones +.']];
     const noPer = [...new Set(A.us.map(u => u.tipo))].filter(t => per.size && !per.has(t));
     noPer.forEach(t => L.push(['warn', `El ${t} no está permitido para ${cl} (no está entre sus contenedores permitidos): confírmalo con logística antes de usarlo.`]));
-    const sobre = A.tot.m3 - A.cap * (1 + A.tcap);
+    const sobre = A.tot.m3 - A.capMax;
     if (sobre > 1e-6) L.push(['bad', `No entra: la carga (${f1(A.tot.m3)} m³) pasa la capacidad útil de tus contenedores (${f1(A.cap)} m³) en ${f1(A.tot.m3 - A.cap)} m³. Agrega un contenedor o usa "Ajustar la carga".`]);
-    else if (A.tot.m3 > A.cap * 1.005) L.push(['info', `Va ${pct(A.tot.m3 / A.cap - 1)} sobre la capacidad útil: hasta ${pct(A.tcap)} cuenta como lleno (el m³ por caja es estimado).`]);
+    else if (A.tot.m3 > A.cap * 1.005) L.push(['info', `Va ${pct(A.tot.m3 / A.cap - 1)} sobre la capacidad útil: hasta ${pct(A.tcap)} cuenta como lleno (el m³ por caja es estimado), sin pasar el ${tarimaTxt() || 'tope de uso'}.`]);
     else if (A.cap - A.tot.m3 > 0.02 * A.cap) L.push(['info', `Sobra espacio: quedan ${f1(A.cap - A.tot.m3)} m³ libres (${pct(1 - A.tot.m3 / A.cap)} de la capacidad útil).`]);
     const ll = llenados(A.us, A.tot.m3), ult = ll[ll.length - 1];
     if (A.us.length && pc.llenadoMin && ult && ult.ll < pc.llenadoMin - 1e-6 && A.tot.m3 > 0) L.push(['warn', `El ${A.us.length > 1 ? 'último contenedor' : 'contenedor'} (${ult.tipo}) va al ${pct(ult.ll)}: el mínimo para ${cl} es ${pct(pc.llenadoMin)}.`]);
@@ -7623,14 +8061,14 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       try { Object.assign(AR, { cl, mes: m, sel: g.sel, modo: g.modo === 'mantener' ? 'mantener' : 'ajustar', llenar: typeof g.llenar === 'boolean' ? g.llenar : llenarDef(pc) }); st.cl = cl; A = calcularAR(o, pc); }
       finally { Object.assign(AR, bak); st.cl = bcl; }
       if (!A || !A.us.length) return null;
-      return { cl, mes: m, combo: A.combo, tipos: A.us.map(u => u.tipo), caps: A.us.map(u => u.cap), tolerancia: A.tcap,
+      return { cl, mes: m, combo: A.combo, tipos: A.us.map(u => u.tipo), caps: A.us.map(u => u.cap), topes: A.us.map(u => u.tope), tolerancia: A.tcap,
         items: A.items.filter(x => x.cajas > 0).sort((a, b) => b.m3 - a.m3).map(x => ({ id: x.id, cajas: x.cajas, pz: x.pz, m3Caja: x.m3 / x.cajas })),
         cajas: A.tot.cajas, pz: A.tot.pz, m3: A.tot.m3, crc: A.tot.crc };
     }
     const R = o.recalculo, m3c = new Map();
     if (R) R.filas.forEach(fl => { const i = R.cols.indexOf('id'), j = R.cols.indexOf('m3Caja'); m3c.set(fl[i], fl[j] || R.med); });
     const el = elegidaDe(o), us = unidades(el || { combinacion: o.combinacion }, pc, o);
-    return { cl, mes: m, combo: o.combinacion, tipos: us.map(u => u.tipo), caps: us.map(u => u.cap), tolerancia: tol,
+    return { cl, mes: m, combo: o.combinacion, tipos: us.map(u => u.tipo), caps: us.map(u => u.cap), topes: us.map(u => u.tope), tolerancia: tol,
       items: filas(o).map(r => ({ id: r.id, cajas: r.cajas, pz: r.pz, m3Caja: m3c.get(r.id) || (r.cajas ? (r.m3 || 0) / r.cajas : 0) })), cajas: o.cajas, pz: o.pz, m3: o.m3, crc: o.crc };
   }
   window.O11 = { montar, extender, pintar, abrir, tablero, barra, pedido3D, meses3D, sinOrden3D, tienePropuesta, _fechasDe: fechasDe, _yaPedido: yaPedido };
