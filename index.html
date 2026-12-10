@@ -2402,6 +2402,23 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .ord-meses tr.ord-mesp{color:var(--ink-3)}
 .ord-meses tr.ord-mrow:not(.ord-msub)>*,.ord-meses tr.ord-mesp:not(.ord-msub)>*{border-bottom:0}
 .ord-meses tr.ord-msub>td{font-size:var(--fs-12);color:var(--ink-3);white-space:normal;padding-top:0;line-height:1.4}
+
+/* ---------- 0.10.19 · Cómo se calcula esta orden (cuenta del país a la vista) ---------- */
+.cp{display:flex;flex-direction:column;gap:var(--sp-12)}
+.cp-b{display:flex;flex-direction:column;gap:6px;padding-top:var(--sp-12);border-top:1px solid var(--line)}
+.cp-b:first-of-type{border-top:0;padding-top:0}
+.cp-b h4{margin:0;font-size:var(--fs-13);font-weight:600;color:var(--ink)}
+.cp-b p{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--ink-2)}
+.cp-svg{max-width:820px}
+.cp-ley{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--fs-11)!important;color:var(--ink-3)!important}
+.cp-ley span{display:inline-flex;align-items:center;gap:5px}
+.cp-sw{display:inline-block;width:9px;height:9px;border-radius:50%}
+.cp-sw.sug{background:#0E9F78}.cp-sw.tr{background:#8FA1B0}
+.cp-t{max-width:640px}
+.cp-t tr.cp-el th,.cp-t tr.cp-el td{background:var(--accent-soft)}
+.cp-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;line-height:16px}
+.cp-form{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:6px;background:var(--surface-2);font-variant-numeric:tabular-nums}
+.cp-urg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:4px;background:var(--bad-bg);color:#9B1F15;font-size:var(--fs-11);font-weight:600}
 /* estilos_contenedor.css · CONTENEDOR 2D/3D (dueño: agente de contenedor/órdenes; especificación §5).
    Vista Contenedores (.c3-*) y escena 3D/2D (.k81-*). Va AL FINAL de la cascada, como hoy. */
 /* ---------- 0.5.0 · contenedores 3D ---------- */
@@ -2750,7 +2767,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=3469c8eb"></script>
+<script src="app.js?v=3ba79153"></script>
 <script src="portal.js?v=e3402829"></script>
 </body>
 </html>
