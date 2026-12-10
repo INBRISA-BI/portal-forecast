@@ -10,7 +10,7 @@ window.iniciarPortal = function (DATOS) {
 'use strict';
 /* 25-nov · módulo de órdenes de exportación (web): pide solo el núcleo 3D (app_6_escena.js › nucleo3D) sin datos de un KAM. */
 if (DATOS === 'nucleo3D') return nucleo3D();
-/* Portal de forecast KAM · versión 0.10.9 (9-dic-2026: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
+/* Portal de forecast KAM · versión 0.10.10 (9-dic-2026: el detalle del producto ordenado de arriba abajo, con el cálculo del pedido siempre a la vista: cifras clave, gráfico, la tarjeta «Cálculo del pedido» con los pasos en barras, piezas y cajas, y la tabla mes a mes; avisos en chips; sin el recuadro de foco al tocar el nombre; las tablas del cálculo ya no se cortan en el celular; 0.10.9: Órdenes rediseñada: una lista de órdenes por país con la orden abierta debajo de su fila, un solo estado por país y el aviso del mes en curso en palabras; barra de composición y manifiesto de carga en vez de la leyenda de cuadritos, con ocupa y tarimas en la fila; colores repetidos de tres productos resueltos; 0.10.8: Capturar con celdas limpias y, debajo de cada mes, el pedido sugerido y el estimado (tocar copia); producto de varios códigos como bloque sin suma; sin % de crecimiento en la lista; Mes a mes con los glifos del gráfico; Resumen › Por categoría se despliega ahí mismo en modo consulta; 0.10.7: tarimas en el dibujo del contenedor 2D y 3D y tope de uso del 95 % por contenedor; la capacidad de cada contenedor sale de las tarimas, no del factor de llenado de 0,85; 0.10.6: el detalle del producto en línea debajo de su fila en Capturar, sin panel lateral; una sola tabla de productos, en Capturar, con lo que tenía "Productos del mix" del Resumen; primero la categoría en Capturar y "Por categoría" en el Resumen; "Novedades" del KAM en vez de la franja de avisos, con notas de BI; 0.10.5: forecast del KAM sin redondear y acierto completo; el contenedor 2D/3D con una sola barra de controles y color por categoría o por producto, el mismo color por producto en todo el portal; 0.10.3: vista de avance para jefatura, COFACA como distribuidor propio, captura cierra el día 15; un solo símbolo de abrir/cerrar y "Productos del mix" plegado; sin modo de compra por lote, todos los países de exportación compran cada mes; 0.10.0 del 8/9-dic: rediseño de la interfaz, sin publicar; la 0.3.0 se publicó el 23/11/2026).
    Funciona con datos.json actual (v1) y con el v2 de REV\10_CONTRATO_DATOS_v2.md: todo campo nuevo es opcional y tiene respaldo.
    Regla del horizonte (informe 01): mes en curso = solo lectura con el valor oficial; se capturan los 5 meses siguientes. */
 /* ---------- datos y formatos ---------- */
@@ -1454,6 +1454,8 @@ function dibujar(el) {
       i = j + 1;
     }
   }
+  /* 0.10.10 · o.marca = un mes resaltado con una banda (el mes del cálculo en el gráfico del detalle del producto) */
+  if (o.marca) { const i = ms.indexOf(o.marca); if (i >= 0) g += `<rect class="g-marca" x="${(L + bw * i + 1).toFixed(1)}" y="${T - 16}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${H - B - T + 16}" rx="3"/>`; }
   for (let v = 0; v <= top + 1e-9; v += st) {
     const yy = y(v).toFixed(1);
     g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${v ? '#E3E8EC' : '#C9D1D8'}" stroke-width="1"/><text x="${L - 6}" y="${(+yy + 4).toFixed(1)}" text-anchor="end">${esc(o.eje(v))}</text>`;
@@ -2212,7 +2214,7 @@ document.addEventListener('click', ev => {
   const pr = t.closest('#tab-dist tr[data-res-p]');
   if (pr) {
     const s = window.getSelection && String(window.getSelection()); if (s && s.length > 1 && !t.closest('button')) return;      // seleccionar texto no abre el detalle
-    const b = pr.querySelector('[data-res-det]'); if (b && !t.closest('button')) b.focus({ preventScroll: true });
+    const b = pr.querySelector('[data-res-det]'); if (b && !t.closest('button')) b.focus({ preventScroll: true, focusVisible: false });      // 0.10.10: el foco va al nombre (aria-expanded) sin el recuadro azul: vino del mouse; con el teclado se sigue viendo
     detAlternar(pr.dataset.resP, { lectura: true, fila: true }); return;
   }
   const tr = t.closest('#tab-dist tr[data-res-cat]'); if (!tr || t.closest('.ui-aviso-i')) return;
@@ -2350,7 +2352,7 @@ function ocCuenta(ps, m) {
   return n;
 }
 /* rediseño 8-dic (INTEGRACION): sin #ocx, ocExplica, ocPaisTxt, ocAbrir ni ocDet. El cálculo del mes vive en el detalle del producto
-   (app_3 › «¿Por qué este pedido?»: detCalcMes, detPaisTxt), al que se llega desde la fila de Capturar. 0.10.6: sin ocTag, ocCatCel, ocGrupoCel,
+   (app_3 › la tarjeta «Cálculo del pedido»: detPasos, detDatosMes), al que se llega desde la fila de Capturar. 0.10.6: sin ocTag, ocCatCel, ocGrupoCel,
    ocOpciones ni ocBarra (la lista del Resumen se retiró; su barra pasó a Capturar › Mostrar: capOcHtml). */
 
 
@@ -2941,7 +2943,7 @@ document.addEventListener('click', ev => {
   const fila = t.closest('.cr[data-gp]');
   if (!fila || t.closest('input,button,a,textarea,select,label,.c-m,.c-ck')) return;
   const s = window.getSelection && String(window.getSelection()); if (s && s.length > 1) return;      // seleccionar texto no abre el detalle
-  const nb2 = fila.closest('.pr') && fila.closest('.pr').querySelector('[data-cap-det]'); if (nb2) nb2.focus({ preventScroll: true });      // el foco queda en el nombre (aria-expanded)
+  const nb2 = fila.closest('.pr') && fila.closest('.pr').querySelector('[data-cap-det]'); if (nb2) nb2.focus({ preventScroll: true, focusVisible: false });      // el foco queda en el nombre (aria-expanded); 0.10.10: sin el recuadro azul (vino del mouse; con el teclado se sigue viendo)
   detAlternar(fila.dataset.gp, { fila: true });
 });
 
@@ -4685,10 +4687,16 @@ function p097De(cl) { const pr = D.parametrosRestriccion, x = pr && pr.propuesta
       países (antes «Productos del mix» agrupada por producto), origen de la demanda, inventario y tránsito, precio, cómo se calcula el estimado e
       historial de capturas. Los avisos del producto (y «Es correcto / Corregir» de las unidades) quedan a la vista debajo de su fila mientras el detalle está abierto.
    Lo técnico (rastreo, linaje, tabla completa del cálculo) solo en la vista BI (.solo-bi).
+   0.10.10 (9-dic, propuesta A elegida por la usuaria: "esa sección de por qué este pedido se ve horrible… las vistas gráficas sí me gustan…
+   eso debería estar siempre afuera, bien puesto… en celular también debe verse bien"): el mismo contenido, en otro orden y de arriba abajo:
+   encabezado (avisos en chips y las acciones juntas a la derecha) · cifras clave (detCifrasHtml) · gráfico · la tarjeta «Cálculo del pedido»
+   siempre a la vista (detCalcHtml: mes elegido, resultado, pasos 1 y 2 con barras en piezas y cajas, paso 3, fechas, tu forecast y la orden del
+   país; lo largo en «más» y en «Explicación en palabras») · tabla mes a mes · comentario · Ver más. Sin los acordeones «Mes a mes», «Gráfico»
+   ni «¿Por qué este pedido?» (detPorQueHtml, detCalcMes y detPintarPq se fueron: sus textos están en detPasos, detDatosMes y detPalabrasHtml).
    Copias propias (det*), para no depender de archivos ajenos: ocEst, ocPorPais, ocPaisTxt, ocExpo, ocMotivo, ocSinInv* (app_2a), k95Est y los meses
    anteriores/siguientes de k82 (app_2b), p097De, p097Unida, cont097 y o10DelProd (app_5). De BASE (app_1, app_9) se usan setKam, sincronizarInputs,
    k72*, htmlInv, reglaInventario, venta3m, nombreProducto, palabraClase, fFecha, fMeses, fCasilla; de CAPTURAR (app_2b) GEL, listaCaptura, pintarGrid, k95Mostrar. */
-const DET = { mes: null, sec: { mm: true, gr: true, pq: false, mas: false }, lectura: false };      // mes elegido en «¿Por qué este pedido?»; secciones abiertas (se recuerdan mientras dure la sesión)
+const DET = { mes: null, sec: { mas: false, pal: false }, av: {}, xab: {}, rg: {}, lectura: false };      // mes del cálculo; plegados abiertos (se recuerdan mientras dure la sesión); 0.10.10: avisos, pasos y «más» abiertos del producto abierto
 /* 0.10.8 (pedido de la usuaria: "que la vista Resumen sea eso, resumen, pero que permita ver") · DET.lectura = el detalle de CONSULTA: el mismo
    detalle, abierto debajo de la fila del producto en el Resumen › Por categoría (app_2a › resDetPoner), sin «Listo», sin «Usar estimado» ni
    «Volver a mi formulario» y sin escribir el comentario; un enlace discreto «Capturar este producto» lleva a Capturar. Capturar sigue siendo la
@@ -4723,7 +4731,7 @@ function abrir(id, o) {
   const p = PID[id]; if (!p) return;
   const lec = !!o.lectura;      // 0.10.8: { lectura: true } = el detalle de consulta en el Resumen (no cambia de vista ni de filtros)
   if (S.abierto && (S.abierto !== id || DET.lectura !== lec)) cerrar({ sinFoco: true });
-  if (S.abierto !== id) DET.mes = null;
+  if (S.abierto !== id) { DET.mes = null; DET.av = {}; DET.xab = {}; DET.rg = {}; }
   if (lec) {
     DET.lectura = true; S.abierto = id;
     if (!detPoner(id)) { S.abierto = null; DET.lectura = false; return; }
@@ -4755,7 +4763,7 @@ function cerrar(o) {
   o = o || {};
   const id = S.abierto, d = detEl(); if (!id) return;
   const lec = DET.lectura, g = lec ? null : GEL.get(id), t = detTrig(id), dentro = !!d && d.contains(document.activeElement);
-  S.abierto = null; RS.p = null; DET.mes = null; abrir.desde = null; DET.lectura = false;
+  S.abierto = null; RS.p = null; DET.mes = null; DET.av = {}; DET.xab = {}; DET.rg = {}; abrir.desde = null; DET.lectura = false;
   if (d) { d.hidden = true; d.innerHTML = ''; detAparcar(); }      // vuelve a su lugar fuera de la grilla
   if (lec) resDetQuitar(id);      // 0.10.8: la fila del detalle de consulta en el Resumen
   if (g) { g.classList.remove('det-on'); const ab = uxAvAbierto(id); g.classList.toggle('ux-avc', !ab); g.querySelectorAll('[data-uxav]').forEach(b => b.setAttribute('aria-expanded', String(ab))); }
@@ -4842,45 +4850,73 @@ function detEst(p, m) {
   if (f.alcanzaDias != null && r.dohMax != null && f.alcanzaDias > r.dohMax) return Object.assign(x, { k: 'max', por: `sin pedir cierra ${ml(m)} con ${diasTxt(f.alcanzaDias)} de inventario${cam}, más que el máximo de ${diasTxt(r.dohMax)}` });
   return Object.assign(x, { k: 'alcanza', por: f.alcanzaDias == null ? 'no tiene venta reciente: no hace falta pedir' : `sin pedir cierra ${ml(m)} con ${diasTxt(f.alcanzaDias)} de inventario${cam} y su objetivo es ${diasTxt(f.objetivoDias)}` });
 }
-const detTag = e => `<span class="det-tag k-${e.k}">${esc(e.k === 'va' ? detCjTxt(e.f.sugeridoCajas) : e.k === 'tarde' && e.f ? DET_K.tarde + ' · faltan ' + detCjTxt(Math.ceil(e.f.faltaTardePz / e.ppc - 1e-9)) : DET_K[e.k])}</span>`;
 
-/* ---------- 1) encabezado ---------- */
+/* ---------- 1) encabezado: nombre, códigos, clase y categoría; debajo, los avisos como chips; a la derecha, las acciones juntas
+   (0.10.10: «Usar estimado» y «Volver a mi formulario» pasan aquí desde el segundo renglón de cifras; en consulta, «Capturar este producto») ---------- */
 function detListoHtml(p) {      // la casilla «Listo»: [data-k72] → k72Poner + k72Despues (app_9), igual que la fila de Capturar
   if (!p.cap.length) return '';
   const on = k72Cerrado(p), puede = k72Puede();
   const tit = !puede ? k72PorQue() : on ? k72CerradoTxt(p) + '. Desmárcala para reabrirlo y cambiar sus números.' : 'Márcala cuando termines de revisarlo: sus casillas quedan bloqueadas hasta que lo reabras.';
   return `<label class="det-listo${on ? ' on' : ''}" title="${esc(tit)}"><input type="checkbox" data-k72="${esc(p.id)}"${on ? ' checked' : ''}${puede ? '' : ' disabled'} aria-label="${esc('Listo: ' + nombreProducto(p) + ' (' + p.clase + ')')}"><span>Listo</span></label>`;
 }
+function detAccHtml(p) {
+  if (DET.lectura) return p.cap.length ? `<button type="button" class="ui-btn txt det-ircap" data-det-cap="${esc(p.id)}" title="Abre Capturar con este producto y su detalle, para escribir tu forecast">Capturar este producto</button>` : '';
+  if (!p.cap.length) return '';
+  const cp = p.cap.find(c => c.cod === p.principal && c.pzPorU), bloq = VENCIDO || k72Cerrado(p) || k72SoloLectura(), dis = bloq ? ' disabled' : '';
+  const usar = cp && puedeCopiarEst(p) ? `<button type="button" class="ui-btn sec" data-det-est="${esc(p.id)}"${dis} title="${esc('Pone en las casillas de ' + cp.cod + ' (en la fila) el pronóstico estimado de cada mes. Los meses sin estimado quedan como están.')}">${estLanz(p) ? 'Usar estimado de lanzamiento' : 'Usar estimado'}</button>` : '';
+  return `<div class="ui-btns det-btns">${usar}<button type="button" class="ui-btn txt" data-det-volver="${esc(p.id)}"${dis} title="Deshace tus cambios de este producto: vuelve a los números de tu formulario vigente">Volver a mi formulario</button></div>${detListoHtml(p)}`;
+}
+/* 0.10.10 · los avisos del producto en una línea de chips (los mismos íconos y colores del indicador de la fila, UXT); tocar uno muestra su
+   explicación debajo. Antes: una caja gris con viñetas (consulta) o debajo de la fila (Capturar; con el detalle abierto ya no se repiten ahí) */
+function detAvisosHtml(p) {
+  const a = uxAvLista(p); if (!a.length) return '';
+  const xs = a.map(([t, c, x], i) => {
+    const u = UXT[t] || UXT.nota;
+    let txt = c === x ? `${u[2]}: ${u[3]}` : detMayus(x);
+    if (t === 'unid') txt = DET.lectura ? 'Posible error de unidades: se confirma o se corrige en Capturar.' : 'Posible error de unidades: confírmalo o corrígelo en la fila del producto («Es correcto» o «Corregir»).';
+    else if (/^(Sobrestock|Exceso|Riesgo de quiebre)/.test(c) && p.inv && dias(p) != null) txt = `${c}: ${diasTxt(dias(p))} de inventario (${reglaTxt(reglaInventario(p.clase))}).`;
+    return { i, u, c: String(c).replace(/^Muy (arriba|abajo) del est\.$/, 'Tu forecast muy $1 del estimado'), txt };
+  });
+  return `<div class="det-av" role="group" aria-label="Avisos de este producto">${xs.map(x => `<button type="button" class="ux-avt ${x.u[0]} det-chip" data-det-av="${x.i}" aria-expanded="${!!DET.av[x.i]}" aria-controls="det-avt-${x.i}"><span class="ux-avi" aria-hidden="true">${esc(x.u[1])}</span>${esc(x.c)}</button>`).join('')}</div>`
+    + xs.map(x => `<p class="det-avt ${x.u[0]}" id="det-avt-${x.i}"${DET.av[x.i] ? '' : ' hidden'}>${esc(x.txt)}</p>`).join('');
+}
 function detEncHtml(p) {
   const cods = [...new Set(p.codigos.map(c => c.cod))];
   return `<header class="det-ph"><div class="det-tit"><h3 class="det-t" id="det-t" tabindex="-1">${esc(nombreProducto(p))}</h3>
-      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p></div>
-    ${DET.lectura ? (p.cap.length ? `<button type="button" class="ui-btn txt det-ircap" data-det-cap="${esc(p.id)}" title="Abre Capturar con este producto y su detalle, para escribir tu forecast">Capturar este producto</button>` : '') : detListoHtml(p)}
-    <button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></header>`;
-}
-/* primera línea del cuerpo: venta de los 3 últimos meses completos (venta3m, §3.2), inventario (htmlInv, §3.4) y la unidad */
-function detResHtml(p) {
-  const v3 = venta3m(p), f = fac(p), t = v3.var, viejo = !!p.inv && invViejo(p.clase);
-  const inv = p.inv ? htmlInv(dias(p), reglaInventario(p.clase), { viejo, nota: viejo ? 'corte ' + fFecha(p.inv.fecha) + ' · dato viejo' : undefined, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(p.inv.fecha) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
-    : `<span class="det-mut">${tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa: sin inventario' : 'sin reporte de inventario'}</span>`;
-  /* 0.10.8: con una base muy chica (el año anterior vendió menos de la décima parte) no se muestra un % absurdo (+10 800 %): se dice cuánto vendió */
-  const crec = t == null ? '' : crecChica(v3) ? ` <span class="flat" title="${esc('El porcentaje contra el año anterior no dice nada con una base tan chica (' + fN(v3.pzAnt) + ' pz)')}">· el año anterior casi no vendió (${fN1(v3.pzAnt / f)})</span>` : ` <span class="${cls3(t)}">${flecha(t) + fP(t)}</span> contra el año anterior`;
-  return `<p class="det-res"><span title="${esc(v3.nota || 'Los 3 últimos meses completos')}">Venta ${esc(v3.etiqueta)}: <b>${fN1(v3.pz / f)}</b> ${esc(detUn(p))}${crec}</span><span class="det-inv">Inventario ${inv}</span>${(() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? BI('<span title="' + esc(vl.queEs || '') + '">Venta en moneda local: ' + esc(fMon(vp.total3, vl.moneda)) + '</span>') : ''; })()}</p>`;      // moneda local: solo BI (§2.1)
+      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p>${detAvisosHtml(p)}</div>
+    <div class="det-acc">${detAccHtml(p)}<button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></div></header>`;
 }
 
-/* ---------- 2) Tu forecast: el total, contra el estimado y en dinero. Las casillas viven SOLO en la fila (0.10.6): aquí no se repiten ---------- */
-function detTotHtml(p) {
-  /* 0.10.8: el % compara los MISMOS meses (dif: sin los meses sin forecast todavía) y ahora lo dice, con el estimado de esos meses. Antes decía
-     "contra el estimado (3 148)" con el estimado de ene–may mientras el % salía de ene–abr (2 420) */
-  const f = fac(p), d = dif(p), ms = mkCon(p), fuera = MK.filter(m => !ms.includes(m));
-  return `<span>Tu forecast ${esc(fMeses(MK))}: <b>${fN1(kamPz6(p) / f)}</b> ${esc(detUn(p))}</span><span>${sinEst(p) ? 'sin estimado para comparar' : `<span class="${cls3(d)}">${flecha(d)}${fP(d)}</span> contra el estimado de ${esc(fMeses(ms))} (${fN1(algCmp(p) / f)})${fuera.length ? `<span class="det-mut"> · ${esc(fMeses(fuera))} todavía sin forecast</span>` : ''}`}</span><span>${fC(kamValM(p, MK))} a precio de lista</span>`;
-}
-function detFcHtml(p) {
-  if (!p.cap.length) return `<p class="det-mut">Este producto no tiene un código para capturar en ${esc(p.clase)}.</p>`;
-  if (DET.lectura) return `<div class="det-fc"><p class="det-tot" id="det-tot">${detTotHtml(p)}</p></div>`;      // 0.10.8: consulta, sin botones
-  const cp = p.cap.find(c => c.cod === p.principal && c.pzPorU), bloq = VENCIDO || k72Cerrado(p) || k72SoloLectura(), dis = bloq ? ' disabled' : '';
-  const usar = cp && puedeCopiarEst(p) ? `<button type="button" class="ui-btn sec" data-det-est="${esc(p.id)}"${dis} title="${esc('Pone en las casillas de ' + cp.cod + ' (en la fila) el pronóstico estimado de cada mes. Los meses sin estimado quedan como están.')}">${estLanz(p) ? 'Usar estimado de lanzamiento' : 'Usar estimado'}</button>` : '';
-  return `<div class="det-fc"><p class="det-tot" id="det-tot">${detTotHtml(p)}</p><div class="ui-btns">${usar}<button type="button" class="ui-btn txt" data-det-volver="${esc(p.id)}"${dis} title="Deshace tus cambios de este producto: vuelve a los números de tu formulario vigente">Volver a mi formulario</button></div></div>`;
+/* ---------- 2) cifras clave (0.10.10): venta de los 3 últimos meses completos (venta3m, §3.2) y en BI la moneda local · inventario (htmlInv, §3.4)
+   con su regla · tu forecast contra el estimado de los MISMOS meses (dif) y a precio de lista · el pedido sugerido del próximo pedido del país
+   (o del primer mes con pedido) · objetivo de inventario, venta diaria y lead time. Las casillas viven SOLO en la fila (0.10.6) ---------- */
+function detCifrasHtml(p) {
+  const f = fac(p), v3 = venta3m(p), t = v3.var, un = detUn(p), viejo = !!p.inv && invViejo(p.clase), rg = reglaInventario(p.clase), r = r92(p);
+  const tile = (lb, v, sub, cls, tit) => `<div class="det-k${cls ? ' ' + cls : ''}"${tit ? ` title="${esc(tit)}"` : ''}><span class="det-k-l">${lb}</span><span class="det-k-v">${v}</span>${sub ? `<span class="det-k-s">${sub}</span>` : ''}</div>`;
+  /* 0.10.8: con una base muy chica (el año anterior vendió menos de la décima parte) no se muestra un % absurdo (+10 800 %): se dice cuánto vendió */
+  const crec = t == null ? '' : crecChica(v3) ? `<span class="flat" title="${esc('El porcentaje contra el año anterior no dice nada con una base tan chica (' + fN(v3.pzAnt) + ' pz)')}">el año anterior casi no vendió (${fN1(v3.pzAnt / f)})</span>` : `<span class="${cls3(t)}">${flecha(t) + fP(t)}</span> contra el año anterior`;
+  const loc = (() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? BI(`<span title="${esc(vl.queEs || '')}">${esc(fMon(vp.total3, vl.moneda))} en moneda local</span>`) : ''; })();      // moneda local: solo BI (§2.1)
+  const inv = p.inv ? htmlInv(dias(p), rg, { viejo, nota: viejo ? 'dato viejo' : false, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(p.inv.fecha) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
+    : `<span class="det-k-v0">${tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa' : 'sin reporte'}</span>`;
+  /* 0.10.8: el % compara los MISMOS meses (dif: sin los meses sin forecast todavía) y dice cuáles */
+  const d = dif(p), ms = mkCon(p), fuera = MK.filter(m => !ms.includes(m));
+  const fc = !p.cap.length ? esc('Este producto no tiene un código para capturar en ' + p.clase)
+    : (sinEst(p) ? 'sin estimado para comparar' : `<span class="${cls3(d)}">${flecha(d)}${fP(d)}</span> contra el estimado (${fN1(algCmp(p) / f)}${fuera.length ? ', ' + esc(fMeses(ms)) : ''})`) + '<br>' + esc(fC(kamValM(p, MK)) + ' a precio de lista') + (fuera.length ? '<br>' + esc(fMeses(fuera) + ' sin forecast todavía') : '');
+  let ped = '';
+  if (r) {
+    const msC = detMesesCalc(p), m = msC.length ? detMesDef(p, msC) : null, x = m ? r92Mes(p, m) : null;
+    if (x) {
+      const e = detEst(p, m), prox = msC.find(z => ((r92Mes(p, z) || {}).sugeridoPz || 0) > 0);
+      ped = tile(`Pedido sugerido · ${esc(ml(m))}`, `${esc(detCjTxt(x.sugeridoCajas || 0))} ${detEtiq(e)}`, [x.ocLimite && r.lt > 0 ? 'OC a más tardar ' + fFecha(x.ocLimite) : '', prox && prox !== m ? 'el próximo con pedido: ' + ml(prox) + ' (' + detCjTxt(r92Mes(p, prox).sugeridoCajas) + ')' : ''].filter(Boolean).map(esc).join('<br>'), 'det-k-ped');
+    }
+  }
+  return `<div class="det-kpis">`
+    + tile(`Venta ${esc(v3.etiqueta)}`, `${fN1(v3.pz / f)} <small>${esc(un)}</small>`, crec + (loc ? (crec ? '<br>' : '') + loc : ''), '', v3.nota || 'Los 3 últimos meses completos')
+    + tile(p.inv ? `Inventario al ${esc(fFecha(p.inv.fecha))}` : 'Inventario', inv, p.inv && !rg.sinRegla ? esc(reglaTxt(rg)) : '', 'det-k-inv')
+    + tile(`Tu forecast ${esc(fMeses(MK))}`, `${fN1(kamPz6(p) / f)} <small>${esc(un)}</small>`, fc)
+    + ped
+    + (r ? tile('Objetivo de inventario', esc(diasTxt(r.objetivoDias)), esc(fN1(r.ventaDiariaPz) + ' pz por día · ' + (r.lt > 0 ? 'lead time ' + diasTxt(Math.round(r.lt)) : 'entrega local'))) : '')
+    + `</div>`;
 }
 function detNotaHtml(p) {
   if (!p.cap.length) return '';
@@ -4908,7 +4944,8 @@ function detTablaHtml(p) {
   /* pedido sugerido y llega: siempre en las cajas del cálculo (las mismas cifras que Capturar y la 0.9.19); si esas cajas no son la unidad de la tabla, la fila lo dice */
   const cajas = !r || f === (r.pzPorCaja || 1), uR = r ? detU('cajas de ' + fN(r.pzPorCaja) + ' pz') : '', lbR = t => cajas ? t : t + '<small>en ' + esc(uR) + '</small>';
   const X = m => { const x = r && r92Mes(p, m); return x && r92Calc(x) ? x : null; };
-  const td = (m, h, t, c) => `<td class="n${m === MC ? ' det-cur' : MK.includes(m) ? ' det-capm' : ''}${c ? ' ' + c : ''}"${t ? ` title="${esc(t)}"` : ''}>${h}</td>`;
+  const sel = detMesSel(p), calc = detMesesCalc(p);      // 0.10.10: la columna del mes del cálculo, marcada
+  const td = (m, h, t, c) => `<td class="n${m === MC ? ' det-cur' : MK.includes(m) ? ' det-capm' : ''}${m === sel ? ' det-sel' : ''}${c ? ' ' + c : ''}"${t ? ` title="${esc(t)}"` : ''}>${h}</td>`;
   /* 0.10.8 · cada fila con serie en el gráfico lleva su glifo (glifoSerie: el mismo color y trazo de la leyenda, de las MISMAS series del gráfico,
      cfgProducto) y data-k para resaltar su serie al pasar el mouse. Las filas sin serie (inventario, llega, OC límite, contenedor) sin glifo */
   const SER = {}; cfgProducto(p).series.forEach(s => { if (s.key && s.data && Object.keys(s.data).length) SER[s.key] = s; });
@@ -4947,7 +4984,7 @@ function detTablaHtml(p) {
     if (cont) filas.push(fila('Contenedor', m => { if (m < MC) return null; const c = cont.porMes && cont.porMes[m]; return !c || !c.contenedores ? ['—'] : [`${esc(c.combinacion || c.contenedores + ' × ' + cont.tipo)}<small>al ${nf.format(Math.round((c.llenadoUltimo || 0) * 100))} %</small>`, fN1(c.m3) + ' m³ de todos los pedidos sugeridos de ' + p.clase + ' en ' + ml(m)]; }, 'det-chica', 'Todos los pedidos sugeridos del país en ese mes juntos'));
   }
   return `<div class="det-mm-w" id="det-mm-w" role="region" tabindex="0" aria-labelledby="det-mm-t"><table class="ui-tabla det-mm" style="--det-n:${ms.length}"><colgroup><col class="det-c-l">${ms.map(() => '<col class="det-c-m">').join('')}</colgroup>
-    <thead><tr><th scope="col">En ${esc(detUn(p))}</th>${ms.map(m => `<th scope="col" data-m="${m}" class="n${m === MC ? ' det-cur' : MK.includes(m) ? ' det-capm' : ''}">${esc(fMeses([m]))}${m === MC ? '<small>en curso</small>' : m === MK[0] ? '<small>captura</small>' : ''}</th>`).join('')}</tr></thead>
+    <thead><tr><th scope="col">En ${esc(detUn(p))}</th>${ms.map(m => `<th scope="col" data-m="${m}" class="n${m === MC ? ' det-cur' : MK.includes(m) ? ' det-capm' : ''}${m === sel ? ' det-sel' : ''}${calc.includes(m) ? ' det-th-m' : ''}"${calc.includes(m) ? ` title="${esc('Toca para ver el cálculo del pedido de ' + ml(m))}"` : ''}>${esc(fMeses([m]))}${m === MC ? '<small>en curso</small>' : m === MK[0] ? '<small>captura</small>' : ''}</th>`).join('')}</tr></thead>
     <tbody>${filas.join('')}</tbody></table></div>`;
 }
 function detLlegaTxt(l) {
@@ -4969,7 +5006,8 @@ window.addEventListener('resize', () => { if (detVisible()) { clearTimeout(detIr
 
 /* ---------- 4) el gráfico: venta, tu forecast, estimado y pedido sugerido (inventario y llega en el tooltip, como en la tabla) ---------- */
 function cfgProducto(p) {
-  const o = { meses: detMeses(), series: seriesDe([p], p).filter(s => s.tipo !== 'col'), estados: true, incompletos: INCOMP[p.clase] || [], exclKam: exclKamDe([p.clase]), eje: fCx, tip: v => fN1(v) + ' ' + detUn(p), titulo: 'Mes a mes de ' + nombreProducto(p) + ', en ' + detUn(p), izq: 50, h: 240 };
+  const o = { meses: detMeses(), series: seriesDe([p], p).filter(s => s.tipo !== 'col'), estados: true, incompletos: INCOMP[p.clase] || [], exclKam: exclKamDe([p.clase]), eje: fCx, tip: v => fN1(v) + ' ' + detUn(p), titulo: 'Mes a mes de ' + nombreProducto(p) + ', en ' + detUn(p), izq: 50, h: 240,
+    marca: detMesSel(p), alClic: m => detElegirMes(m) };      // 0.10.10: la banda del mes del cálculo; tocar (o Enter) un mes con cálculo lo elige
   const rs = r92Series(p); if (rs) o.series.push(...rs.series);      // pedido sugerido (y meses en espera), en la unidad del producto
   o.tipExtra = m => detTipMes(p, m);
   return o;
@@ -4996,12 +5034,20 @@ function detResaltar(k) {
 document.addEventListener('pointerover', ev => { const t = ev.target; if (!t.closest || !t.closest('#det-mm')) return; const tr = t.closest('tr[data-k]'); detResaltar(tr ? tr.dataset.k : null); });
 document.addEventListener('pointerout', ev => { const t = ev.target; if (!t.closest || !t.closest('#det-mm')) return; const r = ev.relatedTarget; if (!r || !r.closest || !r.closest('#det-mm tr[data-k]')) detResaltar(null); });
 
-/* ---------- 5) ¿Por qué este pedido? (una sola explicación) ---------- */
+/* ---------- 5) el cálculo del pedido (0.10.10, propuesta A elegida por la usuaria el 9-dic: "esa sección de por qué este pedido se ve horrible…
+   las vistas gráficas sí me gustan… eso debería estar siempre afuera, bien puesto"). Ya no es el acordeón «¿Por qué este pedido?»: una tarjeta
+   siempre a la vista con el mes elegido (botones con el pedido de cada mes; también se elige tocando el mes en la tabla o en el gráfico), el
+   resultado, los pasos 1 y 2 lado a lado en piezas y cajas, cada uno con una barra en la MISMA escala y la raya del objetivo (tocar un paso
+   muestra su cuenta: el mismo «Cálculo / Qué significa» de antes), el paso 3, las fechas, tu forecast y la orden del país en renglones cortos,
+   las reglas en una línea con «más», y lo largo (mes por mes en palabras, órdenes del país, tabla de BI) plegado en «Explicación en palabras» ---------- */
+const detMesesCalc = p => r92(p) ? r92Ms().filter(m => r92Calc(r92Mes(p, m))) : [];      // el mes en curso y los de captura con cálculo
 function detMesDef(p, ms) {
   const pc = detP097(p.clase), x = pc && pc.proximaOrden && pc.proximaOrden.mes;
   if (x && ms.includes(x)) return x;
   return ms.find(m => ((r92Mes(p, m) || {}).sugeridoPz || 0) > 0) || ms[0];
 }
+function detMesSel(p) { const ms = detMesesCalc(p); return !ms.length ? null : ms.includes(DET.mes) ? DET.mes : detMesDef(p, ms); }
+const detEtiq = e => `<span class="det-tag k-${e.k}">${esc(DET_K[e.k])}</span>`;
 function detSinCalcTxt(p) {      // = la primera rama de r92Html: por qué no hay pedido sugerido
   if (detSinInvP(p)) return esc(detMayus(detMotivo(p))) + '.';
   const mo = String(p.restriccion.motivo || '');
@@ -5012,69 +5058,108 @@ function detSinCalcTxt(p) {      // = la primera rama de r92Html: por qué no ha
 function detParHtml(p, r) {
   const tramos = r.ltTramos && r.lt > 0 ? ` (${fN(r.ltTramos.pedidoFactura)} pedido → factura + ${fN(r.ltTramos.facturaEmbarque)} factura → embarque + ${fN(r.ltTramos.transito)} de viaje)` : '';
   const vd = r.ventaDiariaFuente ? (r.ventaDiariaFuente.texto || 'venta diaria del estimado de lanzamiento') : r.ventana ? fMeses(r.ventana.meses) : '';
-  return `<p class="det-par">Venta diaria <b>${fN1(r.ventaDiariaPz)} pz</b>${vd ? ' (' + esc(vd) + ')' : ''} · objetivo <b>${diasTxt(r.objetivoDias)}</b> = ${detCjTxt(Math.round(r.ventaDiariaPz * r.objetivoDias / (r.pzPorCaja || 1)))} de ${fN(r.pzPorCaja)} pz${r.dohFuente === 'producto' ? ' (de este producto' + (r.dohMotivo ? ': ' + esc(r.dohMotivo) : '') + ')' : ''} · ${r.lt > 0 ? 'lead time <b>' + diasTxt(r.lt) + '</b>' + esc(tramos) : 'entrega local: sin tránsito ni contenedor, cada mes se pide lo que falta'}${PR92 && PR92.ficticio ? ' · <span class="det-tag k-espera" title="Los días objetivo, el lead time y el contenedor todavía son de prueba: cuando se confirmen, los números cambian">parámetros de prueba</span>' : ''}</p>`;
+  return `<p class="det-par">Venta diaria <b>${fN1(r.ventaDiariaPz)} pz</b>${vd ? ' (' + esc(vd) + ')' : ''} · objetivo <b>${diasTxt(r.objetivoDias)}</b> = ${detCjTxt(Math.round(r.ventaDiariaPz * r.objetivoDias / (r.pzPorCaja || 1)))} de ${fN(r.pzPorCaja)} pz${r.dohFuente === 'producto' ? ' (de este producto' + (r.dohMotivo ? ': ' + esc(r.dohMotivo) : '') + ')' : ''} · ${r.lt > 0 ? 'lead time <b>' + diasTxt(r.lt) + '</b>' + esc(tramos) : 'entrega local: sin tránsito ni contenedor, cada mes se pide lo que falta'}</p>`;
 }
-function detCalcMes(p, m) {      // = ocExplica(p, m, true) de app_2a, con las fechas y la comparación con tu forecast del mes
-  const e = detEst(p, m), f = e.f, r = e.r;
-  let h = `<p class="det-por">${detTag(e)} <span>${esc(detMayus(e.por))}.</span></p>`;
-  if (!f) return h + `<p class="det-mut">${e.k === 'sininv' ? 'Sin inventario no se puede calcular cuánto le falta ni si lleva pedido. Tu forecast se captura igual.' : 'Sin ese dato no se puede calcular cuánto le falta ni si lleva pedido. Cuando llegue, el portal lo calcula solo.'}</p>`;
-  const tie = !detExpo(p.clase) && esTiendas(p.clase), ct = cediTxt(p.clase);
-  const ppc = e.ppc, menos = t => String(t).replace(/^(≈?)-/, '$1−'), pz = v => menos(fN(v)) + ' pz', cj = v => menos(k83Cant((v || 0) / ppc)), negQ = (f.proyectadoPz || 0) <= -0.5;
-  const fila = (a, b, c, cls, x) => `<tr class="${[cls, x ? 'oc-x-row' : ''].filter(Boolean).join(' ')}"${x ? ' tabindex="0" aria-expanded="false"' : ''}><th scope="row">${a}</th><td class="n">${b}</td><td class="n">${c}</td></tr>${x ? `<tr class="oc-x-exp" hidden><td colspan="3">${x}</td></tr>` : ''}`;
+/* los pasos del mes: las mismas filas (y las mismas condiciones) y los mismos textos de «Cálculo / Qué significa» que la explicación de antes.
+   a/b = dónde empieza y termina la barra del paso, en piezas (la misma escala para todos los pasos del mes) */
+function detPasos(p, m) {
+  const e = detEst(p, m), f = e.f, r = e.r; if (!f) return { e, sin: true };
+  const tie = !detExpo(p.clase) && esTiendas(p.clase), ct = cediTxt(p.clase), ppc = e.ppc;
+  const menos = t => String(t).replace(/^(≈?)-/, '$1−'), pz = v => menos(fN(v)) + ' pz', cj = v => menos(k83Cant((v || 0) / ppc));
   const X = (calc, sig) => `<b>Cálculo:</b> ${calc}<br><b>Qué significa:</b> ${sig}`;
-  const cab = t => `<thead><tr><th scope="col">${t}</th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas de ${fN(ppc)} pz</th></tr></thead>`;
   const ven = r.ventaDiariaFuente ? 'venta estimada de lanzamiento' : r.ventana && r.ventana.meses && r.ventana.meses.length ? 'promedio de ' + fMeses(r.ventana.meses) : 'venta de los últimos meses';
-  const bruto = (f.objetivoPz || 0) - (f.proyectadoPz || 0) - (f.enCaminoPz || 0);
-  const faltaCel = e.k === 'tarde' ? [pz(f.faltaTardePz) + '<small>la OC ya no llega</small>', cj(f.faltaTardePz)] : f.faltaPz > 0 ? [pz(f.faltaPz), cj(f.faltaPz)] : ['0 pz' + (bruto < 0 ? `<small>sobran ${fN(-bruto)} pz</small>` : ''), '0'];
-  h += `<div class="det-x-w"><table class="det-x">${cab('1. Lo que pasa en ' + esc(ml(m)) + ' sin pedir nada')}<tbody>
-    ${fila('Inventario al empezar el mes' + (f.notaInicial ? `<small>${esc(detFechas(f.notaInicial))}</small>` : ''), pz(f.inicialPz), cj(f.inicialPz), '',
-      X(f.enCurso ? `${f.notaInicial ? esc(detFechas(f.notaInicial)) : 'último reporte de inventario'} = ${pz(f.inicialPz)}.` : `inventario final del mes anterior, con su pedido sugerido = ${pz(f.inicialPz)}.`,
-        tie ? `lo que tiene ${esc(p.clase)} en sus ${esc(ct || 'tiendas')} el día 1 de ${esc(ml(m))}. ${esc(invCadTxt([p.clase]))}` : `lo que el ${esc(palabraClase({ min: true, cls: [p.clase] }))} tiene el día 1 de ${esc(ml(m))}.`))}
-    ${fila('+ Llega' + `<small>${r.lt > 0 ? 'tránsito y pedidos ya hechos' : 'lo facturado por Brinova después del corte'}</small>`, pz(f.llegaPz), cj(f.llegaPz), '',
-      f.llegaPz > 0 ? X(`${(f.llega || []).map(l => fN(l.pz) + ' pz' + (l.tipo === 'facturado' ? (l.mesCompra ? ' facturadas por Brinova en ' + esc(ml(l.mesCompra)) : ' facturadas por Brinova') : l.orden ? ' (' + esc(String(l.orden).slice(-6)) + ')' : '')).join(' + ')} = ${pz(f.llegaPz)}.`, `mercadería ya comprada que llega en ${esc(ml(m))}: se suma al inventario.`)
-        : X('0 pz.', `en ${esc(ml(m))} no llega nada ya comprado.`))}
-    ${f.enCurso && f.yaCompradoPz > 0 ? fila(`De eso, ya facturado o pedido en ${esc(ml(m))}`, pz(f.yaCompradoPz), cj(f.yaCompradoPz), '', X(`${pz(f.yaCompradoPz)}.`, 'está dentro de «Llega» (o de «Ya viene en camino» si llega después): se cuenta una sola vez y se descuenta del pedido.')) : ''}
-    ${fila('− Venta del mes' + `<small>${esc(f.ventaFuente || 'pronóstico estimado')}</small>`, pz(f.ventaPz), cj(f.ventaPz), '',
-      X(`${esc(f.ventaFuente || 'pronóstico estimado')} de ${esc(ml(m))} = ${pz(f.ventaPz)} ÷ ${fN(ppc)} pz por caja = ${cj(f.ventaPz)} cajas.`, `lo que se espera que ${tie ? 'vendan las tiendas de ' + esc(p.clase) : 'venda'} en el mes: el promedio de su venta real de 3, 6 y 12 meses × el índice de temporada de ${esc(ml(m))}.`))}
-    ${fila('= Queda al cierre', pz(f.proyectadoPz), cj(f.proyectadoPz), 'tot',
-      X(`${fN(f.inicialPz)} + ${fN(f.llegaPz)} − ${fN(f.ventaPz)} = <b>${pz(f.proyectadoPz)}</b>.`, `lo que le quedaría al cierre de ${esc(ml(m))} si no le mandamos nada${f.alcanzaDias != null ? `: le alcanza para ${esc(diasTxt(f.alcanzaDias))} de venta` : ''}.`))}
-    </tbody></table></div>
-    <div class="det-x-w"><table class="det-x">${cab('2. Cuánto le falta para su objetivo')}<tbody>
-    ${fila(`Objetivo: ${fN(f.objetivoDias)} días × ${fN1(r.ventaDiariaPz)} pz por día<small>venta diaria: ${esc(ven)}</small>`, pz(f.objetivoPz), cj(f.objetivoPz), '',
-      X(`${fN(f.objetivoDias)} días × ${fN1(r.ventaDiariaPz)} pz por día = <b>${pz(f.objetivoPz)}</b>.`, `lo que debería tener al cierre del mes para cubrir ${fN(f.objetivoDias)} días de venta.`))}
-    ${negQ ? fila('+ Lo que faltó en el mes<small>sin pedir, la venta pasa lo que hay</small>', pz(-f.proyectadoPz), cj(-f.proyectadoPz), '', X(`queda ${pz(f.proyectadoPz)}, así que se suman ${pz(-f.proyectadoPz)}.`, 'sin pedir, la venta del mes se come todo el inventario y todavía faltan estas piezas.'))
-      : fila('− Queda al cierre', pz(f.proyectadoPz), cj(f.proyectadoPz), '', X(`viene del paso 1: ${pz(f.proyectadoPz)}.`, 'lo que ya tendría sin pedir; eso no hace falta mandarlo.'))}
-    ${f.enCaminoPz > 0 ? fila('− Ya viene en camino<small>comprado, llega después del mes</small>', pz(f.enCaminoPz), cj(f.enCaminoPz), '', X(`${pz(f.enCaminoPz)} ya comprados que llegan después de ${esc(ml(m))}.`, 'ya están pedidos: se restan para no pedirlos dos veces.')) : ''}
-    ${fila('= Falta', faltaCel[0], faltaCel[1], 'tot',
-      X(`${fN(f.objetivoPz)} ${negQ ? '+ ' + fN(-f.proyectadoPz) : '− ' + fN(f.proyectadoPz)}${f.enCaminoPz > 0 ? ' − ' + fN(f.enCaminoPz) : ''} = ${menos(fN(bruto))} pz${bruto <= 0 ? ' → 0' : ''}.`,
-        e.k === 'tarde' ? 'le falta, pero la OC ya no llega a tiempo: pasa a la orden siguiente.' : bruto > 0 ? 'lo que le hace falta para llegar a su objetivo.' : 'ya tiene lo que pide el objetivo: no le falta nada.'))}
-    ${f.completaPz ? fila(`${f.completaPz > 0 ? '+' : '−'} Ajuste del país<small>${f.completaPz > 0 ? 'para llenar el contenedor' : 'para que la carga quepa en el contenedor'}</small>`, pz(Math.abs(f.completaPz)), cj(Math.abs(f.completaPz)), '',
-      X(`${f.completaPz > 0 ? '+' : '−'}${pz(Math.abs(f.completaPz))}.`, f.completaPz > 0 ? `el pedido de todo ${esc(p.clase)} no llenaba el contenedor al mínimo: se reparten los mismos días de venta entre sus productos.` : 'para que la carga quepa en el contenedor se le resta esto, sin bajar de su mínimo.')) : ''}
-    ${fila(`Pedido sugerido<small>${e.k === 'va' ? 'redondeado hacia arriba a cajas completas' : e.k === 'espera' ? 'este mes el país no pide' : e.k === 'tarde' ? 'la OC ya no llega a tiempo' : 'no falta nada'}</small>`, '<b>' + pz(f.sugeridoPz) + '</b>', '<b>' + fN(f.sugeridoCajas) + '</b>', 'tot det-x-sug',
-      f.sugeridoPz > 0 ? X(`${fN(f.faltaPz)}${f.completaPz ? (f.completaPz > 0 ? ' + ' : ' − ') + fN(Math.abs(f.completaPz)) : ''} pz ÷ ${fN(ppc)} pz por caja = ${(((f.faltaPz || 0) + (f.completaPz || 0)) / ppc).toLocaleString('es-CR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} → <b>${fN(f.sugeridoCajas)} cajas = ${pz(f.sugeridoPz)}</b> (hacia arriba: no se mandan cajas partidas).`, 'lo que conviene pedir para llegar al objetivo.')
-        : X('0 cajas.', e.k === 'espera' ? 'el país no pide este mes: lo que falta va en la orden siguiente.' : e.k === 'tarde' ? 'la OC ya no llega a tiempo.' : 'no le falta nada este mes.'))}
-    </tbody></table></div>`;
-  const df = f.diasFinal;
-  if (df != null) { const dfv = Math.max(0, df), mn = r.dohMin, mx = r.dohMax, ob = f.objetivoDias;
-    const st = mn != null && df < mn - 0.05 ? ['down', 'queda bajo el mínimo'] : mx != null && df > mx + 0.05 ? ['warn', 'queda sobre el máximo'] : df >= ob - 0.5 ? ['up', 'llega a su objetivo'] : ['', 'queda entre el mínimo y el objetivo'];
-    h += `<p class="det-fin"><b>3. Cómo termina ${esc(ml(m))}:</b> ${f.sugeridoPz > 0 ? 'con el pedido' : 'sin pedido'}, con ${htmlInv(Math.round(dfv), reglaInventario(p.clase), { nota: false })} de inventario${f.enCaminoPz > 0 ? ' (contando lo que viene en camino)' : ''}: <b class="${st[0]}">${st[1]}</b>. Mínimo ${mn != null ? fN(mn) : '—'} · objetivo ${fN(ob)} · máximo ${mx != null ? fN(mx) : '—'} días.</p>`; }
-  const fx = r.lt > 0 ? r92FechasTxt(r, f, m) : '';
-  if (fx) h += `<p><b>Fechas:</b> ${esc(fx)}.</p>`;
-  const base = r92Texto(p, m, false), con = detSinTotal(p, r92Texto(p, m, true)), kam = con.slice(base.length).trim();      // la comparación con tu forecast (la parte que r92Texto agrega con conKam)
-  if (kam) h += `<p><b>Tu forecast:</b> ${esc(kam)}</p>`;
-  const pa = detPaisTxt(p, m, e); if (pa) h += `<p><b>El país:</b> ${esc(pa)}</p>`;
-  return h;
+  const proy = f.proyectadoPz || 0, l0 = f.inicialPz || 0, l1 = l0 + (f.llegaPz || 0), cam = f.enCaminoPz || 0, lc = proy + cam, obj = f.objetivoPz || 0, sug = f.sugeridoPz || 0, comp = f.completaPz || 0;
+  const bruto = obj - proy - cam, negQ = proy <= -0.5, tarde = e.k === 'tarde', fz = tarde ? (f.faltaTardePz || 0) : f.faltaPz > 0 ? f.faltaPz : 0;
+  const g1 = [
+    { k: 'ini', t: 'Inventario al empezar', s: f.notaInicial ? detFechas(f.notaInicial) : f.enCurso ? 'último reporte' : 'cierre del mes anterior', pz: l0, a: 0, b: l0, c: 'nivel',
+      x: X(f.enCurso ? `${f.notaInicial ? esc(detFechas(f.notaInicial)) : 'último reporte de inventario'} = ${pz(l0)}.` : `inventario final del mes anterior, con su pedido sugerido = ${pz(l0)}.`,
+        tie ? `lo que tiene ${esc(p.clase)} en sus ${esc(ct || 'tiendas')} el día 1 de ${esc(ml(m))}. ${esc(invCadTxt([p.clase]))}` : `lo que el ${esc(palabraClase({ min: true, cls: [p.clase] }))} tiene el día 1 de ${esc(ml(m))}.`) },
+    { k: 'llega', t: '+ Llega', s: r.lt > 0 ? 'tránsito y pedidos ya hechos' : 'lo facturado por Brinova después del corte', pz: f.llegaPz || 0, a: l0, b: l1, c: 'llega',
+      x: f.llegaPz > 0 ? X(`${(f.llega || []).map(l => fN(l.pz) + ' pz' + (l.tipo === 'facturado' ? (l.mesCompra ? ' facturadas por Brinova en ' + esc(ml(l.mesCompra)) : ' facturadas por Brinova') : l.orden ? ' (' + esc(String(l.orden).slice(-6)) + ')' : '')).join(' + ')} = ${pz(f.llegaPz)}.`, `mercadería ya comprada que llega en ${esc(ml(m))}: se suma al inventario.`)
+        : X('0 pz.', `en ${esc(ml(m))} no llega nada ya comprado.`) }
+  ];
+  if (f.enCurso && f.yaCompradoPz > 0) g1.push({ k: 'ya', t: `De eso, ya facturado o pedido en ${ml(m)}`, s: 'se cuenta una sola vez', pz: f.yaCompradoPz, c: 'info',
+    x: X(`${pz(f.yaCompradoPz)}.`, 'está dentro de «Llega» (o de «Ya viene en camino» si llega después): se cuenta una sola vez y se descuenta del pedido.') });
+  g1.push({ k: 'venta', t: '− Venta del mes', s: f.ventaFuente || 'pronóstico estimado', pz: f.ventaPz || 0, a: proy, b: l1, c: 'venta',
+    x: X(`${esc(f.ventaFuente || 'pronóstico estimado')} de ${esc(ml(m))} = ${pz(f.ventaPz)} ÷ ${fN(ppc)} pz por caja = ${cj(f.ventaPz)} cajas.`, `lo que se espera que ${tie ? 'vendan las tiendas de ' + esc(p.clase) : 'venda'} en el mes: el promedio de su venta real de 3, 6 y 12 meses × el índice de temporada de ${esc(ml(m))}.`) });
+  g1.push({ k: 'queda', t: '= Queda al cierre', s: f.alcanzaDias != null ? 'alcanza para ' + diasTxt(Math.max(0, f.alcanzaDias)) : 'sin venta para medir días', pz: proy, a: Math.min(0, proy), b: Math.max(0, proy), c: 'nivel', tot: true,
+    x: X(`${fN(l0)} + ${fN(f.llegaPz)} − ${fN(f.ventaPz)} = <b>${pz(proy)}</b>.`, `lo que le quedaría al cierre de ${esc(ml(m))} si no le mandamos nada${f.alcanzaDias != null ? `: le alcanza para ${esc(diasTxt(f.alcanzaDias))} de venta` : ''}.`) });
+  const g2 = [{ k: 'obj', t: `Objetivo: ${fN(f.objetivoDias)} días × ${fN1(r.ventaDiariaPz)} pz`, s: 'venta diaria: ' + ven, pz: obj, a: 0, b: obj, c: 'obj',
+    x: X(`${fN(f.objetivoDias)} días × ${fN1(r.ventaDiariaPz)} pz por día = <b>${pz(obj)}</b>.`, `lo que debería tener al cierre del mes para cubrir ${fN(f.objetivoDias)} días de venta.`) }];
+  if (negQ) g2.push({ k: 'falto', t: '+ Lo que faltó en el mes', s: 'sin pedir, la venta pasa lo que hay', pz: -proy, a: proy, b: 0, c: 'venta',
+    x: X(`queda ${pz(proy)}, así que se suman ${pz(-proy)}.`, 'sin pedir, la venta del mes se come todo el inventario y todavía faltan estas piezas.') });
+  else g2.push({ k: 'queda2', t: '− Queda al cierre', s: 'viene del paso 1', pz: proy, a: 0, b: proy, c: 'nivel', x: X(`viene del paso 1: ${pz(proy)}.`, 'lo que ya tendría sin pedir; eso no hace falta mandarlo.') });
+  if (cam > 0) g2.push({ k: 'camino', t: '− Ya viene en camino', s: 'comprado, llega después del mes', pz: cam, a: proy, b: lc, c: 'llega',
+    x: X(`${pz(cam)} ya comprados que llegan después de ${esc(ml(m))}.`, 'ya están pedidos: se restan para no pedirlos dos veces.') });
+  g2.push({ k: 'falta', t: '= Falta', s: tarde ? 'la OC ya no llega a tiempo' : bruto < 0 ? 'sobran ' + fN(-bruto) + ' pz' : bruto > 0 ? 'lo que le hace falta' : 'ya tiene su objetivo', pz: fz, a: fz > 0 ? lc : null, b: fz > 0 ? lc + fz : null, c: 'falta', tot: true, sobra: bruto < 0,
+    x: X(`${fN(obj)} ${negQ ? '+ ' + fN(-proy) : '− ' + fN(proy)}${cam > 0 ? ' − ' + fN(cam) : ''} = ${menos(fN(bruto))} pz${bruto <= 0 ? ' → 0' : ''}.`,
+      tarde ? 'le falta, pero la OC ya no llega a tiempo: pasa a la orden siguiente.' : bruto > 0 ? 'lo que le hace falta para llegar a su objetivo.' : 'ya tiene lo que pide el objetivo: no le falta nada.') });
+  if (comp) { const d0 = lc + fz; g2.push({ k: 'ajuste', t: `${comp > 0 ? '+' : '−'} Ajuste del país`, s: comp > 0 ? 'para llenar el contenedor' : 'para que la carga quepa en el contenedor', pz: Math.abs(comp), a: Math.min(d0, d0 + comp), b: Math.max(d0, d0 + comp), c: 'sug suave',
+    x: X(`${comp > 0 ? '+' : '−'}${pz(Math.abs(comp))}.`, comp > 0 ? `el pedido de todo ${esc(p.clase)} no llenaba el contenedor al mínimo: se reparten los mismos días de venta entre sus productos.` : 'para que la carga quepa en el contenedor se le resta esto, sin bajar de su mínimo.') }); }
+  g2.push({ k: 'pedido', t: 'Pedido sugerido', s: e.k === 'va' ? 'redondeado hacia arriba a cajas completas' : e.k === 'espera' ? 'este mes el país no pide' : tarde ? 'la OC ya no llega a tiempo' : 'no falta nada', pz: sug, cajas: f.sugeridoCajas || 0, a: lc, b: lc + sug, c: 'sug', tot: true,
+    x: sug > 0 ? X(`${fN(f.faltaPz)}${comp ? (comp > 0 ? ' + ' : ' − ') + fN(Math.abs(comp)) : ''} pz ÷ ${fN(ppc)} pz por caja = ${(((f.faltaPz || 0) + comp) / ppc).toLocaleString('es-CR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} → <b>${fN(f.sugeridoCajas)} cajas = ${pz(sug)}</b> (hacia arriba: no se mandan cajas partidas).`, 'lo que conviene pedir para llegar al objetivo.')
+      : X('0 cajas.', e.k === 'espera' ? 'el país no pide este mes: lo que falta va en la orden siguiente.' : tarde ? 'la OC ya no llega a tiempo.' : 'no le falta nada este mes.') });
+  const df = f.diasFinal, mn = r.dohMin, mx = r.dohMax, ob = f.objetivoDias;
+  const fin = { df, mn, mx, ob, con: sug > 0, cam: cam > 0, pz: f.finalPz != null ? f.finalPz : proy + sug,
+    st: df == null ? null : mn != null && df < mn - 0.05 ? ['down', 'queda bajo el mínimo'] : mx != null && df > mx + 0.05 ? ['warn', 'queda sobre el máximo'] : df >= ob - 0.5 ? ['up', 'llega a su objetivo'] : ['', 'queda entre el mínimo y el objetivo'] };
+  const dom = [0, l0, l1, proy, lc, obj, lc + sug, lc + fz, fin.pz].concat(comp ? [lc + fz + comp] : []);
+  return { e, f, r, ppc, tie, g1, g2, fin, min: Math.min(...dom), max: Math.max(...dom), obj, lc, sug, fz };
 }
-function detPaisTxt(p, m, e) {      // = ocPaisTxt de app_2a (solo con propuesta del país o lead time)
-  const f = e.f, r = e.r, pc = detP097(p.clase), o = pc ? (pc.ordenes || []).find(x => x.mes === m) : null;
-  const sig = pc ? (pc.ordenes || []).map(x => x.mes).filter(x => x > m).sort()[0] : null;
-  if (!pc && !(r.lt > 0)) return '';
-  const ord = o ? `La orden de ${p.clase} de ${ml(m)} lleva ${detCjTxt(o.cajas)} (${fN(o.pz)} pz)${detCont(pc, o) ? ' en ' + detCont(pc, o) : ''}; la OC se crea a más tardar el ${fFecha(f.ocLimite || (o.fechas || {}).oc)}.` : '';
-  if (e.k === 'va') return (ord || `Para que llegue en ${ml(m)}, la OC se crea a más tardar el ${fFecha(f.ocLimite)}.`)
-    + (f.completaPz > 0 ? ` A este producto se le suman ${fN(f.completaPz)} pz para llenar el contenedor.` : f.completaPz < 0 ? ` Para que la carga quepa en el contenedor se le restan ${fN(-f.completaPz)} pz, sin bajar de su mínimo.` : '');
-  if (e.k === 'espera') return `${p.clase} no pide en ${ml(m)}: ${detPorPais(p, m) || 'junta carga para llenar el contenedor'}. Lo que falta (${fN(f.faltaPz)} pz) va en la orden siguiente${sig ? ', la de ' + ml(sig) : ''}.`;
-  if (e.k === 'tarde') return `Para que llegue en ${ml(m)}, la OC tenía que crearse a más tardar el ${fFecha(f.ocLimite)} (fin de mes − ${fN(r.lt)} días de lead time), y esa fecha ya pasó. Faltan ${fN(f.faltaTardePz)} pz, que pasan a la orden siguiente${sig ? ', la de ' + ml(sig) : ''}.`;
-  return ord ? ord + ' Este producto no la necesita.' : '';
+/* la barra de un paso: posición en la escala del mes; la raya punteada es el objetivo y, si hay cifras bajo cero, una raya fina marca el 0 */
+function detBarra(c, x) {
+  const lo = c.min, hi = c.max > lo ? c.max : lo + 1, P = v => (v - lo) / (hi - lo) * 100;
+  let h = c.min < 0 ? `<i class="det-cero" style="left:${P(0).toFixed(2)}%"></i>` : '';
+  if (x.a != null && x.b != null && x.c !== 'info') {
+    const l = P(Math.min(x.a, x.b)), w = P(Math.max(x.a, x.b)) - l, cls = x.c.split(' ')[0] + (x.c.includes('suave') ? ' suave' : '');
+    h += x.pz || x.c === 'nivel' || x.c === 'obj' ? `<i class="det-b b-${cls}" style="left:${l.toFixed(2)}%;width:${Math.max(w, x.pz > 0 ? 0.8 : 0).toFixed(2)}%"></i>` : `<i class="det-b b-cero" style="left:${l.toFixed(2)}%"></i>`;
+  }
+  if (x.k === 'pedido' && c.fz > 0 && c.sug < c.fz) h += `<i class="det-b b-falta" style="left:${P(c.lc).toFixed(2)}%;width:${(P(c.lc + c.fz) - P(c.lc)).toFixed(2)}%"></i>`;      // en espera o fuera de plazo: lo que falta, sin pedido
+  return `<span class="det-tr" aria-hidden="true" style="--o:${P(c.obj).toFixed(2)}%">${h}</span>`;
+}
+function detFilaPaso(c, x) {
+  const id = 'det-x-' + x.k, ab = !!DET.xab[x.k];
+  const pzc = x.k === 'pedido' ? `<b>${esc(String(fN(x.pz)).replace(/^-/, '−'))} pz</b>` : x.sobra ? '0 pz' : esc(String(fN(x.pz)).replace(/^-/, '−')) + ' pz';
+  const cjc = x.k === 'pedido' ? `<b>${fN(x.cajas)}</b>` : esc(String(k83Cant((x.pz || 0) / c.ppc)).replace(/^(≈?)-/, '$1−'));
+  return `<tr class="det-p p-${x.k}${x.tot ? ' tot' : ''}"><th scope="row"><button type="button" class="det-xb" aria-expanded="${ab}" aria-controls="${id}">${esc(x.t)}</button><small>${esc(x.s)}</small></th><td class="det-pb">${detBarra(c, x)}</td><td class="n">${pzc}</td><td class="n">${cjc}</td></tr>`
+    + `<tr class="det-xr" id="${id}"${ab ? '' : ' hidden'}><td colspan="4"><p>${x.x}</p></td></tr>`;
+}
+const detTablaPaso = (c, m, n, t, filas) => `<div class="det-pw"><table class="det-pasos"><caption class="vh">Paso ${n} del pedido sugerido de ${esc(ml(m))}: ${esc(t)}, en piezas y en cajas de ${esc(fN(c.ppc))} pz</caption>
+  <colgroup><col class="c-l"><col class="c-b"><col class="c-n"><col class="c-n"></colgroup>
+  <thead><tr class="det-gh"><th scope="col" colspan="2"><span class="det-gn">${n}</span>${esc(t)}</th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas</th></tr></thead>
+  <tbody>${filas.map(x => detFilaPaso(c, x)).join('')}</tbody></table></div>`;
+function detFinHtml(p, c, m) {
+  const x = c.fin; if (x.df == null) return '';
+  return `<div class="det-fin"><span class="det-gn">3</span><div><b>Cómo termina ${esc(ml(m))}</b> ${x.con ? 'con el pedido' : 'sin pedido'}${x.cam ? ' (contando lo que viene en camino)' : ''}: ${htmlInv(Math.round(Math.max(0, x.df)), reglaInventario(p.clase), { nota: false })} <b class="${x.st[0]}">${esc(x.st[1])}</b><small>mínimo ${x.mn != null ? fN(x.mn) : '—'} · objetivo ${fN(x.ob)} · máximo ${x.mx != null ? fN(x.mx) : '—'} días</small></div></div>`;
+}
+/* fechas, tu forecast y la orden del país, en renglones cortos (antes: «Fechas», «Tu forecast» y «El país» en párrafos) */
+function detDatosMes(p, c, m) {
+  const f = c.f, r = c.r, L = [], e = c.e;
+  const fx = r.lt > 0 ? r92FechasTxt(r, f, m) : ''; if (fx) L.push(['Fechas', detMayus(fx)]);
+  const base = r92Texto(p, m, false), con = detSinTotal(p, r92Texto(p, m, true)), tu = con.slice(base.length).trim().replace(/^Tú pusiste /, '');      // la comparación con tu forecast (la parte que r92Texto agrega con conKam)
+  if (tu) L.push(['Tu forecast', detMayus(tu)]);
+  const pc = detP097(p.clase);
+  if (pc || r.lt > 0) {
+    const o = pc ? (pc.ordenes || []).find(x => x.mes === m) : null, sig = pc ? (pc.ordenes || []).map(x => x.mes).filter(x => x > m).sort()[0] : null, yo = o ? detOrdenesDe(p).find(([oo]) => oo.mes === m) : null;
+    let t = '';
+    if (e.k === 'espera') t = `no pide en ${ml(m)}: ${detPorPais(p, m) || 'junta carga para llenar el contenedor'}; lo que falta (${fN(f.faltaPz)} pz) va en la orden siguiente${sig ? ', la de ' + ml(sig) : ''}`;
+    else if (e.k === 'tarde') t = `la OC tenía que crearse a más tardar el ${fFecha(f.ocLimite)} (fin de mes − ${fN(r.lt)} días de lead time) y ya pasó: faltan ${fN(f.faltaTardePz)} pz, que pasan a la orden siguiente${sig ? ', la de ' + ml(sig) : ''}`;
+    else if (o) t = `${detCjTxt(o.cajas)} (${fN(o.pz)} pz)${detCont(pc, o) ? ' · ' + detCont(pc, o) : ''} · ${yo ? 'este producto va con ' + detCjTxt(yo[1].cajas) : 'este producto no la necesita'}${f.completaPz > 0 ? `; a este producto se le suman ${fN(f.completaPz)} pz para llenar el contenedor` : f.completaPz < 0 ? `; para que la carga quepa se le restan ${fN(-f.completaPz)} pz, sin bajar de su mínimo` : ''}`;
+    if (t) L.push([pc ? 'Orden de ' + p.clase : p.clase, detMayus(t)]);
+  }
+  return L.length ? `<dl class="det-dm">${L.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '';
+}
+/* las reglas del producto, una línea por idea; lo largo en «más» (exportación y «Cómo pide» solo donde aplican) */
+function detReglas(p, c) {
+  const r = c.r, L = [];
+  if (r.lt > 0 && r.ltTramos) L.push([`Lead time <b>${esc(diasTxt(Math.round(r.lt)))}</b>: ${esc(fN(r.ltTramos.pedidoFactura))} pedido → factura, ${esc(fN(r.ltTramos.facturaEmbarque))} factura → embarque y ${esc(fN(r.ltTramos.transito))} de viaje.`, detParHtml(p, r)]);
+  else if (r.dohFuente === 'producto' || r.ventaDiariaFuente) L.push([`Venta diaria <b>${esc(fN1(r.ventaDiariaPz))} pz</b> · objetivo <b>${esc(diasTxt(r.objetivoDias))}</b>${r.dohFuente === 'producto' ? ' (propio de este producto)' : ''}.`, detParHtml(p, r)]);
+  const t = r92Expo(p) ? r92Total(p) : null;
+  if (t) { const d = t.sug > 0 ? t.kam / t.sug - 1 : null; L.push([`Exportación: se compra por embarque; compara el total de ${esc(rango(t.ms))}: tu forecast <b>${esc(t.cj(t.kam))}</b> · sugerido <b>${esc(t.cj(t.sug))}</b> cajas${d != null && Math.round(d * 100) !== 0 ? ' (' + esc(fP(d)) + ')' : ''}.`, `<p>${esc(r92TotalTxt(p))} Un mes en 0 entre embarques no es un error.</p>`]); }
+  const pc = r92Pc(p);
+  if (pc.decisiones && pc.decisiones.length) { const em = pc.esperaMax || 1; L.push([`${esc(p.clase)} pide cada mes${pc.llenadoMin ? `; si no llena el ${esc(nf.format(Math.round(pc.llenadoMin * 100)))} % del contenedor, espera hasta ${esc(fN(em))} ${em === 1 ? 'mes' : 'meses'}` : ''}.`, r92Modo(p)]); }
+  if (c.tie) L.push([`${esc(p.clase)}: el inventario es el de sus tiendas.`, `<p>${esc(invCadTxt([p.clase]))}</p>`]);
+  if (PR92 && PR92.ficticio) L.push(['<span class="det-tag k-espera">parámetros de prueba</span> los días objetivo, el lead time y el contenedor todavía son de prueba: cuando se confirmen, los números cambian.', '']);
+  return L.length ? `<div class="det-reglas">${L.map(([a, b], i) => `<div class="det-rg"><p>${a}${b ? ` <button type="button" class="det-mas-b" data-det-mas="det-rg-${i}" aria-expanded="${!!DET.rg[i]}" aria-controls="det-rg-${i}">${DET.rg[i] ? 'menos' : 'más'}</button>` : ''}</p>${b ? `<div class="det-rg-b" id="det-rg-${i}"${DET.rg[i] ? '' : ' hidden'}>${b}</div>` : ''}</div>`).join('')}</div>` : '';
 }
 function detOrdenTxt(p) {      // = o10Prod de app_5, como texto (sin botones a la orden: la orden se abre desde la pestaña Órdenes)
   const pc = detP097(p.clase); if (!pc || !(pc.ordenes || []).length) return '';
@@ -5083,21 +5168,46 @@ function detOrdenTxt(p) {      // = o10Prod de app_5, como texto (sin botones a 
     : [`No va en las órdenes de ${p.clase} de estos meses: no le falta para su objetivo.${px ? ' La próxima orden del país es la de ' + ml(px.mes) + '.' : ''}`];
   return `<div class="det-orden">${L.map(t => `<p>${esc(t)}</p>`).join('')}<p class="det-mut">Propuesta de compra del país, sin validar${detUnida(p.clase) ? '' : ': usa sus propios parámetros, por eso las cantidades pueden no coincidir con el cálculo de arriba'}.</p></div>`;
 }
-const detSinTotal = (p, t) => { const x = r92Expo(p) ? r92TotalTxt(p) : ''; return x ? t.split(x).join('').trim() : t; };      // en exportación el total va una vez (arriba), no en cada mes
-function detPorQueHtml(p) {
-  const r = r92(p);
-  if (!r) return `<p>${detSinCalcTxt(p)}</p>`;
-  const ms = r92Ms().filter(m => r92Calc(r92Mes(p, m))); if (!ms.length) return '<p>Todavía no hay cálculo del pedido para estos meses.</p>';
-  const m = ms.includes(DET.mes) ? DET.mes : detMesDef(p, ms), tie = !detExpo(p.clase) && esTiendas(p.clase);
-  return `${detParHtml(p, r)}
-    ${r92Expo(p) && r92Total(p) ? `<p class="ui-aviso info">${esc(r92TotalTxt(p))} Un mes en 0 entre embarques no es un error.</p>` : ''}
-    ${r92Modo(p)}
-    ${tie ? `<p class="det-mut">${esc(invCadTxt([p.clase]))}</p>` : ''}
-    <div class="seg det-seg" role="group" aria-label="Mes del cálculo">${ms.map(x => `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}">${esc(ml(x))}</button>`).join('')}</div>
-    <div class="det-mes" id="det-pq-mes">${detCalcMes(p, m)}</div>
-    <div class="ui-sec"><h3>Mes por mes, en palabras</h3><ul class="r92-ul">${ms.map(x => `<li>${esc(detSinTotal(p, r92Texto(p, x, true)))}</li>`).join('')}</ul></div>
+const detSinTotal = (p, t) => { const x = r92Expo(p) ? r92TotalTxt(p) : ''; return x ? t.split(x).join('').trim() : t; };      // en exportación el total va una vez (en las reglas), no en cada mes
+/* «Explicación en palabras» (plegada): lo largo de antes que no está arriba — mes por mes en palabras, las órdenes del país y, en BI, la tabla completa */
+function detPalabrasHtml(p) {
+  const ms = detMesesCalc(p); if (!ms.length) return '';
+  return `<div class="ui-sec"><h4 class="det-h4">Mes por mes, en palabras</h4><ul class="r92-ul">${ms.map(x => `<li>${esc(detSinTotal(p, r92Texto(p, x, true)))}</li>`).join('')}</ul></div>
     ${detOrdenTxt(p)}
     ${BI_DET(r92Html(p), 'Tabla completa del cálculo')}`;
+}
+/* la tarjeta del cálculo (#det-calc). Sin cálculo: un aviso corto arriba del gráfico (det-sin) */
+function detCalcHtml(p) {
+  if (!r92(p)) return '';
+  const ms = detMesesCalc(p);
+  if (!ms.length) return `<p class="det-sin"><b>Pedido sugerido</b> <span>Todavía no hay cálculo del pedido para estos meses.</span></p>`;
+  const m = detMesSel(p), c = detPasos(p, m);
+  const cab = `<div class="det-sh"><h4 id="det-calc-t">Cálculo del pedido de <span class="det-mes-t">${esc(ml(m))}</span></h4><span class="det-mut">toca un mes</span></div>
+    <div class="det-meses" role="group" aria-label="Mes del cálculo">${ms.map(x => { const fx = r92Mes(p, x), ex = detEst(p, x), v = fx && fx.sugeridoCajas > 0 ? fN(fx.sugeridoCajas) + ' cj' : ex.k === 'espera' ? 'espera' : ex.k === 'tarde' ? 'tarde' : '0';
+      return `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}"><span>${esc(ml(x))}</span><small class="det-ms-${ex.k}">${esc(v)}</small></button>`; }).join('')}</div>`;
+  if (c.sin) return `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
+  const f = c.f;
+  return `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}
+    <div class="det-rsd"><div class="det-rsd-n"><b>${fN(f.sugeridoCajas || 0)}</b> <span>${(f.sugeridoCajas || 0) === 1 ? 'caja' : 'cajas'}</span>${(f.sugeridoPz || 0) > 0 ? `<small>= ${fN(f.sugeridoPz)} pz</small>` : ''}${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div>
+    <div class="det-pg">${detTablaPaso(c, m, 1, 'Sin pedir nada, en ' + ml(m), c.g1)}${detTablaPaso(c, m, 2, 'Lo que le falta para su objetivo', c.g2)}</div>
+    <p class="det-ley" aria-hidden="true"><span><i class="det-sw sw-nivel"></i>inventario</span><span><i class="det-sw sw-llega"></i>ya comprado</span><span><i class="det-sw sw-venta"></i>venta del mes</span><span><i class="det-sw sw-sug"></i>pedido sugerido</span><span><i class="det-sw sw-falta"></i>lo que falta</span><span><i class="det-ln"></i>objetivo</span><span class="det-ley-t">toca un paso para ver la cuenta</span></p>
+    <div class="det-pie">${detFinHtml(p, c, m)}${detDatosMes(p, c, m)}</div>
+    ${detReglas(p, c)}
+    <details class="ui-mas det-pal" data-det-sec="pal"${DET.sec.pal ? ' open' : ''}><summary>Explicación en palabras <span class="det-mut">mes por mes y las órdenes del país</span></summary><div class="ui-mas-b" id="det-pal">${detPalabrasHtml(p)}</div></details>
+  </section>`;
+}
+/* elegir el mes del cálculo (botones, encabezado de la tabla o gráfico): la tarjeta, la columna de la tabla y la banda del gráfico */
+function detElegirMes(m, foco) {
+  const p = PID[S.abierto]; if (!p || !detMesesCalc(p).includes(m)) return;
+  DET.mes = m; DET.xab = {};
+  detPintarCalc(p);
+  const w = $('#det-mm-w'), x = w ? w.scrollLeft : 0; $('#det-mm').innerHTML = detTablaHtml(p); const w2 = $('#det-mm-w'); if (w2) { detAjustar(w2); w2.scrollLeft = x; }
+  graficoProducto(p);
+  if (foco) { const b = $(`#det [data-det-mes="${CSS.escape(m)}"]`); if (b) b.focus({ preventScroll: true, focusVisible: foco === 'teclado' }); }
+}
+function detPintarCalc(p) {      // repinta la tarjeta sin cerrar «Explicación en palabras»
+  const w = $('#det-calc-w'); if (!w) return;
+  w.innerHTML = detCalcHtml(p);
 }
 
 /* ---------- 6) Ver más ---------- */
@@ -5171,61 +5281,58 @@ function detMasHtml(p) {
     <section class="ui-sec det-s solo-bi"><details class="rs" id="rs-box" data-rs="${esc(p.id)}"><summary><span id="rs-tit">${esc(rsTitulo(p))}</span> <span class="pill">BI</span><span class="nota">${esc(rsNota(p))}</span></summary><div id="rs-cuerpo"></div></details></section>`;
 }
 
-/* ---------- el detalle completo, en línea debajo de la fila (0.10.6) ---------- */
+/* ---------- el detalle completo, en línea debajo de la fila (0.10.6). 0.10.10 (propuesta A): de arriba abajo y a todo el ancho — encabezado con
+   avisos y acciones · cifras clave · gráfico · cálculo del pedido · tabla mes a mes · comentario · Ver más. El gráfico y la tabla ya no son
+   acordeones: siempre a la vista ---------- */
 function pintarDetalle(p) {
   const d = detEl(); if (!d || !p) return;
-  const pq = r92(p) || (p.restriccion && PR92), sec = DET.sec, ab = k => sec[k] ? ' open' : '';
-  const lec = DET.lectura, avl = lec ? uxAvOtros(p) : '', un = lec && unidPend(p).length ? `<p class="det-mut">Posible error de unidades: se confirma o se corrige en Capturar.</p>` : '';      // 0.10.8: en consulta, los avisos del producto van arriba del detalle (en Capturar están debajo de la fila)
+  const lec = DET.lectura;
+  const sinCalc = !r92(p) && p.restriccion && PR92 ? `<p class="det-sin"><b>Sin pedido sugerido</b> <span>${detSinCalcTxt(p)}</span></p>` : '';
   d.classList.toggle('det-lec', lec);
   d.innerHTML = `<div class="det-cel"${lec ? '' : ' role="cell"'}><section class="det-in" aria-labelledby="det-t">
     ${detEncHtml(p)}
-    ${avl || un ? `<div class="det-avl">${un}${avl}</div>` : ''}
-    <div class="det-cab">${detResHtml(p)}${detFcHtml(p)}</div>
-    <div class="det-cols">
-      <div class="det-col">
-        <details class="ui-mas det-sec" data-det-sec="mm"${ab('mm')}><summary><span id="det-mm-t">Mes a mes</span> <span class="det-mut">12 meses atrás, ${esc(ml(MC))} en curso y los meses de captura</span></summary><div class="ui-mas-b" id="det-mm">${detTablaHtml(p)}</div></details>
-        ${detNotaHtml(p)}
-      </div>
-      <div class="det-col">
-        <details class="ui-mas det-sec" data-det-sec="gr"${ab('gr')}><summary>Gráfico mes a mes</summary><div class="ui-mas-b"><div class="chart" id="ch-prod"></div><div class="legend" id="lg-prod"></div></div></details>
-        ${pq ? `<details class="ui-mas det-sec det-pq" id="det-pq" data-det-sec="pq"${ab('pq')}><summary>¿Por qué este pedido?</summary><div class="ui-mas-b" id="det-pq-b">${detPorQueHtml(p)}</div></details>` : ''}
-      </div>
-    </div>
-    <details class="ui-mas det-sec det-mas" id="det-mas" data-det-sec="mas"${ab('mas')}><summary>Ver más <span class="det-mut">por código, ${esc(P.some(x => x.grupo === p.grupo && x.id !== p.id) ? 'en todos tus ' + palabraClase({ plural: true, min: true }) + ', ' : '')}origen de la demanda, inventario y tránsito, precio, cómo se calcula el estimado e historial</span></summary><div class="ui-mas-b">${detMasHtml(p)}</div></details>
+    <div class="det-cif" id="det-cif">${detCifrasHtml(p)}</div>
+    ${sinCalc}
+    <section class="det-sec det-graf" aria-labelledby="det-graf-t"><div class="det-sh"><h4 id="det-graf-t">Gráfico mes a mes</h4><span class="det-mut">${esc(detUn(p))} · 12 meses atrás, ${esc(ml(MC))} en curso y los de captura</span></div><div class="chart" id="ch-prod"></div><div class="legend" id="lg-prod"></div></section>
+    <div class="det-calc-w" id="det-calc-w">${detCalcHtml(p)}</div>
+    <section class="det-sec det-tabla" aria-labelledby="det-mm-t"><div class="det-sh"><h4 id="det-mm-t">Mes a mes</h4><span class="det-mut">desliza a la izquierda para ver los meses anteriores</span></div><div id="det-mm">${detTablaHtml(p)}</div></section>
+    ${detNotaHtml(p)}
+    <details class="ui-mas det-sec det-mas" id="det-mas" data-det-sec="mas"${DET.sec.mas ? ' open' : ''}><summary>Ver más <span class="det-mut">por código, ${esc(P.some(x => x.grupo === p.grupo && x.id !== p.id) ? 'en todos tus ' + palabraClase({ plural: true, min: true }) + ', ' : '')}origen de la demanda, inventario y tránsito, precio, cómo se calcula el estimado e historial</span></summary><div class="ui-mas-b">${detMasHtml(p)}</div></details>
   </section></div>`;
   RS.p = p.id; RS.m = null; RS.path = []; RS.dim = null; RS.lim = 200;
   k72Bloquear();      // 072-CIERRE: el comentario y los botones de un producto cerrado quedan de solo lectura
   graficoProducto(p);
   detIrFin();
 }
-/* al capturar (en la fila): total, tabla, gráfico, la explicación y la tabla por código; el detalle no tiene casillas */
+/* al capturar (en la fila): cifras, tabla, gráfico, el cálculo y la tabla por código; el detalle no tiene casillas */
 function refrescarDetalle(p) {
   if (!p || !detVisible() || S.abierto !== p.id || !$('#det-mm')) return;
-  const tt = $('#det-tot'); if (tt) tt.innerHTML = detTotHtml(p);
+  const cf = $('#det-cif'); if (cf) cf.innerHTML = detCifrasHtml(p);
   const w = $('#det-mm-w'), x = w ? w.scrollLeft : 0; $('#det-mm').innerHTML = detTablaHtml(p); const w2 = $('#det-mm-w'); if (w2) { detAjustar(w2); w2.scrollLeft = x; }
   graficoProducto(p);
-  const pb = $('#det-pq-b'); if (pb) detPintarPq(p);
+  detPintarCalc(p);
   const dc = $('#det-cod'); if (dc) dc.innerHTML = detCodHtml(p);
   const ot = $('#det-ot'); if (ot) ot.innerHTML = detOtrosHtml(p);
 }
-/* las secciones plegables se recuerdan; al abrir una, se ajusta su tabla o su gráfico (cerradas no tienen ancho) */
+/* las secciones plegables (Ver más, Explicación en palabras) se recuerdan mientras dure la sesión */
 document.addEventListener('toggle', ev => {
   const x = ev.target; if (!x || !x.dataset || !x.dataset.detSec || !x.closest('#det')) return;
   DET.sec[x.dataset.detSec] = x.open;
-  if (x.open && x.dataset.detSec === 'mm') detIrFin();
-  if (x.open && x.dataset.detSec === 'gr' && S.abierto) graficoProducto(PID[S.abierto]);
 }, true);
-function detPintarPq(p) {      // repinta la explicación sin cerrar lo que estaba abierto
-  const pb = $('#det-pq-b'); if (!pb) return;
-  const ab = [...pb.querySelectorAll('details')].map(x => x.open), fx = [...pb.querySelectorAll('tr.oc-x-row')].map(x => x.getAttribute('aria-expanded') === 'true');
-  pb.innerHTML = detPorQueHtml(p);
-  pb.querySelectorAll('details').forEach((x, i) => { if (ab[i]) x.open = true; });
-  pb.querySelectorAll('tr.oc-x-row').forEach((x, i) => { if (fx[i]) { x.setAttribute('aria-expanded', 'true'); x.classList.add('abierta'); const n = x.nextElementSibling; if (n && n.classList.contains('oc-x-exp')) n.hidden = false; } });
-}
-/* «Usar estimado», «Volver a mi formulario» y el mes de «¿Por qué este pedido?» */
+/* «Usar estimado», «Volver a mi formulario», el mes del cálculo, los avisos, la cuenta de cada paso y los «más» de las reglas */
 document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('#det [data-det-est], #det [data-det-volver], #det [data-det-mes]'); if (!b) return;
-  if (b.dataset.detMes) { DET.mes = b.dataset.detMes; const p = PID[S.abierto]; if (p) { detPintarPq(p); const n = $(`#det [data-det-mes="${CSS.escape(DET.mes)}"]`); if (n) n.focus(); } return; }
+  const t = ev.target; if (!t.closest) return;
+  const mb = t.closest('#det [data-det-mes]');
+  if (mb) { detElegirMes(mb.dataset.detMes, ev.detail === 0 ? 'teclado' : 'puntero'); return; }      // detail 0 = Enter o espacio: el foco se ve
+  const th = t.closest('#det-mm thead th.det-th-m');
+  if (th) { detElegirMes(th.dataset.m); return; }
+  const av = t.closest('#det [data-det-av]');
+  if (av) { const i = av.dataset.detAv, ab = av.getAttribute('aria-expanded') !== 'true'; DET.av[i] = ab; av.setAttribute('aria-expanded', String(ab)); const x = document.getElementById('det-avt-' + i); if (x) x.hidden = !ab; return; }
+  const xb = t.closest('#det .det-xb');
+  if (xb) { const id = xb.getAttribute('aria-controls'), ab = xb.getAttribute('aria-expanded') !== 'true'; xb.setAttribute('aria-expanded', String(ab)); const r = document.getElementById(id); if (r) r.hidden = !ab; DET.xab[id.replace('det-x-', '')] = ab; return; }
+  const mas = t.closest('#det [data-det-mas]');
+  if (mas) { const r = document.getElementById(mas.dataset.detMas), ab = mas.getAttribute('aria-expanded') !== 'true'; mas.setAttribute('aria-expanded', String(ab)); mas.textContent = ab ? 'menos' : 'más'; if (r) r.hidden = !ab; DET.rg[+mas.dataset.detMas.replace('det-rg-', '')] = ab; return; }
+  const b = t.closest('#det [data-det-est], #det [data-det-volver]'); if (!b) return;
   const p = PID[b.dataset.detEst || b.dataset.detVolver]; if (!p) return;
   if (VENCIDO || k72Cerrado(p) || k72SoloLectura()) { toast(k72Cerrado(p) ? 'El producto está listo: desmarca «Listo» para cambiarlo' : k72PorQue()); return; }
   if (b.dataset.detEst) {
