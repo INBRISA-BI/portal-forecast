@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Forecast</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A78AE'/%3E%3Cpath d='M7 21l6-6 5 4 7-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"><!-- 10-dic: ícono de la pestaña (antes el navegador pedía /favicon.ico y daba un error 404 en la consola) -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
 /* estilos_base.css · BASE (dueño: agente de base; especificación §4 sistema visual y §1 barra superior).
@@ -76,6 +77,8 @@ body header.top .top-w{padding-top:0;padding-bottom:0}      /* que ningún .wrap
 .ciclo b{color:var(--ink);font-weight:600}
 .ciclo .ciclo-x::before{content:" · ";color:var(--mut)}
 .ciclo .ciclo-ok{color:var(--good);font-weight:500}
+.ciclo .ciclo-f{color:var(--ink-3)}      /* 10-dic: "(faltan N días)" */
+.ciclo .ciclo-pronto,.ciclo .ciclo-pronto b{color:var(--warn)}      /* 3 días o menos para el cierre (texto + color, nunca solo color) */
 body.admin header.top .ciclo{display:block}      /* la pantalla de acceso de BI lo ocultaba bajo 1480 px */
 .spacer{flex:1}
 .estado{display:flex;align-items:center;gap:var(--sp-8);font-size:var(--fs-12);color:var(--ink-3);white-space:nowrap;min-width:0}
@@ -120,6 +123,7 @@ body.admin header.top .ciclo{display:block}      /* la pantalla de acceso de BI 
   .ciclo{font-size:var(--fs-12);white-space:normal}
   .top-w #f-mon{flex:none}
   .top-w #f-mon button{min-height:32px}
+  #sel-kam{font-size:var(--fs-16)}      /* 10-dic: el celular no acerca la página al tocar la lista (letra de 16 px) */
   #ux-dist-sel{width:100%;font-size:var(--fs-16)}
   .ui-tabs{gap:0}
   .ui-tabs button{flex:1 1 0;justify-content:center;padding:0 var(--sp-8)}
@@ -416,7 +420,7 @@ details.mas-info>summary{cursor:pointer;font-weight:600;font-size:var(--fs-13);m
 .bd{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 7px 0 3px;font-size:var(--fs-12);font-weight:600;line-height:18px;white-space:nowrap;background:var(--neutral-bg);color:var(--ink-3);cursor:default}
 .bd i{font-style:normal;display:inline-grid;place-items:center;width:13px;height:13px;border-radius:50%;background:var(--ink-3);color:#fff;font-size:var(--fs-11);font-weight:600;line-height:1}
 .bd.bad{background:var(--bad-bg);color:var(--bad)} .bd.bad i{background:var(--bad)}
-.bd.warn{background:var(--warn-bg);color:var(--warn)} .bd.warn i{background:#B87A12}
+.bd.warn{background:var(--warn-bg);color:var(--warn)} .bd.warn i{background:var(--warn)}      /* 10-dic: el "i" blanco a 5,4:1 (antes #B87A12, 3,6:1) */
 .lnk{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px;text-decoration-color:currentColor;border-radius:2px}
 .lnk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #k72-fil button{display:inline-flex;align-items:center;gap:5px}
@@ -603,7 +607,7 @@ dialog.ui-modal[open]{display:flex;flex-direction:column}
 .ui-aviso.bad{background:var(--bad-bg);color:#7A1A12}
 .ui-aviso.nota{background:var(--neutral-bg);color:var(--ink-2)}
 .ui-aviso b{font-weight:600}
-.ui-aviso-i{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;font:600 var(--fs-11)/1 var(--f-ui);color:#fff;background:#B87A12;cursor:help;vertical-align:middle}
+.ui-aviso-i{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;font:600 var(--fs-11)/1 var(--f-ui);color:#fff;background:var(--warn);cursor:help;vertical-align:middle}      /* 10-dic: --warn (#9A5B00, 5,4:1 con el "!" blanco; antes #B87A12, 3,6:1) */
 .ui-aviso-i.bad{background:var(--bad)} .ui-aviso-i.info{background:var(--accent)}
 .ui-aviso-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -656,6 +660,46 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
   .cap-h{position:static}
   .cap-h input[type=search]{flex:1 1 140px;font-size:var(--fs-16)}
 }
+
+/* 10-dic (auditoría área 1): en el celular con toque, ₡ | US$ a 44 px de alto (era 32: menos que el mínimo táctil) */
+@media (max-width:760px) and (pointer:coarse){.top-w #f-mon button{min-height:44px}}
+/* ---------- 10-dic-2026 · auditoría UX área 1 (Resumen, jefatura y estructura) ----------
+   1. Foco nunca tapado (WCAG 2.4.11): en escritorio la barra superior queda fija (100 px); en el Resumen, lo que recibe el foco con Tab o se
+      lleva a la vista se detiene debajo de la barra. Solo en el Resumen: Capturar y Órdenes ya ajustan su propio margen (scroll-margin).
+   2. Pantalla de acceso: indicador que gira mientras carga (CSS: sigue girando aunque la página esté calculando) y barra con el porcentaje de la
+      descarga de datos.json (portal.js › accesoAvance). Con "reducir movimiento" el indicador queda quieto. */
+@media (min-width:761px){
+  html:has(>body[data-vista="resumen"]){scroll-padding-top:calc(var(--barra) + var(--pestanas) + var(--sp-8) + env(safe-area-inset-top,0px))}
+}
+#acceso:not([data-estado]) #acceso-msg::before,#acceso[data-estado="cargando"] #acceso-msg::before{content:"";display:inline-block;flex:none;width:14px;height:14px;margin-right:10px;vertical-align:-2px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:acceso-gira .8s linear infinite}
+@keyframes acceso-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#acceso #acceso-msg::before{animation:none;border-color:var(--accent) var(--line-2) var(--line-2)}}
+#acceso .acceso-prog{display:flex;align-items:center;gap:var(--sp-8);margin:-6px 0 18px}
+#acceso .acceso-prog[hidden]{display:none}
+#acceso .acceso-prog-b{flex:1;height:6px;border-radius:3px;background:var(--neutral-bg);overflow:hidden}
+#acceso .acceso-prog-b>span{display:block;height:100%;width:0;border-radius:3px;background:var(--accent);transition:width .2s linear}
+#acceso .acceso-prog-t{flex:none;min-width:5ch;text-align:right;font-size:var(--fs-12);color:var(--ink-3);font-variant-numeric:tabular-nums}
+#acceso[data-estado="error"] #acceso-msg{color:var(--ink)}
+/* enlace "Saltar al contenido": fuera de la vista hasta que recibe el foco con el teclado */
+.saltar{position:absolute;left:var(--sp-8);top:-60px;z-index:70;display:inline-flex;align-items:center;min-height:var(--target);padding:var(--sp-8) var(--sp-12);border-radius:var(--r);background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+.saltar:focus,.saltar:focus-visible{top:var(--sp-8);outline:2px solid var(--accent);outline-offset:2px}
+/* 3. Vista de avance (jefatura y BI) en el celular: una tarjeta por KAM con cada dato rotulado (como la tabla del Resumen), en vez de una tabla
+      de 1 060 px que obligaba a deslizar de lado para ver el forecast y la diferencia. Los rótulos salen de td[data-l] (portal.js). */
+@media (max-width:760px){
+  #avance .ui-tabla-w{border:0;background:transparent;overflow:visible}
+  #avance .av-tabla{min-width:0;table-layout:auto}
+  #avance .av-tabla colgroup,#avance .av-tabla thead{display:none}
+  #avance .av-tabla,#avance .av-tabla tbody,#avance .av-tabla tfoot{display:block}
+  #avance .av-tabla tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-8) var(--sp-16);padding:var(--sp-12);margin:0 0 var(--sp-8);border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+  #avance .av-tabla tfoot tr{background:var(--surface-2)}
+  #avance .av-tabla tr>th,#avance .av-tabla tr>td{position:static;display:flex;flex-direction:column;align-items:flex-start;height:auto;min-width:0;padding:0;border:0;background:transparent;white-space:normal;text-align:left}
+  #avance .av-tabla tr>th{grid-column:1 / -1;font-size:var(--fs-16)}
+  #avance .av-tabla tr>th a{display:inline-flex;align-items:center;min-height:var(--target)}
+  #avance .av-tabla td[data-l]::before{content:attr(data-l);margin-bottom:2px;font-size:var(--fs-11);font-weight:600;color:var(--ink-3)}
+  #avance .av-tabla td[colspan]{grid-column:1 / -1}
+  #avance .av-tabla td.av-vac{display:none}
+  #avance .av-tabla .av-sub2{display:inline;margin-left:var(--sp-4)}
+}
 /* estilos_detalle.css · DETALLE DEL PRODUCTO (dueño: agente DETALLE; especificación §2.3 y §4).
    0.10.6: #det ya no es un panel lateral: es una fila de la grilla de Capturar (div#det.det-l, role="row") que se abre justo debajo del producto,
    a todo el ancho de la tabla. Una tarjeta con una raya azul a la izquierda (la misma marca que la fila abierta).
@@ -687,6 +731,7 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
 .det-t:focus-visible{outline:none;text-decoration:underline 2px var(--accent);text-underline-offset:4px}      /* el foco llega aquí al abrir desde otra vista: subrayado azul, sin una caja a todo el ancho */
 .det-acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-8);margin-left:auto}
 .det-acc .ui-cerrar{margin:0 -8px 0 0}
+@media (pointer:coarse){.det-acc .ui-cerrar{min-width:44px;min-height:44px}}      /* 10-dic: el ✕ del detalle medía 19–38 px en el celular */
 .det-btns{flex:0 0 auto;max-width:100%;gap:var(--sp-8)}
 .det-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-12);margin:var(--sp-4) 0 0;font-size:var(--fs-12);color:var(--ink-3);line-height:1.4}
 .det-meta b{color:var(--ink-2);font-weight:600}
@@ -1073,6 +1118,14 @@ details.rs.sub>summary{font-size:var(--fs-13)}
   #det .det-pasos tr.det-p:not(.p-queda):not(.p-pedido) th small{display:none}      /* el subtítulo solo donde dice algo nuevo; el resto está en la cuenta de cada paso */
   .det-dm>div{grid-template-columns:88px minmax(0,1fr)}
 }
+
+/* 0.10.14 (auditoría UX, área 2) · celular: el comentario con letra de 16 px (el celular no hace zoom al escribir) y los botones del detalle
+   («Usar estimado», «Volver a mi formulario», ✕ y los plegables) de 44 px de alto, como pide la guía táctil */
+@media (pointer:coarse){#det .det-nota-l textarea{font-size:var(--fs-16)}}
+@media (max-width:760px){
+  #det .det-acc .ui-btn,#det details.ui-mas>summary{min-height:44px}
+  #det .det-acc .ui-cerrar{width:44px;height:44px;top:-10px;right:-10px}
+}
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
    Horizonte, tarjetas, gráfico total y su selector, lista agrupada, inventario de la lista, etiquetas del pedido sugerido de la lista de BI (.oc-*),
    tabla de distribuidores (.tdist, .r93) y notas de cálculo. */
@@ -1236,6 +1289,8 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
   .res-tabla>tbody>tr>td[data-l]::before,.res-tabla>tfoot>tr>td[data-l]::before{content:attr(data-l);width:100%;margin-bottom:2px;font-size:var(--fs-11);font-weight:600;color:var(--ink-3)}
   .res-tabla td.res-dias{flex-direction:row;flex-wrap:wrap;align-items:center;row-gap:2px}
   .res-tabla td.res-dias .ui-inv{flex-wrap:wrap;row-gap:2px}
+  /* 10-dic (auditoría área 1): el ícono de aviso quedaba solo en un renglón y la barrita debajo; ahora van juntos (la nota, si no cabe, baja) */
+  .res-tabla td.res-dias>.ui-aviso-i+.ui-inv{flex:1 1 0;min-width:0}
   .res-tabla>tbody>tr>td>.ui-inv,.res-tabla>tfoot>tr>td>.ui-inv,.res-av{justify-content:flex-start}
   .res-mas .ui-tabla-w{max-width:none}
 }
@@ -1283,6 +1338,38 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
 .res-cat-t tr.res-det-tr>td{height:auto;padding:0;white-space:normal;overflow:visible;text-overflow:clip;background:var(--surface-2);border-bottom:1px solid var(--line-2)}
 /* 0.10.4: la barra de la orden del país en el gráfico principal se puede tocar (abre la orden en Órdenes) */
 #ch-total .g-ord{cursor:pointer}
+/* ---------- 10-dic · auditoría UX área 1 (Resumen) ----------
+   - "Por categoría": la nota de los días ("sin regla todavía") se cortaba con "…" en la columna angosta; ahora baja a un segundo renglón.
+   - Inventario, tránsito y pedidos (BI): el título de cada país pegaba las palabras ("SALVADORDISZASA", "pzfacturado"); ahora cada dato
+     va separado. Y la sección ya no deja una franja vacía con una raya arriba: mide lo mismo que los otros plegados de BI.
+   - Celular: el texto gris de los plegados de BI baja entero a su propio renglón en vez de partirse en una columna angosta. */
+.res-cat-t>tbody>tr[data-res-cat]>td.res-dias{white-space:normal}
+.res-cat-t>tbody>tr[data-res-cat]>td.res-dias .ui-inv{flex-wrap:wrap;justify-content:flex-end;row-gap:0;max-width:100%}
+.r92-d>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--sp-12);min-height:var(--target);padding:2px 0}
+.r92-d>summary::before{align-self:center}
+.r92-d>summary>span:empty{display:none}
+#r92-dist.panel{padding-top:6px;padding-bottom:6px}
+#r92-dist>details.ui-mas{border-top:0}
+#v-resumen details.ui-mas:not(.nov-d)>summary{flex-wrap:wrap;row-gap:0}
+/* fila "Cargando N productos más…" mientras una categoría grande termina de abrirse (app_2a › resCatResto) */
+.res-cat-t tr.res-p-resto>td{height:36px;padding-left:33px;color:var(--ink-3);font-size:var(--fs-12);background:var(--surface)}
+@media (max-width:760px){.res-cat-t tr.res-p-resto{display:block;margin:0 0 var(--sp-8) var(--sp-12);padding:0;border:0;background:transparent}.ui-tabla.res-tabla tr.res-p-resto>td{display:block;padding:var(--sp-8) 0;height:auto}}
+details.unid-bi>summary{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;min-height:var(--target)}
+/* aviso de datos de la clase escrito en la tarjeta del celular (en escritorio va el ícono "!" con el texto al pasar el cursor) */
+.res-aviso-m{display:none}
+@media (max-width:760px){
+  .res-tabla .res-aviso-m{display:flex;gap:var(--sp-8);align-items:flex-start;flex:none;width:100%;margin:var(--sp-4) 0 0;font-size:var(--fs-12);font-weight:400;line-height:1.4;color:#5E3B00}
+  .res-tabla .res-aviso-m::before{content:"!";flex:none;display:inline-grid;place-items:center;width:16px;height:16px;margin-top:1px;border-radius:50%;background:var(--warn);color:#fff;font:600 var(--fs-11)/1 var(--f-ui)}
+  .res-tabla td.res-dias>.ui-aviso-i{display:none}
+  /* rendimiento: al abrir una categoría grande (200 productos = 200 tarjetas, 40 000 px), el navegador solo acomoda las tarjetas que están cerca
+     de la pantalla; las demás guardan su lugar con un alto estimado (y recuerdan el real una vez vistas). Siguen en la página: se buscan con
+     Ctrl+F y el lector de pantalla las lee. */
+  .res-cat-t tr.res-p{content-visibility:auto;contain-intrinsic-size:auto 200px}
+}
+@media (max-width:760px){
+  #v-resumen details.ui-mas:not(.nov-d)>summary{padding-block:var(--sp-8)}
+  #v-resumen details.ui-mas:not(.nov-d)>summary>.small{flex:1 1 100%;padding-left:22px}
+}
 /* 0.10.8 · celular: va al final para ganarle a las reglas de escritorio de "Por categoría" */
 @media (max-width:760px){
   /* 0.10.8: productos de la categoría como tarjetas más chicas, corridas a la derecha; el detalle de consulta a todo el ancho */
@@ -1400,18 +1487,18 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
    aviso = «!» en la esquina (rojo: exceso, tarde o unidades; ámbar: queda corto); vacío = mes nuevo sin forecast tuyo (borde punteado y «vacío»);
    bloqueada (listo) = rayada. Debajo, la pista del mes. Cifras a la derecha con tabular-nums */
 #grid.cx .ms>.c-m[data-c]{position:relative;padding:0 4px;gap:3px;justify-content:center}
-#grid.cx .c-m .inp{width:100%;max-width:none;height:30px;min-height:30px;padding:0 8px;border:1px solid #B8C5CF;border-radius:6px;background-color:#fff;background-image:none;box-shadow:inset 0 1px 1px rgba(20,35,44,.06);font-size:var(--fs-14);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;transition:border-color .12s,box-shadow .12s}
-@media (hover:hover){#grid.cx .c-m .inp:hover:not([readonly]){border-color:#7F95A6}}
-#grid.cx .c-m .inp:focus,#grid.cx .c-m .inp:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,120,174,.2)}
+#grid.cx .c-m .inp{width:100%;max-width:none;height:30px;min-height:30px;padding:0 8px;border:1px solid #8796A2;border-radius:6px;background-color:#fff;background-image:none;box-shadow:inset 0 1px 1px rgba(20,35,44,.06);font-size:var(--fs-14);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;transition:border-color .12s,box-shadow .12s}
+@media (hover:hover){#grid.cx .c-m .inp:hover:not([readonly]){border-color:#5D6A73}}      /* 0.10.14: el contorno fino pasa de #B8C5CF (1,8:1) a #8796A2 (3:1 contra el blanco, WCAG 1.4.11) */
+#grid.cx .c-m .inp:focus,#grid.cx .c-m .inp:focus-visible{outline:2px solid transparent;outline-offset:1px;border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,120,174,.2)}
 #grid.cx .c-m .inp.ed{box-shadow:inset 3px 0 0 var(--accent),inset 0 1px 1px rgba(20,35,44,.06)}
-#grid.cx .c-m .inp.k82-sg{border:1px solid #D99A22;background-color:#FFF6DF;box-shadow:inset 3px 0 0 #D99A22}
-#grid.cx .c-m .inp.k82-sg:focus{box-shadow:inset 3px 0 0 #D99A22,0 0 0 3px rgba(10,120,174,.2)}
+#grid.cx .c-m .inp.k82-sg{border:1px solid #D99A22;background-color:#FFF6DF;box-shadow:inset 3px 0 0 #B87A12}      /* 0.10.14: la raya, 3,6:1 */
+#grid.cx .c-m .inp.k82-sg:focus{box-shadow:inset 3px 0 0 #B87A12,0 0 0 3px rgba(10,120,174,.2)}
 #grid.cx .c-m .inp.unid-on{border-color:#D9786F}
 #grid.cx .c-m[data-av] .inp{padding-right:13px}
 #grid.cx .c-m[data-av]::after,#grid.cx .c-m:has(.inp.unid-on)::after{content:"!";position:absolute;top:2px;right:-2px;width:14px;height:14px;border-radius:50%;background:var(--bad);color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
 #grid.cx .c-m[data-av="warn"]::after{background:#B87A12}
 #grid.cx .c-m.cx-sinf .inp{border-style:dashed;background-color:#FCFDFD}
-#grid.cx .c-m .inp::placeholder{color:var(--mut);font-style:italic;font-weight:400;font-size:var(--fs-12)}
+#grid.cx .c-m .inp::placeholder{color:var(--ink-3);font-style:italic;font-weight:400;font-size:var(--fs-12)}
 #grid.cx .c-m .inp[readonly]{border-color:transparent;background:repeating-linear-gradient(135deg,#F2F4F6 0 4px,#FAFBFC 4px 8px);box-shadow:none;color:var(--ink-2);cursor:not-allowed}
 #grid.cx .c-m.cx-sel .inp{background-color:#DDEEF8;border-color:#7FB5D5}
 #grid.cx .c-m.cx-sel .inp:focus{background-color:#fff}
@@ -1500,7 +1587,7 @@ body[data-vista="capturar"] .o11-barra{display:none!important}      /* la orden 
 .ux-avt{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--sp-4);cursor:pointer;border-radius:var(--r);padding:0 var(--sp-8) 0 var(--sp-4);min-height:24px;font-size:var(--fs-12);font-weight:600;line-height:1;flex:none;position:relative}
 .ux-avt .ux-avi{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:var(--fs-11);color:#fff}
 .ux-avt.t-bad{background:var(--bad-bg);color:#9B1F15}.ux-avt.t-bad .ux-avi{background:var(--bad)}
-.ux-avt.t-warn{background:var(--warn-bg);color:#6E4300}.ux-avt.t-warn .ux-avi{background:#B87A12}
+.ux-avt.t-warn{background:var(--warn-bg);color:#6E4300}.ux-avt.t-warn .ux-avi{background:#8F5C00}      /* 10-dic: 4,5:1 con el blanco (antes 3,6:1) */
 .ux-avt.t-nuevo{background:var(--accent-soft);color:#075E8A}.ux-avt.t-nuevo .ux-avi{background:var(--accent)}
 .ux-avt.t-nota{background:var(--neutral-bg);color:var(--ink-2)}.ux-avt.t-nota .ux-avi{background:var(--ink-3)}
 .ux-avt[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px currentColor}
@@ -1659,8 +1746,8 @@ body.k82-hay .wrap{padding-bottom:76px}
 .cx-nuevo .cx-b{border-color:#9CCDB5;background:#fff}
 .cx-eley{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-left:auto;font-size:var(--fs-11);color:var(--ink-3)}
 .cx-eley>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.cx-t{display:inline-block;position:relative;width:14px;height:12px;flex:none;background:#fff;border:1px solid #B8C5CF;border-radius:4px}
-.cx-t.sg{background:#FFF6DF;border-color:#D99A22;box-shadow:inset 3px 0 0 #D99A22}
+.cx-t{display:inline-block;position:relative;width:14px;height:12px;flex:none;background:#fff;border:1px solid #8796A2;border-radius:4px}
+.cx-t.sg{background:#FFF6DF;border-color:#D99A22;box-shadow:inset 3px 0 0 #B87A12}
 .cx-t.gd{box-shadow:inset 3px 0 0 var(--accent)}
 .cx-t.av{margin-right:6px}
 .cx-t.av::after{content:"!";position:absolute;top:-6px;right:-7px;width:12px;height:12px;border-radius:50%;background:var(--bad);color:#fff;font-size:9px;font-weight:700;line-height:12px;text-align:center}
@@ -1708,6 +1795,49 @@ body.k82-hay .wrap{padding-bottom:76px}
   .cx-nuevo .cx-b{min-height:40px;width:100%;justify-content:center}
   .cx-eley{display:none}
 }
+
+/* ---------- 0.10.14 · auditoría UX, área 2 (Capturar y detalle) ----------
+   - solo lectura (BI) o captura cerrada: la franja sin botones apagados, con una línea que dice por qué;
+   - celular: buscador y «Mostrar» de 44 px; sin el «Siguiente pendiente» de arriba (está en la barra de abajo, con el avance y el cierre); selects
+     del menú con letra de 16 px (el celular no hace zoom); la pista se toca con 24 px de alto; el foco nunca queda debajo de la barra de abajo;
+     a 360 px la columna Días ya no se corta («16 d»);
+   - la barra del celular: «Guardando…», el error, «✓ Guardado» como estado y la oferta de recuperar un borrador anterior. */
+.cx-fr-ro{margin:0;color:var(--ink-2);font-weight:500}
+@media (pointer:coarse){#ux-mos-m select,#cap-cat,#cap-orden,#oc-mes{font-size:var(--fs-16)}}
+@media (max-width:760px){
+  html:has(body[data-vista="capturar"]){scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}      /* WCAG 2.4.11: la casilla activa no queda tapada por la barra de abajo */
+  #v-capturar .cap-h input[type=search],#v-capturar .cap-h #ux-mos-b{min-height:44px}
+  #v-capturar .cap-h #k72-avance{display:none}
+  #grid.cx .c-di .ui-inv{flex-wrap:wrap;row-gap:2px}      /* días enormes («30 810 d»): la cifra baja debajo de la barra */
+  #v-capturar .cap-h #ux-mos{flex:1 1 100%}
+  #v-capturar .cap-h #ux-mos .ux-mb{justify-content:flex-start;gap:6px}
+  #v-capturar .cap-h #ux-mos .ux-car{margin-left:auto}
+  #grid.cx .cx-pis{gap:6px}
+  #grid.cx .cx-pb{position:relative}
+  #grid.cx .cx-pb::after{content:"";position:absolute;inset:-3px -2px}      /* 24 px de alto para tocar (WCAG 2.5.8), sin pisar la de al lado */
+  #v-capturar .cx-movil{flex-wrap:wrap;align-items:stretch}
+  #v-capturar .cx-movil .btn{min-width:0}      /* los tres botones en una fila, también a 360 px */
+  #v-capturar .cx-movil .cx-mv-sig{flex-direction:column;gap:0;line-height:1.2;padding-top:4px;padding-bottom:4px}
+  #v-capturar .cx-movil .cx-mv-sig small{font-size:var(--fs-11);font-weight:500;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #v-capturar .cx-movil .cx-mv-ok{background:var(--surface);border:1px solid var(--line-2);color:var(--good);font-weight:600;opacity:1;cursor:default;gap:6px}
+  #v-capturar .cx-movil .cx-mv-ok:disabled{opacity:1}
+  #v-capturar .cx-movil .cx-mv-ro{color:var(--ink-2);display:inline-flex;align-items:center}
+  #v-capturar .cx-movil .cx-mv-ck{font-size:var(--fs-16)}
+  #v-capturar .cx-movil .cx-mv-x{flex:1 1 100%;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:var(--fs-13);line-height:1.35}
+  #v-capturar .cx-movil .cx-mv-err{color:#9B1F15;background:var(--bad-bg);border-radius:var(--r);padding:6px 10px}
+  #v-capturar .cx-movil .cx-mv-of>span{flex:1 1 100%;color:var(--ink-2)}
+  #v-capturar .cx-movil .cx-mv-of .btn{flex:1 1 0}
+}
+@media (max-width:400px){      /* 360 px: «16 d» y «Pedido dic 26» caben en su columna */
+  #grid.cx .cr{column-gap:6px}
+  #grid.cx .c-di .ui-inv{gap:3px}
+  #grid.cx .c-di .ui-inv-b{width:24px}
+  #grid.cx .cx-sg,#grid.cx .cx-sgv,#grid.cx .c-sg small,#grid.cx .c-v3 small,#grid.cx .cat-r .n b,#grid.cx .pie .n b{white-space:normal}      /* «Sin inventario», «faltan 817 cajas» y «US$689 mil» bajan de renglón en vez de cortarse */
+  #grid.cx .cr>[data-lc]::before{content:attr(data-lc)}      /* «Pedido dic» en vez de «Pedido dic …» o «Pedido sug…» */
+  #v-capturar .cx-movil{gap:6px;padding-inline:8px}
+  #v-capturar .cx-movil .cx-mv-sig{padding-inline:4px}
+  #v-capturar .cx-movil [data-cx-mv="guardar"],#v-capturar .cx-movil .cx-mv-ro{flex:0 1 auto;padding-inline:12px}
+}
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
    Rediseño 8-dic: la pestaña Órdenes (.ord-*: la orden del país, app_4 › O11.pintar; 0.10.9: .ordr-*, la lista de órdenes con la orden debajo de
    su fila, la barra de composición y el manifiesto de carga) y lo que la orden reutiliza del módulo
@@ -1741,7 +1871,7 @@ body.k82-hay .wrap{padding-bottom:76px}
 .ordr-c>b small{font-size:var(--fs-12);font-weight:500;color:var(--ink-3)}
 .ordr-c small{font-size:var(--fs-12);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .ordr-li.abierta .ordr-c small{white-space:normal;line-height:1.35}
-.ordr-c small.ordr-regla{font-size:var(--fs-11);color:var(--mut)}      /* la regla para pedir (llenado mínimo), secundaria y en un solo lugar */
+.ordr-c small.ordr-regla{font-size:var(--fs-11);color:var(--ink-3)}      /* la regla para pedir (llenado mínimo), secundaria y en un solo lugar; 10-dic: --ink-3 (5:1 sobre la fila abierta; --mut daba 2,8:1) */
 .ordr-c small.ok{color:var(--good)} .ordr-c small.pronto{color:var(--warn)} .ordr-c small.tarde{color:var(--bad)}
 .ordr-c.c-cj{align-items:flex-end;text-align:right}
 .ordr-c.c-est{align-items:flex-start}
@@ -1782,9 +1912,14 @@ body.k82-hay .wrap{padding-bottom:76px}
 .ordr-carga{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
 .ordr-carga-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8) var(--sp-16);flex-wrap:wrap}
 .ordr-carga-h h3{margin:0}
-.ordr-grid{display:grid;gap:var(--sp-16);grid-template-columns:minmax(0,1fr);grid-template-areas:"comp" "tres" "man";align-items:start}
+.ordr-grid{display:grid;gap:var(--sp-16);grid-template-columns:minmax(0,1fr);grid-template-areas:"nav" "comp" "tres" "man";align-items:start}
+.ordr-nav-w{grid-area:nav;min-width:0}.ordr-nav-w:empty{display:none}      /* 10-dic: el selector de contenedores (varios en la orden) va arriba de la barra que controla */
 .ordr-comp-w{grid-area:comp;min-width:0}.ordr-3d{grid-area:tres;min-width:0}.ordr-man-w{grid-area:man;min-width:0}
-@container ordr (width >= 980px){.ordr-grid{grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);grid-template-areas:"comp comp" "tres man"}}
+@container ordr (width >= 980px){.ordr-grid{grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);grid-template-areas:"nav nav" "comp comp" "tres man"}}
+/* 10-dic (auditoría UX): "Editar cantidades" abre sus controles AQUÍ, debajo del interruptor (antes, dentro del plegado "Cálculo de cada producto") */
+.ordr-carga>#ord-edicion{padding:var(--sp-12);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r);background:var(--surface-2)}
+/* el plan de carga (tabla) con el color del modo elegido, como la barra y el manifiesto (antes, siempre el de la categoría) */
+.ordr-carga:has(.c3[data-k81color="prod"]) .ordr-pos .k81-sw-t{background:var(--k81-cp)}
 /* la escena completa dentro de su marco: alto por proporción (width:100%: con aspect-ratio y el alto que pone el 3D en el celular, el lienzo se ensanchaba) */
 .ordr .ord-carga .c3-escena{width:100%;height:auto;aspect-ratio:16/10;max-height:600px;min-height:260px}
 .ordr-carga .k81-ley,.ordr-carga .k81-llenado{display:none}      /* la leyenda pasa a la barra y al manifiesto; la insignia, a la fila y a la barra */
@@ -1871,7 +2006,8 @@ body.k82-hay .wrap{padding-bottom:76px}
   .ordr-mt td[data-l="m³"]::after{content:" m³";color:var(--ink-3)}
   .ordr-mt td[data-l="Tarimas"]::after{content:" tar.";color:var(--ink-3)}
   .ordr-mt td.n{text-align:left}
-  .ordr-mt td.ordr-pc{grid-column:3;justify-self:end}
+  .ordr-mt td.ordr-pc{grid-column:3;justify-self:stretch;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}      /* 10-dic: la barrita se encoge (antes tapaba los m³ a 360 px) */
+  .ordr-mt td.ordr-pc .ordr-pb{flex:0 1 56px;width:auto;min-width:12px;margin-right:0}
   .ordr-mt td[data-l="Cajas"],.ordr-mt td[data-l="m³"]{font-size:var(--fs-12);color:var(--ink-2)}
   .ordr-mt td[data-l="Cajas"]>.ordr-cj::after,.ordr-mt tfoot tr>td:nth-of-type(1)>.ordr-cj::after{content:" cajas";color:var(--ink-3)}
   .ordr-mt tbody tr>td:first-of-type{margin-left:28px}
@@ -1950,6 +2086,7 @@ body.k82-hay .wrap{padding-bottom:76px}
 .ord-t thead th:first-child .ord-sort{padding-left:var(--sp-12)}
 .ord-sort small{font-weight:500;color:var(--ink-3);margin-left:2px}
 .ord-sort:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (pointer:coarse){.ord-sort{min-height:var(--target)}}      /* 10-dic: encabezados que ordenan, 44 px en pantallas táctiles (antes 36) */
 .ord-t thead th[aria-sort] .ord-sort::after{content:"▼";font-size:var(--fs-11);margin-left:2px}
 .ord-t thead th[aria-sort="ascending"] .ord-sort::after{content:"▲"}
 .ord-t td.ord-fuerte{font-weight:600}
@@ -1991,6 +2128,8 @@ body.k82-hay .wrap{padding-bottom:76px}
 .ord-c3 .ui-aviso{margin:0}
 .ord-c3 p{margin:0}
 .ord-c3nav{display:flex;gap:var(--sp-8);flex-wrap:wrap}
+.ord-c3nav .c3-mini{grid-template-columns:auto minmax(72px,max-content)}      /* 10-dic: "20' DRY · ocupa 67 %" cabe en su botón */
+.ord-c3nav .c3-mini small{white-space:nowrap}
 .ord-c3 .c3-ctrl .ui-btn{background:rgba(255,255,255,.92)}
 
 /* ---------- lo que la orden reutiliza del módulo O11 (app_4) ---------- */
@@ -2053,6 +2192,8 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
    mes y qué pasa; cajas · contenedor · OC límite (.m-res); y el porqué debajo, completo. Nada cortado y sin desplazamiento a lo ancho. */
 .ordr-mes .ui-tabla-w{container:mes / inline-size}
 .ord-meses .m-res{display:none}
+.ordr-h3-s::before{content:"· "}
+@container ordr (width < 760px){.ordr-h3-s{display:block;font-size:var(--fs-12);font-weight:500}.ordr-h3-s::before{content:none}}      /* 10-dic: en el celular, la pista en su renglón (antes empezaba con "·") */
 @container mes (width < 560px){
   .ui-tabla.ord-meses,.ui-tabla.ord-meses tbody,.ui-tabla.ord-meses tr,.ui-tabla.ord-meses th,.ui-tabla.ord-meses td{display:block}
   .ui-tabla.ord-meses thead,.ui-tabla.ord-meses colgroup,.ui-tabla.ord-meses .m-cj,.ui-tabla.ord-meses .m-ct,.ui-tabla.ord-meses .m-oc{display:none}
@@ -2201,6 +2342,12 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
   .k81-ley[data-modo="prod"] .k81-ley-l{grid-template-columns:minmax(0,1fr)}
 }
 .k81-ley-est{color:var(--ink-3)}
+/* 10-dic (auditoría UX): en pantallas táctiles, los botones de ícono de la barra del dibujo (vistas, repetir) y el deslizador de tarimas
+   llegan a 44 px (antes 34 × 48 y 24 de alto; WCAG 2.5.5 y la guía de 44 px del portal) */
+@media (pointer:coarse){
+  .k81-barra .seg button{min-width:var(--target);justify-content:center}
+  .k81-pared input{height:var(--target)}
+}
 .k81-sw-est{display:inline-block;width:11px;height:11px;border:1.5px dashed var(--ink-3);border-radius:2px}
 .c3[data-k81vista="2d"] [data-c3cam],.c3[data-k81vista="2d"] [data-c3anim],.c3[data-k81vista="2d"] [data-oc3cam],.c3[data-k81vista="2d"] [data-oc3anim]{display:none}
 .c3[data-k81vista="2d"] .c3-ctrl{position:static;padding:0 8px 8px;max-width:none}
@@ -2297,6 +2444,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 </div>
 <div id="avance" hidden></div>
 <header class="top">
+<a class="saltar" href="#contenido">Saltar al contenido</a><!-- 10-dic (auditoría área 1): con el teclado, el primer Tab ofrece saltar la barra superior (WCAG 2.4.1); no se ve hasta recibir el foco -->
 <!-- rediseño 8-dic (BASE, especificación §1): UNA barra superior para los 4 KAM. Fila 1: marca y KAM · selector de distribuidor/país (segmentado si
      cabe, lista si no; en el celular siempre lista: es el mismo componente #ui-dist) · ciclo, cierre y avance (#t-ciclo) · ₡/US$ (solo exportación)
      · ? (panel de ayuda único) · BI · cuenta. Fila 2: pestañas Resumen · Capturar · Órdenes (solo exportación) y "Cantidades ▾".
@@ -2405,8 +2553,8 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=be4599d6"></script>
-<script src="app.js?v=b6704d5f"></script>
-<script src="portal.js?v=e2c54bd3"></script>
+<script src="app.js?v=954d8fd2"></script>
+<script src="portal.js?v=e3402829"></script>
 </body>
 </html>
 

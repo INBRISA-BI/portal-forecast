@@ -10,17 +10,59 @@
   const PARAMS = new URLSearchParams(location.search);
   const DEMO = LOCAL && PARAMS.has('demo');            // solo en la PC de BI: datos locales, sin Microsoft, no guarda
   const $ = s => document.querySelector(s);
-  const titulo = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  /* 10-dic (auditoría área 1): las carpetas van en mayúsculas y sin tilde (MONICA); el nombre se muestra como en el portal del KAM ("Mónica") */
+  const TILDES = { Monica: 'Mónica' };
+  const titulo = s => { const t = String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); return TILDES[t] || t; };
 
-  /* ---------- pantalla de acceso ---------- */
-  function acceso(msg, boton, alHacerClic, detalle) {
-    $('#acceso').hidden = false;
-    $('#acceso-msg').textContent = msg;
-    $('#acceso-det').textContent = detalle || '';
+  /* ---------- pantalla de acceso ----------
+     10-dic (auditoría UX área 1): mientras trabaja (cargando = true) muestra un indicador que gira (CSS, sigue girando aunque la página calcule)
+     y, al bajar datos.json (2-4 MB; en 4G pueden ser 10-20 s), una barra con el porcentaje (accesoAvance). Los errores dicen en palabras qué pasó y
+     qué hacer (errorTxt); el mensaje técnico queda debajo como "Detalle para BI". El estado va en #acceso[data-estado] (cargando · error · entrar). */
+  function acceso(msg, boton, alHacerClic, detalle, cargando) {
+    const a = $('#acceso'); a.hidden = false;
+    a.dataset.estado = cargando ? 'cargando' : boton && !detalle ? 'entrar' : 'error';
+    const m = $('#acceso-msg'); m.textContent = msg;
+    if (!m.hasAttribute('role')) { m.setAttribute('role', 'status'); m.setAttribute('aria-live', 'polite'); }
+    $('#acceso-det').textContent = detalle ? 'Detalle para BI: ' + detalle : '';
+    accesoAvance(null);
     const b = $('#acceso-btn');
     b.hidden = !boton;
     if (boton) { b.textContent = boton; b.disabled = false; b.onclick = () => { b.disabled = true; alHacerClic(); }; }
   }
+  /* barra de avance de la descarga (0 a 1); null la quita */
+  function accesoAvance(f) {
+    let p = $('#acceso-prog');
+    if (f == null) { if (p) p.hidden = true; return; }
+    if (!p) {
+      p = document.createElement('div'); p.id = 'acceso-prog'; p.className = 'acceso-prog'; p.setAttribute('role', 'progressbar'); p.setAttribute('aria-label', 'Descarga de tus datos');
+      p.setAttribute('aria-valuemin', '0'); p.setAttribute('aria-valuemax', '100'); p.innerHTML = '<span class="acceso-prog-b"><span></span></span><span class="acceso-prog-t"></span>';
+      $('#acceso-msg').after(p);
+    }
+    const v = Math.max(0, Math.min(100, Math.round(f * 100)));
+    p.hidden = false; p.setAttribute('aria-valuenow', String(v));
+    p.querySelector('.acceso-prog-b>span').style.width = v + '%'; p.querySelector('.acceso-prog-t').textContent = v + ' %';
+  }
+  /* qué pasó, en palabras del KAM (null = sin una causa clara) */
+  function errorTxt(e) {
+    const s = e && e.status, txt = String((e && e.message) || e || '');
+    if ((typeof navigator !== 'undefined' && navigator.onLine === false) || /Failed to fetch|NetworkError|Load failed|network/i.test(txt)) return 'No hay conexión a internet o se cortó. Revisa la señal y toca «Intentar de nuevo».';
+    if (s === 401 || s === 403 || (e && e.code === 'permission_denied')) return 'Tu cuenta no tiene permiso para abrir esta carpeta. Avísale a BI.';
+    if (s === 404) return 'No se encontraron tus datos en OneDrive. Avísale a BI.';
+    if (s === 429 || s >= 500) return 'OneDrive no respondió a tiempo. Espera un minuto y toca «Intentar de nuevo».';
+    if (e && e.code === 'sin_gzip') return 'Este navegador es muy viejo para abrir el portal. Ábrelo en Edge o Chrome actualizados.';
+    return null;
+  }
+  const fallo = (titulo, e) => acceso(titulo + ' ' + (errorTxt(e) || 'Toca «Intentar de nuevo»; si vuelve a pasar, avísale a BI.'), 'Intentar de nuevo', () => location.reload(), String((e && e.message) || e || ''));
+  /* lee el cuerpo de una respuesta avisando cuánto lleva (total = tamaño del archivo; sin total o sin flujo, se lee de una vez) */
+  async function conAvance(r, total, alAvanzar) {
+    total = +total || +r.headers.get('Content-Length') || 0;
+    if (!alAvanzar || !total || !r.body || typeof r.body.getReader !== 'function') return r;
+    const lector = r.body.getReader(), partes = []; let n = 0;
+    for (;;) { const { done, value } = await lector.read(); if (done) break; partes.push(value); n += value.length; alAvanzar(Math.min(1, n / total)); }
+    return new Response(new Blob(partes), { status: r.status, headers: r.headers });
+  }
+  /* deja pintar el mensaje antes de un cálculo largo (el que arma el portal) */
+  const pintarAntes = () => new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 0)));
   function informar(obj) {            // deja constancia en la PC de BI cuando se prueba en localhost
     if (!LOCAL) return;
     try { fetch('/resultado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }); } catch (e) { }
@@ -67,7 +109,7 @@
 
   /* Lee un archivo JSON (o .json.gz). Devuelve {datos, etag, modificado}; null si no existe.
      094: modificado = lastModifiedDateTime de OneDrive (cuándo llegó el archivo a la nube); la página lo muestra a BI junto a datos.json › generado. */
-  async function leerJson(c, nombre) {
+  async function leerJson(c, nombre, alAvanzar) {      // 10-dic: alAvanzar(0..1) = avance de la descarga (solo datos.json, en la pantalla de acceso)
     let meta;
     try { meta = await gj(item(c, nombre) + '?$select=id,eTag,size,lastModifiedDateTime,@microsoft.graph.downloadUrl'); }
     catch (e) { if (e.status === 404) return null; throw e; }
@@ -75,6 +117,7 @@
     let r = null;
     if (url) { try { r = await fetch(url); if (!r.ok) r = null; } catch (e) { r = null; } }
     if (!r) r = await graph('GET', item(c, nombre) + ':/content');
+    if (alAvanzar) r = await conAvance(r, meta.size, alAvanzar);
     return { datos: JSON.parse(await textoDe(r, nombre)), etag: meta.eTag, modificado: meta.lastModifiedDateTime || null };
   }
 
@@ -514,7 +557,7 @@
     const pinta = () => pintarAvance(filas, enlace);
     pinta();
     filas.forEach(f => {
-      leerAvance(f.c).then(x => { f.r = calcularAvance(x); f.estado = 'ok'; }).catch(e => { f.estado = 'error'; f.error = String(e && e.message || e); }).finally(pinta);
+      leerAvance(f.c).then(x => { f.r = calcularAvance(x); f.estado = 'ok'; }).catch(e => { f.estado = 'error'; f.error = String(e && e.message || e); f.causa = errorTxt(e); }).finally(pinta);
     });
     const ir = ev => { const tr = ev.target.closest && ev.target.closest('tr[data-kam]'); if (!tr || ev.target.closest('a')) return; location.search = enlace(tr.dataset.kam).slice(1); };
     $('#av-filas').addEventListener('click', ir);
@@ -547,7 +590,7 @@
       const nk = f.r && f.r.kam ? f.r.kam : titulo(f.c.kam);
       const nom = `<th scope="row"><a href="${escH(enlace(f.c.kam))}" title="Abrir el portal de ${escH(nk)} en solo lectura">${escH(nk)}</a></th>`;
       if (f.estado === 'cargando') return `<tr data-kam="${escH(f.c.kam)}">${nom}<td colspan="8" class="muted"><span class="av-cargando" role="status">Cargando sus datos…</span></td></tr>`;
-      if (f.estado === 'error') return `<tr data-kam="${escH(f.c.kam)}">${nom}<td colspan="8" class="envuelve"><span class="pill bad">No se pudo leer</span> <small class="muted">${escH(f.error)}</small></td></tr>`;
+      if (f.estado === 'error') return `<tr data-kam="${escH(f.c.kam)}">${nom}<td colspan="8" class="envuelve"><span class="pill bad">No se pudo leer</span> <small class="muted" title="${escH('Detalle para BI: ' + f.error)}">${escH(f.causa || 'Toca «Actualizar» para intentar de nuevo; si sigue, avísale a BI.')}</small></td></tr>`;      // 10-dic: en palabras; el mensaje técnico, al pasar el cursor
       const r = f.r, pill = r.estado === 'listo' ? '<span class="pill good">✓ Listo</span>' : r.estado === 'borrador' ? '<span class="pill warn">En borrador</span>' : '<span class="pill">Sin capturar</span>';
       const pct = r.productos ? r.listos / r.productos : 0;
       const usd = r.usdPorDefecto && r.usd;
@@ -555,18 +598,18 @@
       const est = usd ? `${escH(r.usd.est)}<small class="av-sub2">${escH(r.crc.est)}</small>` : escH(r.crc.est);
       const titEst = 'Pronóstico estimado del sistema para los mismos meses' + (r.sinFcstTxt ? ` (sin ${r.sinFcstTxt}, que todavía no tiene forecast; con todos los meses: ${r.crc.estTodo})` : '');
       const lejos = r.dif != null && Math.abs(r.dif) > 0.5;
-      return `<tr data-kam="${escH(f.c.kam)}">${nom}<td>${pill}</td>`
-        + `<td><span class="av-prog" title="${escH(`${r.listos} de ${r.productos} productos marcados como listos · ${r.progreso} en progreso · ${r.pendientes} sin tocar`)}"><span class="av-barra" aria-hidden="true"><span style="width:${(pct * 100).toFixed(1)}%"></span></span><span class="n">${entero(r.listos)} de ${entero(r.productos)}</span></span></td>`
-        + `<td class="n">${entero(r.lineas)}</td>`
-        + `<td class="envuelve">${r.en ? `${escH(diaTxt(r.en))} ${escH(horaTxt(r.en))}${r.por ? `<small class="av-sub2" title="${escH(r.por)}">${escH(quienTxt(r.por))}</small>` : ''}` : '<span class="muted">todavía no ha guardado</span>'}</td>`
-        + `<td class="n envuelve"${usd ? ` title="${escH('En dólares, como lo ve el KAM; debajo en colones (tipo de cambio ' + r.tc + ')')}"` : ''}>${fc}</td>`
-        + `<td class="n envuelve" title="${escH(titEst)}">${est}</td>`
-        + `<td class="n${lejos ? ' av-lejos' : ''}"${lejos ? ' title="Más de 50 % lejos del estimado"' : ''}>${escH(r.difTxt)}</td>`
-        + `<td class="envuelve">${escH(diaTxt(r.generado || r.datosEn))}<small class="av-sub2">${escH(horaTxt(r.generado || r.datosEn))}</small></td></tr>`;
+      return `<tr data-kam="${escH(f.c.kam)}">${nom}<td data-l="Estado">${pill}</td>`      // 10-dic: data-l = rótulo de cada dato en la tarjeta del celular
+        + `<td data-l="Productos listos"><span class="av-prog" title="${escH(`${r.listos} de ${r.productos} productos marcados como listos · ${r.progreso} en progreso · ${r.pendientes} sin tocar`)}"><span class="av-barra" aria-hidden="true"><span style="width:${(pct * 100).toFixed(1)}%"></span></span><span class="n">${entero(r.listos)} de ${entero(r.productos)}</span></span></td>`
+        + `<td class="n" data-l="Líneas cambiadas">${entero(r.lineas)}</td>`
+        + `<td class="envuelve" data-l="Último guardado">${r.en ? `${escH(diaTxt(r.en))} ${escH(horaTxt(r.en))}${r.por ? `<small class="av-sub2" title="${escH(r.por)}">${escH(quienTxt(r.por))}</small>` : ''}` : '<span class="muted">todavía no ha guardado</span>'}</td>`
+        + `<td class="n envuelve" data-l="Forecast capturado"${usd ? ` title="${escH('En dólares, como lo ve el KAM; debajo en colones (tipo de cambio ' + r.tc + ')')}"` : ''}>${fc}</td>`
+        + `<td class="n envuelve" data-l="Estimado del sistema" title="${escH(titEst)}">${est}</td>`
+        + `<td class="n${lejos ? ' av-lejos' : ''}" data-l="Diferencia"${lejos ? ' title="Más de 50 % lejos del estimado"' : ''}>${escH(r.difTxt)}</td>`
+        + `<td class="envuelve" data-l="Datos del">${escH(diaTxt(r.generado || r.datosEn))}<small class="av-sub2">${escH(horaTxt(r.generado || r.datosEn))}</small></td></tr>`;
     }).join('');
     $('#av-th-fc').title = 'Formulario vigente más lo que el KAM guardó en el portal, a precio de lista' + (hayUsd ? '. Exportación en US$, con su equivalente en ₡ debajo' : '');
-    $('#av-total').innerHTML = ok.length ? `<tr><th scope="row">Empresa</th><td>${nL} de ${filas.length} listos</td><td><span class="av-prog"><span class="av-barra" aria-hidden="true"><span style="width:${(tot.prods ? tot.listos / tot.prods * 100 : 0).toFixed(1)}%"></span></span><span class="n">${entero(tot.listos)} de ${entero(tot.prods)}</span></span></td><td class="n">${entero(tot.lineas)}</td><td></td>`
-      + `<td class="n">${monto(tot.fc, '₡')}</td><td class="n">${monto(tot.est, '₡')}</td><td class="n">${escH(pctTxt(dif))}</td><td>${completo ? '' : '<small class="muted">parcial</small>'}</td></tr>` : '';
+    $('#av-total').innerHTML = ok.length ? `<tr><th scope="row">Empresa</th><td data-l="Estado">${nL} de ${filas.length} listos</td><td data-l="Productos listos"><span class="av-prog"><span class="av-barra" aria-hidden="true"><span style="width:${(tot.prods ? tot.listos / tot.prods * 100 : 0).toFixed(1)}%"></span></span><span class="n">${entero(tot.listos)} de ${entero(tot.prods)}</span></span></td><td class="n" data-l="Líneas cambiadas">${entero(tot.lineas)}</td><td class="av-vac"></td>`
+      + `<td class="n" data-l="Forecast capturado">${monto(tot.fc, '₡')}</td><td class="n" data-l="Estimado del sistema">${monto(tot.est, '₡')}</td><td class="n" data-l="Diferencia">${escH(pctTxt(dif))}</td><td${completo ? ' class="av-vac"' : ''}>${completo ? '' : '<small class="muted">parcial</small>'}</td></tr>` : '';
     $('#av-nota').textContent = 'Toca un KAM para ver su portal en solo lectura. Forecast capturado = su formulario vigente más lo que guardó en el portal'
       + (ref ? `, meses ${ref.mesesTxt}` : '') + ', en colones a precio de lista' + (hayUsd ? ' (exportación en dólares, con los colones debajo)' : '')
       + '. Diferencia = contra el pronóstico estimado del sistema de los mismos meses. Productos listos = los que el KAM ya revisó y marcó.';
@@ -593,16 +636,19 @@
   function pintarSemanas(filas, completo) {
     const caja = $('#av-sem'); if (!caja) return;
     const s = semanas(filas);
-    if (!s) { caja.innerHTML = `<p class="av-vacio">${completo ? 'El avance por semana empieza a registrarse desde hoy: cada vez que un KAM guarde, queda una marca y aquí se va dibujando semana a semana.' : 'Cargando…'}</p>`; return; }
+    if (!s) { caja.innerHTML = `<p class="av-vacio">${completo ? 'Todavía ningún KAM ha guardado en este ciclo. Cada vez que uno guarde queda una marca, y aquí se va dibujando su avance semana a semana.' : 'Cargando…'}</p>`; return; }
     const M = SEM.metrica, val = p => M === 'listos' ? p.pct * 100 : p.lineas;
     const max = M === 'listos' ? 100 : Math.max(10, ...s.series.flatMap(x => x.pts.filter(Boolean).map(val)));
     const top = M === 'listos' ? 100 : (() => { const e = Math.pow(10, Math.floor(Math.log10(max))), k = [1, 2, 2.5, 5, 10].find(k => k * e >= max); return k * e; })();
-    const W = 760, H = 220, L = 48, R = 150, T = 14, B = 30, pw = W - L - R, ph = H - T - B;
+    /* 10-dic (auditoría área 1): el dibujo mide lo que mide su caja (antes 760 fijo: en el celular la letra quedaba de 5 px); se vuelve a dibujar si la caja cambia */
+    const W = Math.round(Math.min(1200, Math.max(300, caja.clientWidth - 34))), H = 220, L = 48, R = W < 520 ? 112 : 150, T = 14, B = 30, pw = W - L - R, ph = H - T - B;
+    caja._sem = [filas, completo]; caja._w = caja.clientWidth;
+    if (!caja._ro && typeof ResizeObserver !== 'undefined') { caja._ro = new ResizeObserver(() => { cancelAnimationFrame(caja._raf); caja._raf = requestAnimationFrame(() => { if (caja._sem && Math.abs(caja.clientWidth - caja._w) > 8) pintarSemanas(...caja._sem); }); }); caja._ro.observe(caja); }
     const x = i => s.ws.length === 1 ? L + pw / 2 : L + i * pw / (s.ws.length - 1), y = v => T + ph - v / top * ph;
     const fmtV = v => M === 'listos' ? fino((v > 0 && v < 10 ? nfA1 : nfA).format(v > 0 && v < 10 ? Math.round(v * 10) / 10 : Math.round(v))) + ' %' : entero(v);
     let g = '';
     [0, 0.5, 1].forEach(t => { const yy = y(top * t); g += `<line x1="${L}" x2="${L + pw}" y1="${yy}" y2="${yy}" class="av-grid"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" class="av-eje">${escH(fmtV(top * t))}</text>`; });
-    const paso = Math.ceil(s.ws.length / 8);
+    const paso = Math.ceil(s.ws.length / (W < 520 ? 4 : 8));
     s.ws.forEach((w, i) => { if (i % paso && i !== s.ws.length - 1) return; g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="av-eje">${escH(diaTxt(w).replace(/ \d{2}$/, ''))}</text>`; });
     const etiquetas = [];
     s.series.forEach(se => {
@@ -634,7 +680,10 @@
     const kam = (PARAMS.get('kam') || '').toUpperCase();
     if (!kam && (jefe || PARAMS.has('avance'))) return avance(lista, persona, jefe);
     if (!kam) return inicioBI(await Promise.all(lista.map(resumen)), persona, expo);
-    const rD = await fetch(`/_local/${kam}/datos.json`), D = await rD.json();
+    acceso(`Cargando el forecast de ${titulo(kam)}…`, null, null, '', true);      // 10-dic: la demostración pasa por los mismos mensajes que la página publicada
+    const rD0 = await fetch(`/_local/${kam}/datos.json`); if (!rD0.ok) throw Object.assign(new Error('HTTP ' + rD0.status + ' · datos.json de ' + kam), { status: rD0.status });
+    const rD = await conAvance(rD0, 0, accesoAvance), D = await rD.json();
+    acceso('Preparando tu Resumen…', null, null, '', true); await pintarAntes();
     window.portalDatosEn = rD.headers.get('Last-Modified') || null;      // 094: en la demostración, la fecha del archivo local
     const lectura = jefe || !PARAMS.has('editar');
     iniciar(D, almacen(null, D, demoPrevio(D), persona.correo, lectura), persona, lista, kam, lectura, null, jefe || PARAMS.has('sinOrdenes') ? null : expo, jefe);      // 090-UNIDADES: con lo guardado en esta pestaña
@@ -651,15 +700,15 @@
     await pca.initialize();
     let r = null;
     try { r = await pca.handleRedirectPromise(); }
-    catch (e) { informar({ paso: 'login', error: String(e && e.message || e) }); acceso('No se pudo iniciar sesión.', 'Intentar de nuevo', () => pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }), String(e && e.message || e)); return; }
+    catch (e) { informar({ paso: 'login', error: String(e && e.message || e) }); acceso('No se pudo iniciar sesión. ' + (errorTxt(e) || 'Toca «Intentar de nuevo» y entra otra vez con tu cuenta de Brinova.'), 'Intentar de nuevo', () => pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }), String(e && e.message || e)); return; }
     cuenta = (r && r.account) || pca.getAllAccounts()[0] || null;
     if (!cuenta) { acceso('Entra con tu cuenta de Brinova para ver y llenar tu forecast.', 'Entrar con Microsoft', () => pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' })); return; }
     pca.setActiveAccount(cuenta);
-    acceso('Buscando tu forecast…', null);
+    acceso('Buscando tu forecast…', null, null, '', true);
     const persona = { correo: cuenta.username, nombre: cuenta.name || cuenta.username };
     let lista;
     try { lista = await carpetas(); }
-    catch (e) { informar({ paso: 'carpetas', cuenta: persona.correo, error: String(e.message || e) }); acceso('No se pudo consultar OneDrive.', 'Intentar de nuevo', () => location.reload(), String(e.message || e)); return; }
+    catch (e) { informar({ paso: 'carpetas', cuenta: persona.correo, error: String(e.message || e) }); fallo('No se pudo consultar OneDrive.', e); return; }
     const jefe = await esJefe(persona.correo);                    // 9-dic: rol JEFATURA (config.js › jefatura): solo lectura, inicio = avance
     const prueba = { en: new Date().toISOString(), origen: location.origin, cuenta: persona.correo, carpetas: lista, jefatura: jefe };
     const expo = jefe ? null : lista.find(x => x.kam === EXPO) || null, kams = lista.filter(x => x.kam !== EXPO);      // 25-nov: rol EXPORTACION (jefatura no edita órdenes)
@@ -675,17 +724,18 @@
     if ((jefe || (admin && PARAMS.has('avance'))) && !lista.some(x => x.kam === pedido)) { informar(prueba); avance(lista, persona, jefe); return; }
     if (admin && !lista.some(x => x.kam === pedido)) {
       informar(prueba);
-      acceso('Revisando el estado de cada KAM…', null);
+      acceso('Revisando el estado de cada KAM…', null, null, '', true);
       inicioBI(await Promise.all(lista.map(resumen)), persona, expo);
       return;
     }
     const c = lista.find(x => x.kam === pedido) || lista[0];
     const lectura = jefe || (admin && !PARAMS.has('editar'));      // jefatura: siempre solo lectura (?editar no cuenta)
     try {
-      acceso(`Cargando el forecast de ${titulo(c.kam)}…`, null);
+      acceso(`Cargando el forecast de ${titulo(c.kam)}…`, null, null, '', true);
       const t0 = performance.now();
-      const datos = await leerJson(c, 'datos.json');
-      if (!datos) throw new Error('No se encontró datos.json en la carpeta de ' + c.kam);
+      const datos = await leerJson(c, 'datos.json', accesoAvance);      // 10-dic: barra de avance de la descarga
+      if (!datos) throw Object.assign(new Error('No se encontró datos.json en la carpeta de ' + c.kam), { status: 404 });
+      acceso('Leyendo lo que ya guardaste…', null, null, '', true);
       const captura = await leerJson(c, archCaptura(datos.datos));
       prueba.lectura = { kam: datos.datos.kam, ciclo: datos.datos.ciclo, productos: datos.datos.productos.length, ms: Math.round(performance.now() - t0), capturaPrevia: !!captura };
       if (LOCAL && PARAMS.has('prueba') && !jefe) {      // prueba de escritura, solo desde la PC de BI y a pedido: http://localhost:5500/?kam=JULIO&prueba
@@ -698,11 +748,12 @@
       }
       informar(prueba);
       window.portalDatosEn = datos.modificado || null;      // 094: cuándo llegó datos.json a OneDrive (la línea de BI lo muestra)
+      acceso('Preparando tu Resumen…', null, null, '', true); await pintarAntes();      // 10-dic: el mensaje se pinta antes del cálculo
       iniciar(datos.datos, almacen(c, datos.datos, captura, persona.correo, lectura), persona, lista, c.kam, lectura, c, expo, jefe);
     } catch (e) {
       prueba.error = String(e.message || e); informar(prueba);
-      acceso('No se pudo cargar el forecast.', 'Intentar de nuevo', () => location.reload(), String(e.message || e));
+      fallo('No se pudo cargar el forecast.', e);
     }
   }
-  principal().catch(e => acceso('Algo falló al abrir la página.', 'Intentar de nuevo', () => location.reload(), String(e && e.message || e)));
+  principal().catch(e => fallo('No se pudo abrir el portal.', e));
 })();
