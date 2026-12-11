@@ -1328,6 +1328,12 @@ table.cta tbody th .cta-num{float:left;margin-top:1px}
 .cp-ec{border-color:#BFD3EA!important}.cp-ec>b{color:#1F5FA8!important}
 .cp-ec-mas{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
 .det-ec-f{margin:0 0 10px}
+.cp-fechas .cp-ec .cp-ec-mas{padding:0;border:0;border-radius:0;background:none;color:inherit}      /* «+N más» va en el texto, no como otra pastilla */
+.cts-sw.ped{width:9px;height:9px;border:0;border-radius:50%;background:#8FA1B0}
+/* 11-dic: qué venta usa el cálculo de la OC (en «Ver la cuenta paso a paso»): la de cada mes y para qué sirve la venta promedio */
+.det-venta-usa{margin:0 0 12px;padding:8px 12px;border-left:3px solid #0E9F78;background:var(--surface-2);border-radius:6px;font-size:var(--fs-13)}
+.det-venta-usa p{margin:0}.det-venta-usa p+p{margin-top:4px}
+.det-k-obj .det-k-s{white-space:normal}      /* 11-dic: «vende 32 cajas al mes (promedio sep–nov) · lead time 28 días» baja de renglón en vez de cortarse */
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
    Horizonte, tarjetas, gráfico total y su selector, lista agrupada, inventario de la lista, etiquetas del pedido sugerido de la lista de BI (.oc-*),
    tabla de distribuidores (.tdist, .r93) y notas de cálculo. */
@@ -3199,7 +3205,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=3d4b6911"></script>
-<script src="app.js?v=625b656b"></script>
+<script src="app.js?v=d4ae18a8"></script>
 <script src="portal.js?v=747ad21f"></script>
 </body>
 </html>

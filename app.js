@@ -36,6 +36,20 @@ const ok = v => v != null && isFinite(v);
 /* UX-1130: "|| 0" quita el "−0" que salía al redondear un negativo chico (p. ej. "= Queda al cierre −0" en el cálculo del pedido sugerido) */
 const fN = v => ok(v) ? nf.format(Math.round(v) || 0) : '—';
 const fN1 = v => ok(v) ? (Math.abs(v) < 20 && Math.round(v) !== v ? (Math.abs(v) < 0.05 ? '0' : nf1.format(v)) : nf.format(Math.round(v) || 0)) : '—';
+/* 11-dic «En camino»: rótulos de los puntos de un gráfico sin encimarse. vs = [{cx, cy, t, k}]; primero los de la OC sugerida (k 'sug'), después lo demás;
+   cada uno va centrado sobre su punto (dentro de [x0, x1]) y, si choca con uno ya puesto, sube un renglón; si ya no cabe arriba, baja bajo el punto.
+   Devuelve los mismos objetos con tx, ty. Ancho estimado: 5,6 px por letra (letra de 10 px). */
+function rotulosSinEncimar(vs, x0, x1) {
+  const puestos = [], cruza = (a, w) => puestos.some(q => Math.abs(q.ty - a.ty) < 11 && !(a.tx + w / 2 + 4 < q.tx - q.w / 2 || a.tx - w / 2 - 4 > q.tx + q.w / 2));
+  vs.filter(v => v.t).sort((a, b) => (a.k === 'sug' ? 0 : 1) - (b.k === 'sug' ? 0 : 1) || a.cx - b.cx).forEach(v => {
+    const w = String(v.t).length * 5.6; v.tx = Math.min(Math.max(v.cx, x0 + w / 2), x1 - w / 2); v.ty = v.cy - 7;
+    for (let i = 0; i < 2 && cruza(v, w); i++) v.ty -= 12;
+    if (v.ty < 9 || cruza(v, w)) { v.ty = v.cy + 16; for (let i = 0; i < 2 && cruza(v, w); i++) v.ty += 12; }
+    v.w = w; puestos.push(v);
+  });
+  return vs;
+}
+window.rotulosSinEncimar = rotulosSinEncimar;      // la usa también el gráfico del país en Órdenes (app_4, que en la web corre fuera de iniciarPortal)
 /* 092-USD (26-nov, pedido del usuario: "en exportación ver los montos de venta en dólares"). datos.usd {tc, clases, porDefecto, tcMes, sellInUsd}
    del generador: el precio ₡ de las clases de exportación es el precio USD de Softland (nivel EXP) × usd.tc, así que USD = ₡ ÷ usd.tc cuadra
    exacto. MON.usd lo cambia el selector "₡ / US$" (#f-mon); todos los montos pasan por fC / fC2 / fEje. Sin datos.usd, todo en ₡ como antes. */
@@ -2765,10 +2779,21 @@ const cxNa = '<span class="cx-na" aria-label="no aplica">—</span>';
 const cxUn = (u, c) => !u || u === 1 ? 'pz' : plural(presDe(c)) ;
 const cxMay = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 const cxSugMes = () => typeof ocMes === 'function' ? ocMes() : MC;
+/* 0.10.30 (11-dic, la usuaria): «Sin datos» en la OC sugerida queda solo cuando de verdad falta un dato del producto (el inventario, sobre todo).
+   Si lo que falta es la REGLA de días del país (mínimo, objetivo y máximo sin medir en el libro de parámetros: DATO = SIN DATO o
+   APLICA_RESTRICCION = NO, como TRINIDAD Y TOBAGO), dice «sin regla de días todavía». Es el mismo estado 'sin' de ocEst (app_2a, que no
+   cambia): solo cambia el texto. Lo usan la celda de Capturar, el resumen de «Mostrar ▾» y la tabla «En todos tus países» del detalle (app_3). */
+const OC_SIN_REGLA = 'sin regla de días todavía';
+function ocSinRegla(p, e) {      // sin cálculo (e.r vacío) y la clase sin días: no está en parametrosRestriccion, no aplica o no tiene objetivo
+  if (!p || !e || e.k !== 'sin' || e.r || typeof ocPcCl !== 'function') return false;
+  const pc = ocPcCl(p.clase); return !(pc.aplica && (pc.dohObj || 0) > 0);
+}
+const ocSinReglaH = () => '<span class="cx-sgv">Sin regla</span><small>de días todavía</small>';      // en dos renglones: la columna mide 96 px
 /* pedido sugerido del mes de la próxima orden (el mismo número que Resumen: ocEst): cajas de Brinova; si la fila va en otra unidad, también en esa */
 function cxSug(p, u, c, mm) {      // mm: el mes ya calculado (0.10.14: las sumas lo calculan una vez, no dos por producto)
   if (typeof ocEst !== 'function') return { cj: 0, h: cxNa };
   const m = mm || cxSugMes(), e = ocEst(p, m), K = (typeof OC_K !== 'undefined' && OC_K[e.k]) || { t: '—' }, por = cxMay(e.por) + '.';
+  if (ocSinRegla(p, e)) return { cj: 0, h: `<span class="cx-sg k-sin" title="${esc(cxMay(OC_SIN_REGLA) + ': ' + por)}">${ocSinReglaH()}</span>` };      // 0.10.30
   if (e.k === 'va') {
     const cj = e.f.sugeridoCajas || 0, pz = e.f.sugeridoPz || 0, otra = u && Math.abs(u - (e.ppc || 1)) > 1e-9;
     return { cj, h: `<span class="cx-sg va" title="${esc(fN(cj) + (cj === 1 ? ' caja' : ' cajas') + ' de ' + fN(e.ppc) + ' pz = ' + fN(pz) + ' pz. ' + por)}"><span class="cx-sgv"><b>${fN(cj)}</b> ${cj === 1 ? 'caja' : 'cajas'}</span>${otra ? `<small>= ${fN1(pz / u)} ${esc(cxUn(u, c))}</small>` : ''}</span>` };
@@ -3115,13 +3140,16 @@ function capOcHtml() {      // = la barra "Pedido sugerido de: <mes>" de la list
     return sel + (nac && ocSinInvCl(S.dist) ? `<p class="oc-res"><b>Sin pedido sugerido.</b> ${esc(ocSinInvTxt(S.dist))}.</p>`
       : `<p class="oc-res"><b>${esc(S.dist)} todavía no tiene pedido sugerido.</b> ${igual && mo ? esc(ocMayus(mo)) + '.' : 'Falta un dato para calcularlo: el detalle de cada producto dice cuál.'} Tu captura no cambia; el pedido se calcula solo cuando llegue ese dato.</p>`);
   }
-  const sinCls = {}, invCls = {}; ps.forEach(p => { const k = ocEst(p, m).k; if (k === 'sin') sinCls[p.clase] = (sinCls[p.clase] || 0) + 1; if (k === 'sininv') invCls[p.clase] = (invCls[p.clase] || 0) + 1; });
+  const sinCls = {}, invCls = {}, regCls = {}; let nReg = 0;      // 0.10.30 (11-dic): los «sin datos» porque al país le falta la regla de días van aparte
+  ps.forEach(p => { const e = ocEst(p, m), k = e.k; if (k === 'sin') { if (ocSinRegla(p, e)) { regCls[p.clase] = (regCls[p.clase] || 0) + 1; nReg++; } else sinCls[p.clase] = (sinCls[p.clase] || 0) + 1; } if (k === 'sininv') invCls[p.clase] = (invCls[p.clase] || 0) + 1; });
   const porCl = o => S.dist === 'TODOS' && Object.keys(o).length > 1 ? ` (${D.clases.filter(c => o[c]).map(c => c + ' ' + fN(o[c])).join(', ')})` : '';
-  const partes = [[n.alcanza, n.alcanza === 1 ? 'cubierto' : 'cubiertos'], [n.max, 'en sobrestock'], [n.espera, 'en espera'], [n.tarde, 'fuera de plazo'], [n.sin, 'sin datos' + porCl(sinCls)], [n.sininv, 'sin inventario' + (S.dist === 'TODOS' && Object.keys(invCls).length ? ` (${D.clases.filter(c => invCls[c]).map(c => Object.keys(invCls).length > 1 ? c + ' ' + fN(invCls[c]) : c).join(', ')})` : '')]].filter(x => x[0]).map(x => fN(x[0]) + ' ' + x[1]);
+  const cuales = o => S.dist === 'TODOS' && Object.keys(o).length ? ` (${D.clases.filter(c => o[c]).map(c => Object.keys(o).length > 1 ? c + ' ' + fN(o[c]) : c).join(', ')})` : '';
+  const partes = [[n.alcanza, n.alcanza === 1 ? 'cubierto' : 'cubiertos'], [n.max, 'en sobrestock'], [n.espera, 'en espera'], [n.tarde, 'fuera de plazo'], [n.sin - nReg, 'sin datos' + porCl(sinCls)], [nReg, OC_SIN_REGLA + cuales(regCls)], [n.sininv, 'sin inventario' + cuales(invCls)]].filter(x => x[0]).map(x => fN(x[0]) + ' ' + x[1]);
   const nac = !ps.some(p => ocExpo(p.clase)), clsOc = [...n.cls];
   const paises = S.dist === 'TODOS' && n.cls.size > 1 ? ` (${n.cls.size} ${!nac ? 'países' : clsOc.every(esTiendas) ? 'cadenas' : 'distribuidores'})` : '';
   const NAC_LEY = { max: 'sin pedido: sin pedir ya cierra el mes con más días de inventario que su máximo; pedir lo subiría más.', sin: 'falta un dato para calcular el pedido: el detalle del producto dice cuál.' };
   const ley = Object.entries(OC_K).filter(([k, x]) => nac ? !['espera', 'tarde'].includes(k) : !x.nac).map(([k, x]) => [x, nac && NAC_LEY[k] || x.ley]);
+  if (nReg) ley.push([{ i: OC_K.sin.i, c: OC_K.sin.c, t: cxMay(OC_SIN_REGLA) }, 'el país todavía no tiene sus días de inventario (mínimo, objetivo y máximo) en el libro de parámetros: sin esa regla no se calcula el pedido. Tu forecast se captura igual.']);      // 0.10.30
   const ti = nac ? ocTiendasTxt(clsOc.length ? clsOc : [...new Set(ps.map(p => p.clase))]) : '';
   return sel + `<div class="seg oc-fil" role="group" aria-label="${esc('Mostrar según el pedido sugerido de ' + ml(m))}">${[['todos', 'Todos', null], ['van', 'Con pedido', n.va], ['novan', 'Sin pedido', n.no]].map(([k, t, c]) => `<button type="button" data-ocfil="${k}" aria-pressed="${fil === k}">${t}${c != null ? `<span class="c">${fN(c)}</span>` : ''}</button>`).join('')}</div>`
     + `<p class="oc-res"><b>${n.va ? `${fN(n.va)} ${n.va === 1 ? 'producto' : 'productos'}` : 'Ningún producto'} con pedido en ${esc(ml(m))}${paises}</b>${n.va ? ` · ${esc(ocCj(n.cajas))} (${fN(n.pz)} pz)` : ''} · ${fN(n.no)} sin pedido${partes.length ? ': ' + esc(partes.join(', ')) : ''}.</p>`
@@ -5706,7 +5734,11 @@ function detCifrasHtml(p) {
       ped = tile(`OC sugerida · ${esc(ml(m))}`, `${esc(detCjTxt(x.sugeridoCajas || 0))}${e.k === 'va' ? '' : ' ' + detEtiq(e)}`, esc(sub), 'det-k-ped', '', sub, `<button type="button" class="lnk det-k-ir" data-det-tab="ped">Ver el cálculo</button>`);      // 0.10.17: a la pestaña «OC sugerida»
     }
   }
-  const objT = r ? fN1(r.ventaDiariaPz) + ' pz por día · ' + (r.lt > 0 ? 'lead time ' + diasTxt(Math.round(r.lt)) : 'entrega local') : '';
+  /* 11-dic (la usuaria no encontraba su venta promedio ni sabía cuál usa cada cálculo): «vende 32 cajas al mes (promedio sep–nov)» en la unidad del
+     formulario (venta diaria × 30,4 ÷ factor), con los meses reales de la ventana; el globo dice para qué sirve (días de inventario y reserva). */
+  const objV = r ? ventaPromTxt(p, r) : '';
+  const objT = r ? objV + ' · ' + (r.lt > 0 ? 'lead time ' + diasTxt(Math.round(r.lt)) : 'entrega local') : '';
+  const objTit = r ? `= ${fN1(r.ventaDiariaPz)} pz por día; mide los días de inventario y la reserva` + (r.lt > 0 ? ` · lead time ${diasTxt(Math.round(r.lt))}` : ' · entrega local') : '';
   const conPrecio = p.cap.length && p.codigos.some(c => precioU(p, c) != null);      // sin precio no se muestra un valor en 0
   const pie0 = [conPrecio ? esc('Tu forecast a precio de lista: ' + fC(kamValM(p, MK))) : '', p.cap.length && fuera.length ? esc(fMeses(fuera) + ' sin forecast todavía') : ''].filter(Boolean).join(' · ');
   const pie = pie0 + (loc ? BI((pie0 ? ' · ' : '') + loc) : '');      // el separador va dentro de lo de BI: en la vista del KAM no queda un «·» suelto
@@ -5715,7 +5747,7 @@ function detCifrasHtml(p) {
     + tile(p.inv ? `Inventario al ${esc(fFecha(invDiaReal(p)))}` : 'Inventario', inv + invUn, p.inv && !rg.sinRegla ? esc(detReglaCorta(rg)) : '', 'det-k-inv', '', p.inv && !rg.sinRegla ? 'Regla de ' + p.clase + ': ' + reglaTxt(rg) : '')
     + tile(`Tu forecast ${esc(fMeses(MK))}`, `${fN1(kamPz6(p) / f)} <small>${esc(un)}</small>`, fc, '', '', fcT)
     + ped
-    + (r ? tile('Objetivo de inventario', esc(diasTxt(r.objetivoDias)), esc(objT), '', '', objT) : '')
+    + (r ? tile('Objetivo de inventario', esc(diasTxt(r.objetivoDias)), esc(objT), 'det-k-obj', '', objTit) : '')
     + `</div>` + (pie ? `<p class="det-kpis-pie${pie0 ? '' : ' solo-bi'}">${pie}</p>` : '');
 }
 function detNotaHtml(p) {
@@ -6064,9 +6096,10 @@ function lnSvg(r, ser) {
   const meses = []; for (let d = d0; d <= d1; d++) { const iso = lnIso(d); if (iso.endsWith('-01')) meses.push(`<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${H - B}" class="ln-mes"/><text x="${(x(d) + 3).toFixed(1)}" y="${H - 8}" class="ln-mt">${esc(ml(iso.slice(0, 7)))}</text>`); }
   /* 11-dic «En camino»: cada llegada con su rótulo; lo que ya viene (factura) en azul y el pedido sin facturar en gris, para que no se confundan con la
      OC sugerida (verde). Si el mismo día llega también una OC sugerida, el rótulo de lo que ya viene sube un renglón. */
-  const ppcR = r.pzPorCaja || 1, rot = (l, cx, cy, sube) => { const cj = fN(Math.round(l.pz / ppcR)), t = l.k === 'sug' ? `+${cj} cj` : l.k === 'ped' ? `+${cj} cj pedido` : `+${cj} cj en camino`, w = t.length * 5.6;
-    return `<text x="${Math.min(Math.max(cx, L + w / 2), W - R - w / 2).toFixed(1)}" y="${(cy - 7 - (sube ? 12 : 0)).toFixed(1)}" text-anchor="middle">${esc(t)}</text>`; };
-  const marcas = pts.filter(q => q.ls).map(q => { const hayS = q.ls.some(l => l.k === 'sug'); return q.ls.map(l => `<g class="ln-m ${l.k}"><circle cx="${x(q.d).toFixed(1)}" cy="${y(q.pz / vd).toFixed(1)}" r="3.5"/>${rot(l, x(q.d), y(q.pz / vd), l.k !== 'sug' && hayS)}</g>`).join(''); }).join('');
+  const ppcR = r.pzPorCaja || 1;
+  const vs = rotulosSinEncimar(pts.filter(q => q.ls).flatMap(q => q.ls.map(l => { const cj = fN(Math.round(l.pz / ppcR));
+    return { k: l.k, cx: x(q.d), cy: y(q.pz / vd), t: l.k === 'sug' ? `+${cj} cj` : l.k === 'ped' ? `+${cj} cj pedido` : `+${cj} cj en camino` }; })), L, W - R);
+  const marcas = vs.map(v => `<g class="ln-m ${v.k}"><circle cx="${v.cx.toFixed(1)}" cy="${v.cy.toFixed(1)}" r="3.5"/><text x="${v.tx.toFixed(1)}" y="${v.ty.toFixed(1)}" text-anchor="middle">${esc(v.t)}</text></g>`).join('');
   const ks = new Set(pts.filter(q => q.ls).flatMap(q => q.ls.map(l => l.k)));
   const ley = `<p class="cp-ley ln-ley">${ks.has('sug') ? '<span><i class="cp-sw sug"></i>llega la OC sugerida</span>' : ''}${ks.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${ks.has('ped') ? '<span><i class="cp-sw ped"></i>llega un pedido ya hecho, sin facturar</span>' : ''}<span><b>OC</b> = fecha de la orden de compra</span></p>`;
   const ocs = (r.ordenes || []).map(o => `<g class="ln-oc"><line x1="${x(lnDia(o.oc)).toFixed(1)}" x2="${x(lnDia(o.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(lnDia(o.oc)).toFixed(1)}" y="${H - B + 0}" dy="-8" text-anchor="middle">OC</text></g>`).join('');
@@ -6151,7 +6184,7 @@ function cuentaSvg(x) {
     ${pre.length ? `<circle cx="${X(d0).toFixed(1)}" cy="${Y(pre[0].pz).toFixed(1)}" r="3.5" class="cts-f"/>` : ''}
     ${tMarcas}${marca(1, x1, y1)}${marca(2, x2, y2)}${pz > 0 ? marca(3, x3, y3) : ''}${marca(4, X(fin.d), Y(fin.pz))}
     ${etSin}</svg>
-    <figcaption class="cts-ley"><span><i class="cts-sw con"></i>inventario con el pedido</span><span><i class="cts-sw sin"></i>si no se pide</span>${falta ? '<span><i class="cts-sw falta"></i>lo que faltaría</span>' : ''}${tPts.length ? '<span><i class="cts-sw tr"></i>lo que ya viene en camino (no es la orden)</span>' : ''}<span>${ctaNum(1)}–${ctaNum(4)} = los pasos de la cuenta de abajo</span></figcaption></figure>`;
+    <figcaption class="cts-ley"><span><i class="cts-sw con"></i>inventario con el pedido</span><span><i class="cts-sw sin"></i>si no se pide</span>${falta ? '<span><i class="cts-sw falta"></i>lo que faltaría</span>' : ''}${tPts.some(t => !t.ped) ? '<span><i class="cts-sw tr"></i>lo que ya viene en camino (no es la orden)</span>' : ''}${tPts.some(t => t.ped) ? '<span><i class="cts-sw ped"></i>pedido ya hecho, sin facturar (no es la orden)</span>' : ''}<span>${ctaNum(1)}–${ctaNum(4)} = los pasos de la cuenta de abajo</span></figcaption></figure>`;
 }
 function cuentaArticuloHtml(x) {
   const n = v => +v || 0, ppc = n(x.ppc) || 1, vd = n(x.vd), r = x.r || null;
@@ -6172,7 +6205,7 @@ function cuentaArticuloHtml(x) {
   const lls = r ? (r.meses || []).flatMap(f => f.llega || []).filter(l => +l.pz > 0) : [];
   const docs = (a, b) => a && b ? lls.filter(l => { const d = lnDia(l.fechaCuenta || l.fecha); return d > lnDia(a) && d <= lnDia(b); })
     .map(l => (String(l.tipo || '').toLowerCase() === 'pedido' ? 'pedido ' + String(l.pedido || l.orden || '').replace(/^PED-0*/, '') : 'factura ' + String(l.orden || '').slice(-4) + (l.fechaFactura ? ' del ' + lnCorto(l.fechaFactura) : ''))
-      + ', llega el ' + lnCorto(l.fechaCuenta || l.fecha) + ' (en camino, no es la orden)').join('; ') : '';
+      + ', llega el ' + lnCorto(l.fechaCuenta || l.fecha) + (String(l.tipo || '').toLowerCase() === 'pedido' ? ' (ya pedido, sin facturar; no es la orden)' : ' (en camino, no es la orden)')).join('; ') : '';
   fila('llega', '+ Llega antes', la >= 0.5 ? (docs(x.hoy, x.llega) || 'facturas y pedidos que ya vienen') : 'no viene nada antes', la);
   fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? 'le alcanza para ' + dT(ti / vd) : '', ti, 2);
   fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc);
@@ -6200,6 +6233,24 @@ const detCuentaDe = (p, r, o) => cuentaArticuloHtml({ hoy: r.hoy, corte: r.fecha
    ya está en el inventario»). De productos[].enCamino (generador): lo que llega DESPUÉS de la foto del inventario se suma; la última factura que llegó
    antes ya está en el inventario (no se cuenta dos veces). Exportación: la regla de la llegada del Excel de Melissa (la fecha real que escribió, o
    despacho + días de camino, o factura + días de camino); Costa Rica: la factura llega al día siguiente. */
+/* 11-dic-2026 · qué venta usa cada cálculo (pedido de la usuaria). Son dos: la venta PROMEDIO real (restriccion.ventaDiariaPz, de los meses de
+   restriccion.ventana: 3, o 6 si vende pocas veces) mide los días de inventario y la reserva; la venta de CADA MES con que se proyecta la OC es
+   restriccion.meses[].ventaPz, con su fuente en ventaFuente: la venta estimada del mes (el pronóstico; motor › simular_producto y
+   simular_clase_fechas usan x.alg) o, sin ella, la venta promedio × días. Tu forecast (forecastPz) solo se compara con la OC sugerida. */
+const ventaProm = (p, r) => { const f = fac(p) || 1, unC = String(detUn(p)).split(' de ')[0], v = (+r.ventaDiariaPz || 0) * 30.4 / f, w = r.ventana || {};
+  return { cant: `${fN1(v)} ${unC} al mes`, de: r.ventaDiariaFuente ? 'estimado de lanzamiento' : (w.meses || []).length ? fMeses(w.meses) : '' }; };
+const ventaPromTxt = (p, r) => { const x = ventaProm(p, r); return `vende ${x.cant}${x.de ? ' (' + (x.de === 'estimado de lanzamiento' ? x.de : 'promedio ' + x.de) + ')' : ''}`; };
+function ventaUsaHtml(p, r) {
+  if (!r || !Array.isArray(r.meses) || !r.meses.length) return '';
+  const f = fac(p) || 1, unC = String(detUn(p)).split(' de ')[0], u = unC === 'piezas' ? 'pz' : unC === 'cajas' ? 'cj' : unC;
+  const fte = m => { const t = String(m.ventaFuente || ''); return /estimad/i.test(t) ? 'venta estimada' : /lanzamiento/i.test(t) ? 'antes del lanzamiento: sin venta'
+    : /promedio|diaria/i.test(t) ? (r.ventaDiariaFuente ? 'venta diaria del estimado de lanzamiento' : 'venta promedio, sin venta estimada') : t || 'venta estimada'; };
+  const ms = r.meses.filter(m => m.ventaPz != null);
+  const usa = ms.map(m => `${ml(m.mes)}: ${fN1((+m.ventaPz || 0) / f)} ${u} (${fte(m)}${m.enCurso ? ', lo que falta del mes' : ''})`).join(' · ');
+  const kam = ms.some(m => +m.forecastPz > 0) ? ms.map(m => `${ml(m.mes)}: ${fN1((+m.forecastPz || 0) / f)}`).join(' · ') + ' ' + u : '';
+  return `<div class="det-venta-usa"><p><b>Venta que usa el cálculo:</b> ${esc(usa)}.</p>
+    <p class="det-mut">La venta promedio (${esc(ventaProm(p, r).cant + (ventaProm(p, r).de ? ', ' + ventaProm(p, r).de : ''))}) solo mide los días de inventario y la reserva.${kam ? ` Tu forecast (${esc(kam)}) se compara con la OC sugerida: no cambia el cálculo.` : ''}</p></div>`;
+}
 const EC_REGLA = 'Lo que llega después de la foto se suma; lo que llegó antes ya está en el inventario.';
 function ecHtml(p) {
   const e = p && p.enCamino; if (!e) return '';
@@ -6223,7 +6274,7 @@ function detLineaHtml(p) {
     ${res}
     ${r.fechaFoto ? `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${esc(fFecha(r.fechaFoto))}</span><span><b>Ventas reales:</b> hasta ${esc(ml(D.corte))}</span>${+r.diasDesdeFoto > 0 ? `<span><b>Del ${esc(lnCorto(r.fechaFoto))} a hoy (${fN(r.diasDesdeFoto)} ${+r.diasDesdeFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}${ecHtml(p)}</p>` : ''}
     ${lnSvg(r, ser)}
-    ${o ? `<details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">de dónde salen las ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</span></summary><div class="ui-mas-b">${detCuentaDe(p, r, o)}${sig}</div></details>` : ''}</section>`;
+    ${o ? `<details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">de dónde salen las ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</span></summary><div class="ui-mas-b">${ventaUsaHtml(p, r)}${detCuentaDe(p, r, o)}${sig}</div></details>` : ''}</section>`;
 }
 function detCalcHtml(p) {
   if (!r92(p)) return '';
@@ -6244,6 +6295,7 @@ function detCalcHtml(p) {
     <p class="det-frase">${esc(detFraseTxt(p, c, m))}</p>
     ${tu ? `<p class="det-tufc">${esc(tu)}</p>` : ''}
     <details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">${detP097(p.clase) ? 'piezas y cajas, fechas, orden del país y reglas' : 'piezas y cajas, cómo termina el mes y reglas'}</span></summary><div class="ui-mas-b">
+      ${ventaUsaHtml(p, c.r)}
       <p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p>
       <div class="det-pg">${detTablaPaso(c, m, 1, 'Sin pedir nada, en ' + ml(m), c.g1)}${detTablaPaso(c, m, 2, 'Lo que le falta para su objetivo', c.g2)}</div>
       <p class="det-ley" aria-hidden="true"><span><i class="det-sw sw-nivel"></i>inventario</span><span><i class="det-sw sw-llega"></i>ya comprado</span><span><i class="det-sw sw-venta"></i>venta del mes</span><span><i class="det-sw sw-sug"></i>OC sugerida</span><span><i class="det-sw sw-falta"></i>lo que falta</span><span><i class="det-ln"></i>objetivo</span><span class="det-ley-t">toca un paso para ver la cuenta</span></p>
@@ -6308,7 +6360,9 @@ function detOtrosHtml(p) {
   const ps = P.filter(x => x.grupo === p.grupo).sort((a, b) => D.clases.indexOf(a.clase) - D.clases.indexOf(b.clase));
   if (ps.length < 2) return '';
   const a = aggGrupo(ps), f = a.u.f, m = ocMes(), pal = palabraClase({ plural: true, min: true, cls: ps.map(x => x.clase) });
-  const pc = x => { const e = ocEst(x, m), k = OC_K[e.k]; return esc(e.k === 'va' ? ocCj(e.f.sugeridoCajas) : k.t) + (e.k === 'tarde' && e.f ? `<small>faltan ${esc(ocCj(Math.ceil(e.f.faltaTardePz / e.ppc - 1e-9)))}</small>` : ''); };      // = ocTag de la lista de antes
+  const pc = x => { const e = ocEst(x, m), k = OC_K[e.k];
+    if (typeof ocSinRegla === 'function' && ocSinRegla(x, e)) return 'Sin regla<small>de días todavía</small>';      // 0.10.30 (11-dic): al país le falta la regla de días, no el inventario (app_2b)
+    return esc(e.k === 'va' ? ocCj(e.f.sugeridoCajas) : k.t) + (e.k === 'tarde' && e.f ? `<small>faltan ${esc(ocCj(Math.ceil(e.f.faltaTardePz / e.ppc - 1e-9)))}</small>` : ''); };      // = ocTag de la lista de antes
   const va = ps.filter(x => ocEst(x, m).k === 'va'), cjV = va.reduce((s, x) => s + (ocEst(x, m).f.sugeridoCajas || 0), 0);
   const fila = x => { const t = tend(x), d = dif(x); return `<tr${x.id === p.id ? ' class="det-yo"' : ''}><th scope="row">${esc(x.clase)}${x.id === p.id ? ' <small>(este)</small>' : ''}</th>
       <td class="n">${fN1((x.d3 || 0) / f)}${t != null && t > CREC_MAX ? `<small class="flat" title="${esc('Con una base tan chica el porcentaje no dice nada (' + fP(t) + ')')}">año anterior ${fN1((x.d3ly || 0) / f)}</small>` : `<small class="${cls3(t)}">${t == null ? '' : flecha(t) + fP(t)}</small>`}</td>
@@ -7315,7 +7369,7 @@ const ASIS_RUN = {
     const filas = (pc.ordenes || []).slice(0, 8).map((o, i) => [i ? `${i + 1}.ª` : 'próxima', o.ocLimite || null, o.llegaLimite || null, o.cajas, asisR(o.pz), o.m3 != null ? Math.round(o.m3 * 10) / 10 : null, o.combinacion || '', o.urgente || (o.motivo || '').includes('urgente') ? 'sí' : '', o.motivo || o.razonMes || '']);
     const oc = (h.ordenes || []).slice(0, 12).map(r => `${String(r.pedido).replace(/^PED-0*/, 'pedido ')} (${r.fechaPedido || '—'}, ${fN(r.cajas)} cajas, ${r.situacion}${r.llegaEstimada ? ', llega ~' + r.llegaEstimada : ''})`);
     return asisTabla(`Órdenes de exportación · ${cl}`, ['orden', 'oc', 'llega', 'cajas', 'piezas', 'm3', 'contenedor', 'urgente', 'por_que'], filas,
-      [c.dias ? `Cada cuánto pide: cada ${fN(c.dias)} días${c.contenedor ? ' (lo que tarda en venderse un ' + c.contenedor + ' lleno)' : ''}. Días: valle ${fN(c.valleDias)}, pico ${fN(c.picoDias)}, promedio ${fN(c.promedioDias)} (objetivo ${fN(c.objetivoLibro)}; mínimo ${fN(c.minimo)}, máximo ${fN(c.maximo)}).` : '',
+      [c.dias ? `Cada cuánto pide: cada ${fN(c.dias)} días${c.fijado ? ' (fijado en el libro de parámetros)' : c.contenedor ? ' (lo que tarda en venderse un ' + c.contenedor + ' lleno)' : ''}. Días: valle ${fN(c.valleDias)}, pico ${fN(c.picoDias)}, promedio ${fN(c.promedioDias)} (objetivo ${fN(c.objetivoLibro)}; mínimo ${fN(c.minimo)}, máximo ${fN(c.maximo)}).` : '',      // 0.10.30 (11-dic): + fijado (CICLO_DIAS del libro)
         h.cadaDias ? `Melissa pide cada ~${fN(h.cadaDias)} días (${fN(h.n)} pedidos en su Excel).` : '',
         oc.length ? 'OC en el Excel de Melissa (más reciente primero): ' + oc.join('; ') + '.' : 'Sin OC de este país en el Excel de Melissa.']);
   },
@@ -9930,9 +9984,9 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     /* 11-dic «En camino»: la factura que ya viene, en azul y con «+N cj en camino»; el pedido de Melissa sin facturar, en gris («+N cj pedido»); la OC
        sugerida, verde como siempre. Si el mismo día llega también la sugerida, el rótulo de lo que ya viene sube un renglón. */
     const evK = e => e.tipo === 'sugerido' ? 'sug' : e.tipo === 'pedido' ? 'ped' : 'tr';
-    const ev = (pc.eventos || []).map(e => { const k = evK(e), cx = x(dn(e.fecha)), cy = y(e.diasDespues), t = e.cajas ? `+${fN(e.cajas)} cj${k === 'ped' ? ' pedido' : k === 'tr' ? ' en camino' : ''}` : '', w = t.length * 5.6;
-      const sube = k !== 'sug' && (pc.eventos || []).some(z => z.tipo === 'sugerido' && z.fecha === e.fecha);
-      return `<g class="ln-m ${k}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5"/>${t ? `<text x="${Math.min(Math.max(cx, L + w / 2), W - R - w / 2).toFixed(1)}" y="${(cy - 7 - (sube ? 12 : 0)).toFixed(1)}" text-anchor="middle">${esc(t)}</text>` : ''}</g>`; }).join('');
+    const evR = (pc.eventos || []).map(e => { const k = evK(e); return { k, cx: x(dn(e.fecha)), cy: y(e.diasDespues), t: e.cajas ? `+${fN(e.cajas)} cj${k === 'ped' ? ' pedido' : k === 'tr' ? ' en camino' : ''}` : '' }; });
+    const rotular = typeof window.rotulosSinEncimar === 'function' ? window.rotulosSinEncimar : vs => vs.map(v => Object.assign(v, { tx: v.cx, ty: v.cy - 7 }));      // app_1 la expone (app_4 corre fuera de iniciarPortal en la web)
+    const ev = rotular(evR, L, W - R).map(v => `<g class="ln-m ${v.k}"><circle cx="${v.cx.toFixed(1)}" cy="${v.cy.toFixed(1)}" r="3.5"/>${v.t ? `<text x="${v.tx.toFixed(1)}" y="${v.ty.toFixed(1)}" text-anchor="middle">${esc(v.t)}</text>` : ''}</g>`).join('');
     const evKs = new Set((pc.eventos || []).map(evK));
     const ocs = (pc.eventos || []).filter(e => e.oc).map(e => `<g class="ln-oc"><line x1="${x(dn(e.oc)).toFixed(1)}" x2="${x(dn(e.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(dn(e.oc)).toFixed(1)}" y="${H - B - 9}" text-anchor="middle">OC</text></g>`).join('');
     const id = cpaId(cl), ps = (pasos || []).slice().sort((a, b) => a.d - b.d);
@@ -10021,7 +10075,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const tabCont = (c.contenedores || []).length ? `<table class="ui-tabla compacta cp-t"><thead><tr><th scope="col">Contenedor</th><th scope="col" class="n">m³ útiles</th><th scope="col" class="n">Se llena en</th><th scope="col">¿Dentro de los límites?</th></tr></thead><tbody>${c.contenedores.map(k => `<tr${k.tipo === c.contenedor ? ' class="cp-el"' : ''}><th scope="row">${esc(k.tipo)}${k.tipo === c.contenedor ? ' <span class="cp-tag">elegido</span>' : ''}</th><td class="n">${nf1.format(k.m3Util)}</td><td class="n">${k.dias == null ? '—' : fN(r0d(k.dias)) + ' días'}</td><td>${k.dentro ? 'sí' : 'no'}</td></tr>`).join('')}</tbody></table>` : '';
     const ciclo = `<p>Vende <b>${nf2.format(c.m3Dia)} m³ por día</b>. Una orden tiene que llenar al menos el ${fN(Math.round((c.llenadoMin || 0) * 100))} % del contenedor más chico${lo != null ? ` (<b>${fN(r0d(lo))} días</b> de venta)` : ''} y no puede espaciarse más de ${hi != null ? `<b>${fN(c.maximo)} − ${fN(c.minimo)} = ${fN(r0d(hi))} días</b> (máximo − mínimo: al llegar pasaría el máximo)` : 'su máximo'}.</p>
       ${tabCont}
-      <p>Se elige el contenedor que se llena más cerca de <b>${fN(r0d(c.preferido))} días</b> ${c.minimoIgualObjetivo ? '(como el mínimo y el objetivo son iguales, se busca un ciclo de 30 días)' : `(el ciclo que mantiene el promedio en el objetivo: 2 × (${fN(c.objetivoLibro)} − ${fN(c.minimo)}))`} → <b>pide cada ${fN(c.dias)} días</b>${c.contenedor ? ' con ' + esc(c.contenedor) : ''}.</p>
+      ${c.fijado ? `<p><b>Pide cada ${fN(c.dias)} días: fijado en el libro de parámetros</b> (no se elige por contenedor). Cada orden lleva lo que falta hasta la siguiente y su contenedor se elige por el volumen de esa orden.</p>`      /* 0.10.30 (11-dic): CICLO_DIAS del libro (PANAMA) */
+      : `<p>Se elige el contenedor que se llena más cerca de <b>${fN(r0d(c.preferido))} días</b> ${c.minimoIgualObjetivo ? '(como el mínimo y el objetivo son iguales, se busca un ciclo de 30 días)' : `(el ciclo que mantiene el promedio en el objetivo: 2 × (${fN(c.objetivoLibro)} − ${fN(c.minimo)}))`} → <b>pide cada ${fN(c.dias)} días</b>${c.contenedor ? ' con ' + esc(c.contenedor) : ''}.</p>`}
       <p class="cp-form"><span>Valle (justo antes de cada llegada) = máx(mínimo ${fN(c.minimo)}; objetivo ${fN(c.objetivoLibro)} − ${fN(c.dias)} ÷ 2) = <b>${nf1.format(c.valleDias)} días</b></span><span>Pico (al llegar) = ${nf1.format(c.valleDias)} + ${fN(c.dias)} = <b>${nf1.format(c.picoDias)} días</b></span><span>Promedio = <b>${nf1.format(c.promedioDias)} días</b>${Math.abs(c.promedioDias - c.objetivoLibro) > 0.5 ? ` (objetivo ${fN(c.objetivoLibro)}: no se puede sin bajar del mínimo)` : ''}</span></p>`;
     /* 0.10.24: los pasos cortos de la animación (una frase cada uno) y, arriba, de qué fecha es cada dato */
     const dHoy = dnIso(pc.hoy || pc.serie[0][0]), pa = [];
@@ -10050,7 +10105,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       ciclo: `<div class="cp-ci">${ciclo}${pc.historia && pc.historia.cadaDias ? `<p>Melissa pide cada ~${fN(pc.historia.cadaDias)} días (${fN(pc.historia.n)} pedidos en el Excel); el cálculo propone cada ${fN(c.dias)} días.</p>` : ''}</div>` };
   }
   /* 0.10.18: cada cuánto pide el país (modelo por fechas: el ciclo sale de sus restricciones); sin él, la compra mensual de antes */
-  const cadTxt = pc => pc && pc.cadencia ? `Pide cada ${fN(pc.cadencia.dias)} días${pc.cadencia.contenedor ? ' (lo que tarda en venderse un ' + pc.cadencia.contenedor + ' lleno)' : ''}` : 'Compra cada mes';
+  const cadTxt = pc => pc && pc.cadencia ? `Pide cada ${fN(pc.cadencia.dias)} días${pc.cadencia.fijado ? ' (fijado en el libro de parámetros)' : pc.cadencia.contenedor ? ' (lo que tarda en venderse un ' + pc.cadencia.contenedor + ' lleno)' : ''}` : 'Compra cada mes';      // 0.10.30 (11-dic): + fijado (CICLO_DIAS)
   /* 0.10.28 (11-dic) · selector de orden junto al título (la usuaria no entendía "Órdenes de los próximos meses · toca un mes para ver su orden"):
      un botón por cada orden que propone el cálculo, con una frase que dice qué es. Tocar uno cambia la orden que se ve (título, fila del país, artículos
      y carga); el gráfico es del país y no cambia. Con una sola orden no aparece (queda la pestaña «Próximos meses»). */
