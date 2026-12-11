@@ -5689,6 +5689,9 @@ function detCifrasHtml(p) {
   const loc = (() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? `<span title="${esc(vl.queEs || '')}">Venta en moneda local: ${esc(fMon(vp.total3, vl.moneda))}</span>` : ''; })();      // moneda local: solo BI (§2.1), en la línea fina
   const inv = p.inv ? htmlInv(dias(p), rg, { viejo, nota: viejo ? 'dato viejo' : false, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(invDiaReal(p)) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
     : `<span class="det-k-v0">${tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa' : 'sin reporte'}</span>`;
+  const invPzT = p.inv ? invTot(p) : null, invOk = invPzT != null && invPzT >= 0,      // 0.10.29 (11-dic): la usuaria quiere ver el inventario también en unidades, grande como en las otras tarjetas, no solo en días
+    invUnT = invOk ? 'Inventario en unidades: ' + fN(Math.round(invPzT)) + ' pz' + (conTransito(p) ? ' (con el tránsito que cuenta)' : '') : '',
+    invUn = invOk ? `<span class="det-k-unid" title="${esc(invUnT)}"><b>${fN(Math.round(invPzT / f))}</b> <small>${esc(un)}</small></span>` : '';
   /* 0.10.8: el % compara los MISMOS meses (dif: sin los meses sin forecast todavía); los meses van en el globo y los que faltan, en la línea fina */
   const d = dif(p), ms = mkCon(p), fuera = MK.filter(m => !ms.includes(m)), est = algCmp(p) / f;
   const fc = !p.cap.length ? esc('Este producto no tiene un código para capturar en ' + p.clase)
@@ -5709,7 +5712,7 @@ function detCifrasHtml(p) {
   const pie = pie0 + (loc ? BI((pie0 ? ' · ' : '') + loc) : '');      // el separador va dentro de lo de BI: en la vista del KAM no queda un «·» suelto
   return `<div class="det-kpis">`
     + tile(`Venta ${esc(v3.etiqueta)}`, `${fN1(v3.pz / f)} <small>${esc(un)}</small>`, crec, '', v3.nota || 'Los 3 últimos meses completos', crecT)
-    + tile(p.inv ? `Inventario al ${esc(fFecha(invDiaReal(p)))}` : 'Inventario', inv, p.inv && !rg.sinRegla ? esc(detReglaCorta(rg)) : '', 'det-k-inv', '', p.inv && !rg.sinRegla ? 'Regla de ' + p.clase + ': ' + reglaTxt(rg) : '')
+    + tile(p.inv ? `Inventario al ${esc(fFecha(invDiaReal(p)))}` : 'Inventario', inv + invUn, p.inv && !rg.sinRegla ? esc(detReglaCorta(rg)) : '', 'det-k-inv', '', p.inv && !rg.sinRegla ? 'Regla de ' + p.clase + ': ' + reglaTxt(rg) : '')
     + tile(`Tu forecast ${esc(fMeses(MK))}`, `${fN1(kamPz6(p) / f)} <small>${esc(un)}</small>`, fc, '', '', fcT)
     + ped
     + (r ? tile('Objetivo de inventario', esc(diasTxt(r.objetivoDias)), esc(objT), '', '', objT) : '')
@@ -6038,8 +6041,9 @@ const lnDiasMes = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).get
 function lnSerie(r) {      // [{d, pz}] desde hoy hasta el fin del horizonte, como el motor
   const vd = r.ventaDiariaPz || 0, h0 = lnDia(r.hoy), corte = lnDia(r.fechaCorte), fin = lnDia(r.meses[r.meses.length - 1].mes + '-' + lnDiasMes(r.meses[r.meses.length - 1].mes));
   const ventaDia = {}; r.meses.forEach(f => { const ini = Math.max(lnDia(f.mes + '-01'), corte + 1), finm = lnDia(f.mes + '-' + lnDiasMes(f.mes)), n = finm - ini + 1; ventaDia[f.mes] = n > 0 ? (f.ventaPz || 0) / n : vd; });
-  const lleg = {}, pon = (iso, pz, k) => { const d = Math.max(lnDia(iso), corte + 1); (lleg[d] = lleg[d] || []).push({ pz, k }); };
-  r.meses.forEach(f => (f.llega || []).forEach(l => { const fc = l.fechaCuenta || l.fecha; if (fc && l.pz) pon(fc, +l.pz, 'tr'); }));      // 0.10.24: el día en que cuenta (una OC marcada «llegó» ya está en hoy)
+  const lleg = {}, pon = (iso, pz, k, l) => { const d = Math.max(lnDia(iso), corte + 1); (lleg[d] = lleg[d] || []).push({ pz, k, l }); };
+  /* 11-dic «En camino»: tr = factura que ya viene (azul), ped = pedido ya hecho sin facturar (gris); sug = OC sugerida (verde) */
+  r.meses.forEach(f => (f.llega || []).forEach(l => { const fc = l.fechaCuenta || l.fecha; if (fc && l.pz) pon(fc, +l.pz, String(l.tipo || '').toLowerCase() === 'pedido' ? 'ped' : 'tr', l); }));      // 0.10.24: el día en que cuenta
   (r.ordenes || []).forEach(o => pon(o.llega, +o.pz, 'sug'));
   const out = [{ d: h0, pz: r.hoyPz }]; let s = r.hoyPz;
   for (let d = h0 + 1; d <= fin; d++) { const m = lnIso(d).slice(0, 7); s -= ventaDia[m] != null ? ventaDia[m] : vd; const ls = lleg[d] || []; if (ls.length) out.push({ d, pz: s, antes: true }); ls.forEach(l => { s += l.pz; }); out.push({ d, pz: s, ls }); }
@@ -6058,11 +6062,17 @@ function lnSvg(r, ser) {
   refs.forEach((q, i) => { q.ty = i ? Math.max(q.yy + 3, refs[i - 1].ty + 12) : q.yy + 3; });
   const ref = q => `<line x1="${L}" x2="${W - R}" y1="${q.yy.toFixed(1)}" y2="${q.yy.toFixed(1)}" class="ln-ref ${q.cls}"/><text x="${W - R + 6}" y="${q.ty.toFixed(1)}" class="ln-rt ${q.cls}">${fN(q.v)} d · ${esc(q.t)}</text>`;
   const meses = []; for (let d = d0; d <= d1; d++) { const iso = lnIso(d); if (iso.endsWith('-01')) meses.push(`<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${H - B}" class="ln-mes"/><text x="${(x(d) + 3).toFixed(1)}" y="${H - 8}" class="ln-mt">${esc(ml(iso.slice(0, 7)))}</text>`); }
-  const marcas = pts.filter(q => q.ls).map(q => q.ls.map(l => `<g class="ln-m ${l.k}"><circle cx="${x(q.d).toFixed(1)}" cy="${y(q.pz / vd).toFixed(1)}" r="3.5"/>${l.k === 'sug' ? `<text x="${x(q.d).toFixed(1)}" y="${(y(q.pz / vd) - 7).toFixed(1)}" text-anchor="middle">+${fN(Math.round(l.pz / (r.pzPorCaja || 1)))} cj</text>` : ''}</g>`).join('')).join('');
+  /* 11-dic «En camino»: cada llegada con su rótulo; lo que ya viene (factura) en azul y el pedido sin facturar en gris, para que no se confundan con la
+     OC sugerida (verde). Si el mismo día llega también una OC sugerida, el rótulo de lo que ya viene sube un renglón. */
+  const ppcR = r.pzPorCaja || 1, rot = (l, cx, cy, sube) => { const cj = fN(Math.round(l.pz / ppcR)), t = l.k === 'sug' ? `+${cj} cj` : l.k === 'ped' ? `+${cj} cj pedido` : `+${cj} cj en camino`, w = t.length * 5.6;
+    return `<text x="${Math.min(Math.max(cx, L + w / 2), W - R - w / 2).toFixed(1)}" y="${(cy - 7 - (sube ? 12 : 0)).toFixed(1)}" text-anchor="middle">${esc(t)}</text>`; };
+  const marcas = pts.filter(q => q.ls).map(q => { const hayS = q.ls.some(l => l.k === 'sug'); return q.ls.map(l => `<g class="ln-m ${l.k}"><circle cx="${x(q.d).toFixed(1)}" cy="${y(q.pz / vd).toFixed(1)}" r="3.5"/>${rot(l, x(q.d), y(q.pz / vd), l.k !== 'sug' && hayS)}</g>`).join(''); }).join('');
+  const ks = new Set(pts.filter(q => q.ls).flatMap(q => q.ls.map(l => l.k)));
+  const ley = `<p class="cp-ley ln-ley">${ks.has('sug') ? '<span><i class="cp-sw sug"></i>llega la OC sugerida</span>' : ''}${ks.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${ks.has('ped') ? '<span><i class="cp-sw ped"></i>llega un pedido ya hecho, sin facturar</span>' : ''}<span><b>OC</b> = fecha de la orden de compra</span></p>`;
   const ocs = (r.ordenes || []).map(o => `<g class="ln-oc"><line x1="${x(lnDia(o.oc)).toFixed(1)}" x2="${x(lnDia(o.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(lnDia(o.oc)).toFixed(1)}" y="${H - B + 0}" dy="-8" text-anchor="middle">OC</text></g>`).join('');
   return `<svg class="ln-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario día a día desde hoy: baja con la venta y sube con cada llegada')}">${meses.join('')}
     ${refs.map(ref).join('')}
-    <path d="${linea}" class="ln-lin"/>${marcas}${ocs}<text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>`;
+    <path d="${linea}" class="ln-lin"/>${marcas}${ocs}<text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>${ley}`;
 }
 /* 0.10.21 · la cuenta de UN artículo, en una sola columna (la usuaria, 10-dic: "me gusta que se esconda… pero bien hecho; ahí hay como dos pasos
    y no se entiende", y antes: "inventario inicial, venta promedio, las filas que se restaban y sumaban para dar cuánto pedir"). De arriba abajo,
@@ -6125,15 +6135,23 @@ function cuentaSvg(x) {
   const tPed = `+${fN(o.cajas)} ${+o.cajas === 1 ? 'caja' : 'cajas'}`, wPed = anc(tPed, fp, 0.56), der = x3 + 11 + wPed <= W - R - 2;      // si no cabe a la derecha, encima del ③
   const flecha = pz > 0 ? `<line x1="${xl.toFixed(1)}" x2="${xl.toFixed(1)}" y1="${y2.toFixed(1)}" y2="${y3.toFixed(1)}" class="cts-ped"/><text x="${(der ? x3 + 11 : Math.min(x3, W - R - 2 - wPed / 2)).toFixed(1)}" y="${(y3 - (der ? 3 : 13)).toFixed(1)}" text-anchor="${der ? 'start' : 'middle'}" class="cts-pt">${esc(tPed)}</text>` : '';
   /* «sin pedir»: debajo del punto más bajo de la punteada, terminando en él (a su izquierda la punteada viene bajando: queda libre) */
+  /* 11-dic «En camino»: cada escalón de lo que ya viene (antes de la orden y hasta la siguiente) con su punto azul y «+N cj en camino», para que no se
+     confunda con la orden sugerida (③); lo que llegó entre la foto y hoy, «+N cj llegó» */
+  const tPts = [];
+  Object.keys(ser.lleg).map(Number).filter(d => d > h0 && d < ds).forEach(d => { const ls = ser.lleg[d].filter(l => l.k === 'tr' || l.k === 'ped'); if (!ls.length) return;
+    const q = conP.find(z => z.d === d && z.ls); if (q) tPts.push({ d, pz: q.pz, cj: ls.reduce((a, l) => a + l.pz, 0) / ppc, ped: ls.every(l => l.k === 'ped'), ya: false }); });
+  (r.llegoDesdeFoto || []).forEach(l => { const d = Math.min(Math.max(lnDia(l.fecha), d0), h0), q = pre.find(z => z.d === d && z !== pre[0]); if (q && +l.pz > 0) tPts.push({ d, pz: Math.max(...pre.filter(z => z.d === d).map(z => z.pz)), cj: +l.pz / ppc, ya: true }); });
+  const tMarcas = tPts.map(t => { const tx = `+${fN(Math.round(t.cj))} cj ${t.ya ? 'llegó' : t.ped ? 'pedido' : 'en camino'}`, w = anc(tx, fx, 0.56), cx = X(t.d), cy = Y(t.pz);
+    return `<g class="cts-tr${t.ped ? ' ped' : ''}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/><text x="${Math.min(Math.max(cx, L + w / 2), W - R - w / 2).toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle">${esc(tx)}</text></g>`; }).join('');
   const qm = sinP.find(q => q.pz === sinMin), xm = X(qm.d), tSin = `sin pedir: ${fN(sinMin)} pz`, wSin = anc(tSin, fx, 0.56), izq = xm - wSin >= L;
   const etSin = falta ? `<text x="${(izq ? xm : Math.max(L, Math.min(xm, W - R - wSin))).toFixed(1)}" y="${(Y(sinMin) + fx + 2).toFixed(1)}" text-anchor="${izq ? 'end' : 'start'}" class="cts-ft">${esc(tSin)}</text>` : '';
   return `<figure class="cts"><svg class="cts-svg${ang ? ' ang' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Inventario de este artículo día a día: hoy ${fN(r.hoyPz)} pz; el ${lnCorto(o.llega)} llega con ${fN(antes)} pz y sube a ${fN(desp)} con el pedido; antes de la siguiente orden queda en ${fN(fin.pz)} pz. Sin el pedido quedaría en ${fN(sinMin)} pz.`)}">
     ${ejes}<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="cts-0"/>${margen}
     ${zona}${rsv}<path d="${ruta(sinP)}" class="cts-sin"/><path d="${ruta(pre.concat(conP))}" class="cts-con"/>${flecha}
     ${pre.length ? `<circle cx="${X(d0).toFixed(1)}" cy="${Y(pre[0].pz).toFixed(1)}" r="3.5" class="cts-f"/>` : ''}
-    ${marca(1, x1, y1)}${marca(2, x2, y2)}${pz > 0 ? marca(3, x3, y3) : ''}${marca(4, X(fin.d), Y(fin.pz))}
+    ${tMarcas}${marca(1, x1, y1)}${marca(2, x2, y2)}${pz > 0 ? marca(3, x3, y3) : ''}${marca(4, X(fin.d), Y(fin.pz))}
     ${etSin}</svg>
-    <figcaption class="cts-ley"><span><i class="cts-sw con"></i>inventario con el pedido</span><span><i class="cts-sw sin"></i>si no se pide</span>${falta ? '<span><i class="cts-sw falta"></i>lo que faltaría</span>' : ''}<span>${ctaNum(1)}–${ctaNum(4)} = los pasos de la cuenta de abajo</span></figcaption></figure>`;
+    <figcaption class="cts-ley"><span><i class="cts-sw con"></i>inventario con el pedido</span><span><i class="cts-sw sin"></i>si no se pide</span>${falta ? '<span><i class="cts-sw falta"></i>lo que faltaría</span>' : ''}${tPts.length ? '<span><i class="cts-sw tr"></i>lo que ya viene en camino (no es la orden)</span>' : ''}<span>${ctaNum(1)}–${ctaNum(4)} = los pasos de la cuenta de abajo</span></figcaption></figure>`;
 }
 function cuentaArticuloHtml(x) {
   const n = v => +v || 0, ppc = n(x.ppc) || 1, vd = n(x.vd), r = x.r || null;
@@ -6150,12 +6168,17 @@ function cuentaArticuloHtml(x) {
     fila('ini', '= Tiene hoy, ' + lnCorto(x.hoy), '', hoy, 1);
   } else fila('ini', 'Tiene hoy, ' + lnCorto(x.hoy), hoy < 0 ? 'negativo: con la venta proyectada desde el último inventario ya se le habría acabado' : x.corte ? 'inventario del ' + lnCorto(x.corte) + ' menos la venta hasta hoy' : 'último inventario', hoy, 1);
   fila('venta', '− Venta hasta que llega la orden', (dd(x.hoy, x.llega) != null ? dT(dd(x.hoy, x.llega)) + ', ' : '') + 'hasta el ' + lnCorto(x.llega) + ' (proyectada)', -vh);
-  fila('llega', '+ Llega antes', la >= 0.5 ? 'facturas y pedidos que ya vienen' : 'no viene nada antes', la);
+  /* 11-dic «En camino»: qué documento llega en cada tramo (factura en camino o pedido ya hecho), con su fecha de factura y su llegada */
+  const lls = r ? (r.meses || []).flatMap(f => f.llega || []).filter(l => +l.pz > 0) : [];
+  const docs = (a, b) => a && b ? lls.filter(l => { const d = lnDia(l.fechaCuenta || l.fecha); return d > lnDia(a) && d <= lnDia(b); })
+    .map(l => (String(l.tipo || '').toLowerCase() === 'pedido' ? 'pedido ' + String(l.pedido || l.orden || '').replace(/^PED-0*/, '') : 'factura ' + String(l.orden || '').slice(-4) + (l.fechaFactura ? ' del ' + lnCorto(l.fechaFactura) : ''))
+      + ', llega el ' + lnCorto(l.fechaCuenta || l.fecha) + ' (en camino, no es la orden)').join('; ') : '';
+  fila('llega', '+ Llega antes', la >= 0.5 ? (docs(x.hoy, x.llega) || 'facturas y pedidos que ya vienen') : 'no viene nada antes', la);
   fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? 'le alcanza para ' + dT(ti / vd) : '', ti, 2);
   fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc);
   fila('reserva', '− Reserva', dT(x.valleDias) + ' de venta, para no llegar en cero a la siguiente', -rs);
   if (ex >= 0.5) fila('extra', '− Para quedar en ' + dT(x.picoDias) + ' al llegar', fN(x.picoDias) + ' días × ' + fN1(vd) + ' pz que vende por día = ' + fN(x.picoPz) + ' pz, más que la venta + la reserva', -ex);
-  fila('viene', '+ Llega después', vi >= 0.5 ? 'ya viene y llega antes de la siguiente orden' : 'no viene nada en ese tiempo', vi);
+  fila('viene', '+ Llega después', vi >= 0.5 ? (docs(x.llega, x.sig) || 'ya viene y llega antes de la siguiente orden') : 'no viene nada en ese tiempo', vi);
   fila('falta', '= Le falta', falta >= 0.5 ? 'lo que no alcanza' : 'no le falta: no se pide', falta);
   if (pz > 0) fila('pedido', 'Pedido', fN(falta) + ' pz ÷ ' + fN(ppc) + ' por caja, hacia arriba = ' + fN(x.cajas) + (n(x.cajas) === 1 ? ' caja' : ' cajas'), pz, 3);
   const sg = q => (q <= -0.5 ? '−' : '') + fN(Math.abs(q));
@@ -6173,6 +6196,22 @@ window.cuentaArticuloHtml = cuentaArticuloHtml;
 const detCuentaDe = (p, r, o) => cuentaArticuloHtml({ hoy: r.hoy, corte: r.fechaCorte, llega: o.llega, sig: o.cubreHasta, hoyPz: o.hoyPz, ventaHasta: o.ventaHastaPz,
   llegaAntes: o.llegaAntesPz, tiene: o.tienePz, ventaCiclo: o.ventaCicloPz, reserva: o.reservaPz, picoPz: o.picoPz, necesita: o.necesitaPz, viene: o.vieneCicloPz,
   cajas: o.cajas, pz: o.pz, ppc: r.pzPorCaja, vd: r.ventaDiariaPz, diasCiclo: o.diasCiclo, valleDias: r.valleDias, picoDias: r.picoDias, r, orden: o });
+/* 11-dic-2026 · «En camino» (la usuaria vio la factura del 30-nov de El Salvador y no supo si estaba sumada: «que siempre quede claro qué se suma y qué
+   ya está en el inventario»). De productos[].enCamino (generador): lo que llega DESPUÉS de la foto del inventario se suma; la última factura que llegó
+   antes ya está en el inventario (no se cuenta dos veces). Exportación: la regla de la llegada del Excel de Melissa (la fecha real que escribió, o
+   despacho + días de camino, o factura + días de camino); Costa Rica: la factura llega al día siguiente. */
+const EC_REGLA = 'Lo que llega después de la foto se suma; lo que llegó antes ya está en el inventario.';
+function ecHtml(p) {
+  const e = p && p.enCamino; if (!e) return '';
+  const h = new Date(), hoy = new Date(h.getTime() - h.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const it = e.items || [], ya = e.ultimaEnFoto, cj = x => { const v = +x.cajas || 0; return v < 10 && Math.abs(v - Math.round(v)) > 0.05 ? fN1(v) : fN(Math.round(v)); };      // 0,5 cajas no se redondea a 1
+  const una = x => `+${cj(x)} cj ${x.llegada && x.llegada <= hoy ? 'llegó' : 'llega'} ${x.llegada ? lnCorto(x.llegada) : '—'} (${x.fechaFactura ? 'factura ' + lnCorto(x.fechaFactura) : x.doc})`;
+  const largo = x => una(x) + (x.deDonde ? ' · ' + x.deDonde : '');
+  const tit = [EC_REGLA, ...it.map(largo), ya ? `Ya en el inventario: factura del ${lnCorto(ya.fechaFactura)}${ya.deDonde ? ' (' + ya.deDonde + ')' : ''}, llegó el ${lnCorto(ya.llegada)}` : '',
+    e.canal === 'local' ? 'Costa Rica: la factura llega al día siguiente.' : 'Llega = la fecha que escribió Melissa, o el despacho + los días de camino, o la factura + los días de camino.'].filter(Boolean).join('\n');
+  const mas = it.length > 1 ? ` · <span class="cp-ec-mas" title="${esc(it.slice(1).map(largo).join('\n'))}">+${it.length - 1} más</span>` : '';
+  return `<span class="cp-ec" title="${esc(tit)}"><b>En camino:</b> ${it.length ? esc(una(it[0])) : 'nada'}${mas}${ya ? esc(` · la factura del ${lnCorto(ya.fechaFactura)} ya está en el inventario del ${lnCorto(e.foto)}`) : ''}</span>`;
+}
 function detLineaHtml(p) {
   const r = r92(p); if (!r || r.modelo !== 'FECHAS' || !r.hoy) return '';
   /* 0.10.21: a la vista solo el resultado y el serrucho; la cuenta del artículo (una columna) queda plegada en «Ver la cuenta paso a paso» */
@@ -6182,7 +6221,7 @@ function detLineaHtml(p) {
   const sig = o2 ? `<p class="det-mut">El siguiente pedido: OC el ${esc(lnCorto(o2.oc))} → llega el ${esc(lnCorto(o2.llega))}.</p>` : '';
   return `<section class="det-linea" aria-labelledby="det-ln-t"><div class="det-sh"><h4 id="det-ln-t">Cuándo pedir y cuánto</h4><span class="det-mut">el país pide cada ${fN(r.cicloDias)} días</span></div>
     ${res}
-    ${r.fechaFoto ? `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${esc(fFecha(r.fechaFoto))}</span><span><b>Ventas reales:</b> hasta ${esc(ml(D.corte))}</span>${+r.diasDesdeFoto > 0 ? `<span><b>Del ${esc(lnCorto(r.fechaFoto))} a hoy (${fN(r.diasDesdeFoto)} ${+r.diasDesdeFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}</p>` : ''}
+    ${r.fechaFoto ? `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${esc(fFecha(r.fechaFoto))}</span><span><b>Ventas reales:</b> hasta ${esc(ml(D.corte))}</span>${+r.diasDesdeFoto > 0 ? `<span><b>Del ${esc(lnCorto(r.fechaFoto))} a hoy (${fN(r.diasDesdeFoto)} ${+r.diasDesdeFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}${ecHtml(p)}</p>` : ''}
     ${lnSvg(r, ser)}
     ${o ? `<details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">de dónde salen las ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</span></summary><div class="ui-mas-b">${detCuentaDe(p, r, o)}${sig}</div></details>` : ''}</section>`;
 }
@@ -6196,9 +6235,10 @@ function detCalcHtml(p) {
   const cab = `<div class="det-sh"><h4 id="det-calc-t">Cálculo del pedido de <span class="det-mes-t">${esc(ml(m))}</span></h4><span class="det-mut">toca un mes</span></div>
     <div class="det-meses" role="group" aria-label="Mes del cálculo">${ms.map(x => { const fx = r92Mes(p, x), ex = detEst(p, x), v = fx && fx.sugeridoCajas > 0 ? fN(fx.sugeridoCajas) + ' cj' : ex.k === 'espera' ? 'espera' : ex.k === 'tarde' ? 'tarde' : '0';
       return `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}"><span>${esc(ml(x))}</span><small class="det-ms-${ex.k}">${esc(v)}</small></button>`; }).join('')}</div>`;
-  if (c.sin) return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
+  const ecF = p.enCamino ? `<p class="cp-fechas det-ec-f"><span><b>Inventario:</b> foto del ${esc(fFecha(p.enCamino.foto))}</span>${ecHtml(p)}</p>` : '';      // 11-dic «En camino»
+  if (c.sin) return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}${ecF}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
   const f = c.f, tu = detTuFcTxt(p, c, m);
-  return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}
+  return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}${ecF}
     <div class="det-rsd"><div class="det-rsd-n"${(f.sugeridoPz || 0) > 0 ? ` title="${esc('= ' + fN(f.sugeridoPz) + ' pz')}"` : ''}><b>${fN(f.sugeridoCajas || 0)}</b> <span>${detCjN(f.sugeridoCajas || 0)}</span>${detEtiq(c.e)}</div></div>
     ${detFlujoHtml(p, c, m)}
     <p class="det-frase">${esc(detFraseTxt(p, c, m))}</p>
@@ -9887,7 +9927,13 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       .map(([v, cls, t]) => ({ v, cls, t, yy: y(v) })).sort((a, b) => a.yy - b.yy);
     refs.forEach((q, i) => { q.ty = i ? Math.max(q.yy + 3, refs[i - 1].ty + 12) : q.yy + 3; });
     const meses = []; for (let d = d0; d <= d1; d++) { const iso = new Date(d * 864e5).toISOString().slice(0, 10); if (iso.endsWith('-01')) meses.push(`<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${H - B}" class="ln-mes"/><text x="${(x(d) + 3).toFixed(1)}" y="${H - 8}" class="ln-mt">${esc(ml(iso.slice(0, 7)))}</text>`); }
-    const ev = (pc.eventos || []).map(e => `<g class="ln-m ${e.tipo === 'sugerido' ? 'sug' : 'tr'}"><circle cx="${x(dn(e.fecha)).toFixed(1)}" cy="${y(e.diasDespues).toFixed(1)}" r="3.5"/>${e.tipo === 'sugerido' && e.cajas ? `<text x="${x(dn(e.fecha)).toFixed(1)}" y="${(y(e.diasDespues) - 7).toFixed(1)}" text-anchor="middle">+${fN(e.cajas)} cj</text>` : ''}</g>`).join('');
+    /* 11-dic «En camino»: la factura que ya viene, en azul y con «+N cj en camino»; el pedido de Melissa sin facturar, en gris («+N cj pedido»); la OC
+       sugerida, verde como siempre. Si el mismo día llega también la sugerida, el rótulo de lo que ya viene sube un renglón. */
+    const evK = e => e.tipo === 'sugerido' ? 'sug' : e.tipo === 'pedido' ? 'ped' : 'tr';
+    const ev = (pc.eventos || []).map(e => { const k = evK(e), cx = x(dn(e.fecha)), cy = y(e.diasDespues), t = e.cajas ? `+${fN(e.cajas)} cj${k === 'ped' ? ' pedido' : k === 'tr' ? ' en camino' : ''}` : '', w = t.length * 5.6;
+      const sube = k !== 'sug' && (pc.eventos || []).some(z => z.tipo === 'sugerido' && z.fecha === e.fecha);
+      return `<g class="ln-m ${k}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5"/>${t ? `<text x="${Math.min(Math.max(cx, L + w / 2), W - R - w / 2).toFixed(1)}" y="${(cy - 7 - (sube ? 12 : 0)).toFixed(1)}" text-anchor="middle">${esc(t)}</text>` : ''}</g>`; }).join('');
+    const evKs = new Set((pc.eventos || []).map(evK));
     const ocs = (pc.eventos || []).filter(e => e.oc).map(e => `<g class="ln-oc"><line x1="${x(dn(e.oc)).toFixed(1)}" x2="${x(dn(e.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(dn(e.oc)).toFixed(1)}" y="${H - B - 9}" text-anchor="middle">OC</text></g>`).join('');
     const id = cpaId(cl), ps = (pasos || []).slice().sort((a, b) => a.d - b.d);
     CPA[id] = { pts: S.map(q => ({ d: dn(q[0]), x: x(dn(q[0])), y: y(q[1]), v: q[1] })), pasos: ps, W, fin: `Así se repite: cada ${fN(c.dias)} días llega una orden cuando el país baja a unos ${fN(c.valleDias)} días, y sube a ${fN(c.picoDias)}.` };
@@ -9896,7 +9942,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       <svg class="ln-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario del país día a día: baja con la venta y sube con cada llegada')}"><defs><clipPath id="${id}-clip"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath></defs>${meses.join('')}
       ${refs.map(q => `<line x1="${L}" x2="${W - R}" y1="${q.yy.toFixed(1)}" y2="${q.yy.toFixed(1)}" class="ln-ref ${q.cls}"/><text x="${W - R + 6}" y="${q.ty.toFixed(1)}" class="ln-rt ${q.cls}">${fN(q.v)} d · ${esc(q.t)}</text>`).join('')}
       <g clip-path="url(#${id}-clip)"><path d="${lin}" class="ln-lin"/>${ev}${ocs}</g><g class="cpa-cur" style="display:none"><line x1="0" x2="0" y1="${T}" y2="${H - B}"/><circle cx="0" cy="0" r="5"/></g><text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>
-      <p class="cp-ley"><span>Cada producto cuenta como máximo ${fN(c.picoDias)} días: así un producto con mucho de más no tapa a los que se están quedando sin inventario.</span><span><i class="cp-sw sug"></i>llega la orden sugerida</span><span><i class="cp-sw tr"></i>llega lo que ya viene (factura o pedido de Melissa)</span><span><b>OC</b> = fecha de la orden de compra</span></p>
+      <p class="cp-ley"><span>Cada producto cuenta como máximo ${fN(c.picoDias)} días: así un producto con mucho de más no tapa a los que se están quedando sin inventario.</span><span><i class="cp-sw sug"></i>llega la orden sugerida</span>${evKs.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${evKs.has('ped') ? '<span><i class="cp-sw ped"></i>llega un pedido de Melissa, sin facturar</span>' : ''}<span><b>OC</b> = fecha de la orden de compra</span></p>
       ${ps.length || explic ? `<details class="ui-mas cpa-exp"><summary>Ver la explicación completa <span class="muted">paso a paso: por qué hoy, cuánto baja y cuánto sube</span></summary><div class="ui-mas-b">
         ${ps.length ? `<ol class="cpa-pasos" aria-label="Pasos del gráfico: toca uno para verlo en el gráfico">${ps.map((q, i) => `<li><button type="button" class="cpa-paso" data-cpa="${id}" data-cpa-i="${i}"><span class="cpa-pn">${i + 1}</span><span>${q.t}</span></button></li>`).join('')}</ol>` : ''}
         ${explic ? `<p class="cpa-sub">La cuenta con todos los números</p><ol class="ln-pasos">${explic}</ol>` : ''}</div></details>` : ''}</div>`;
@@ -9988,9 +10034,18 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       if (e2) pa.push({ d: dnIso(e2.fecha), t: `<b>${esc(cpCorta(e2.fecha))}:</b> bajó a ${fN(r0d(e2.diasAntes))} días: llega la siguiente orden (OC el ${esc(cpCorta(e2.oc))}).` });
     }
     const dD = (C && C.D) || {}, dx = (dD.distribuidores || {})[cl] || {}, foto = dx.invFechaFoto || dx.invFecha, nFoto = foto ? Math.max(0, dHoy - dnIso(foto)) : null;
-    /* 0.10.27: qué facturas recientes ya están en la foto y cuáles se suman (motor › fcst/foto_facturas.py: la cuenta del inventario entre dos fotos) */
-    const ffc = (dD.fotoFacturas || {})[cl], ffx = ffc && ffc.facturas ? ffc.facturas.filter(x => x.enFoto != null).slice(-2) : [];
-    const fechas = `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${foto ? esc(fF(foto)) : '—'}</span><span><b>Ventas reales:</b> hasta ${esc(ml(dD.corte))}</span>${nFoto ? `<span><b>Del ${esc(cpCorta(foto))} a hoy (${fN(nFoto)} ${nFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}${ffx.length ? `<span title="${esc('Según la cuenta del inventario entre la foto anterior y la nueva (lo que entró contra las facturas de Brinova). Detalle en VERIFICACION_FOTO_Y_FACTURAS.xlsx')}"><b>Facturas:</b> ${ffx.map(x => 'la del ' + esc(cpCorta(x.dia)) + (x.enFoto ? ' ya está en la foto' : ' se suma')).join(' · ')}</span>` : ''}${(pc.enFoto || []).filter(x => x.cajas > 0).length ? `<span><b>Ya están en la foto:</b> ${pc.enFoto.filter(x => x.cajas > 0).map(x => esc(String(x.pedido).replace(/^PED-0*/, 'pedido ')) + ' (' + fN(x.cajas) + ' cajas)').join(', ')}: no se suman otra vez</span>` : ''}</p>`;      // 0.10.25
+    /* 11-dic «En camino» (la usuaria: «que siempre quede claro qué se suma y qué ya está en el inventario»): de datos.fotoFacturas (la regla única de la
+       llegada, la misma del Excel de Melissa): lo que llega después de la foto se suma (en camino) y la última factura que llegó antes ya está en el
+       inventario. Con datos de antes de la regla (sin estado), se usa enFoto. */
+    const ffc = (dD.fotoFacturas || {})[cl], ffl = (ffc && ffc.facturas) || [], est = x => x.estado || (x.enFoto === true ? 'en el inventario' : x.enFoto === false ? 'en camino' : '');
+    const ecs = ffl.filter(x => est(x) === 'en camino').sort((a, b) => String(a.llegada || a.dia).localeCompare(String(b.llegada || b.dia)));
+    const ya = ffl.filter(x => est(x) === 'en el inventario').sort((a, b) => String(a.dia).localeCompare(String(b.dia))).slice(-1)[0];
+    const hoyIso = pc.hoy || isoDn(dHoy), ecU = x => `factura del ${cpCorta(x.dia)}${x.llegada ? `, ${x.llegada <= hoyIso ? 'llegó' : 'llega'} ${cpCorta(x.llegada)}` : ''}${+x.pz > 0 ? ` (+${fN(x.pz)} pz)` : ''}`;
+    const ecTit = ['Lo que llega después de la foto se suma; lo que llegó antes ya está en el inventario.', ...ecs.map(x => ecU(x) + (x.deDonde ? ' · ' + x.deDonde : '')),
+      ya ? `Ya en el inventario: factura del ${cpCorta(ya.dia)}${ya.llegada ? ', llegó ' + cpCorta(ya.llegada) : ''}${ya.deDonde ? ' (' + ya.deDonde + ')' : ''}` : '',
+      'Llega = la fecha que escribió Melissa, o el despacho + los días de camino, o la factura + los días de camino.'].filter(Boolean).join('\n');
+    const ecChip = ffc ? `<span class="cp-ec" title="${esc(ecTit)}"><b>En camino:</b> ${ecs.length ? esc(ecU(ecs[0])) + (ecs.length > 1 ? ` · <span class="cp-ec-mas" title="${esc(ecs.slice(1).map(ecU).join('\n'))}">+${ecs.length - 1} más</span>` : '') : 'nada'}${ya ? esc(` · la del ${cpCorta(ya.dia)} ya está en el inventario`) : ''}</span>` : '';
+    const fechas = `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${foto ? esc(fF(foto)) : '—'}</span><span><b>Ventas reales:</b> hasta ${esc(ml(dD.corte))}</span>${nFoto ? `<span><b>Del ${esc(cpCorta(foto))} a hoy (${fN(nFoto)} ${nFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}${ecChip}${(pc.enFoto || []).filter(x => x.cajas > 0).length ? `<span><b>Ya están en la foto:</b> ${pc.enFoto.filter(x => x.cajas > 0).map(x => esc(String(x.pedido).replace(/^PED-0*/, 'pedido ')) + ' (' + fN(x.cajas) + ' cajas)').join(', ')}: no se suman otra vez</span>` : ''}</p>`;      // 0.10.25
     return { fechas, graf: `<div class="cp-g"><h3 class="ui-h3">Días de inventario del país, día a día</h3>${serieSvg(pc, cl, pa, pasos)}</div>`,
       ciclo: `<div class="cp-ci">${ciclo}${pc.historia && pc.historia.cadaDias ? `<p>Melissa pide cada ~${fN(pc.historia.cadaDias)} días (${fN(pc.historia.n)} pedidos en el Excel); el cálculo propone cada ${fN(c.dias)} días.</p>` : ''}</div>` };
   }

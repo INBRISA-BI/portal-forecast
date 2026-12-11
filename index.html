@@ -1252,7 +1252,7 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 .ln-mes{stroke:#E3E8EC}
 .ln-mt{font-size:10px;fill:var(--ink-3)}
 .ln-m circle{stroke:#fff;stroke-width:1.5}
-.ln-m.sug circle{fill:#0E9F78}.ln-m.tr circle{fill:#8FA1B0}
+.ln-m.sug circle{fill:#0E9F78}.ln-m.tr circle{fill:#1F5FA8}.ln-m.ped circle{fill:#8FA1B0}      /* 11-dic «En camino»: lo que ya viene, azul; el pedido sin facturar, gris */
 .ln-m text{font-size:10px;font-weight:600;fill:#0B7A5C}
 .ln-oc line{stroke:var(--ink-2);stroke-width:1.5}
 .ln-oc text{font-size:9px;font-weight:600;fill:var(--ink-2)}
@@ -1313,6 +1313,21 @@ table.cta tbody th .cta-num{float:left;margin-top:1px}
 @media (max-width:560px){
   table.cta col.cta-cn{width:76px} table.cta th,table.cta td{padding-inline:4px}
 }
+
+/* 0.10.29 (11-dic): el inventario también en unidades, grande como en las otras tarjetas («110 cajas de 48 pz»), junto a los días; si no cabe, baja de renglón entero */
+.det-k-inv .det-k-v{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.7em;row-gap:2px}
+.det-k-unid{white-space:nowrap;color:var(--ink-1)}
+.det-k-unid b{font-weight:700}
+
+/* 11-dic «En camino»: lo que ya viene (factura) en azul y el pedido ya hecho sin facturar en gris, para que no se confundan con la OC sugerida (verde) */
+.ln-m.tr text{fill:#1F5FA8}.ln-m.ped text{fill:#5B6B78}
+.ln-ley{margin:2px 0 0}
+.cts-tr circle{fill:#1F5FA8;stroke:#fff;stroke-width:1.5}.cts-tr text{font-size:10px;font-weight:600;fill:#1F5FA8}
+.cts-tr.ped circle{fill:#8FA1B0}.cts-tr.ped text{fill:#5B6B78}
+.cts-sw.tr{width:9px;height:9px;border:0;border-radius:50%;background:#1F5FA8}
+.cp-ec{border-color:#BFD3EA!important}.cp-ec>b{color:#1F5FA8!important}
+.cp-ec-mas{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+.det-ec-f{margin:0 0 10px}
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
    Horizonte, tarjetas, gráfico total y su selector, lista agrupada, inventario de la lista, etiquetas del pedido sugerido de la lista de BI (.oc-*),
    tabla de distribuidores (.tdist, .r93) y notas de cálculo. */
@@ -2631,7 +2646,7 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .cp-ley{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--fs-11)!important;color:var(--ink-3)!important}
 .cp-ley span{display:inline-flex;align-items:center;gap:5px}
 .cp-sw{display:inline-block;width:9px;height:9px;border-radius:50%}
-.cp-sw.sug{background:#0E9F78}.cp-sw.tr{background:#8FA1B0}
+.cp-sw.sug{background:#0E9F78}.cp-sw.tr{background:#1F5FA8}.cp-sw.ped{background:#8FA1B0}      /* 11-dic «En camino» */
 .cp-t{max-width:640px}
 .cp-t tr.cp-el th,.cp-t tr.cp-el td{background:var(--accent-soft)}
 .cp-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;line-height:16px}
@@ -3184,7 +3199,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=3d4b6911"></script>
-<script src="app.js?v=6ed71048"></script>
+<script src="app.js?v=625b656b"></script>
 <script src="portal.js?v=747ad21f"></script>
 </body>
 </html>
