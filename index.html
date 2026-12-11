@@ -1246,6 +1246,12 @@ table.cta tbody th .cta-num{float:left;margin-top:1px}
 .cts-ped{stroke:#0E9F78;stroke-width:3}
 .cts-pt{font-size:11px;font-weight:600;fill:#0B6B50}
 .cts-ft{font-size:10px;font-weight:600;fill:#9B1F15}
+.cts-pt,.cts-ft{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+/* 0.10.26 · gráfico angosto (celular, app_3 › cuentaSvg pone .ang si su ancho es < 480): letra un poco mayor; los mismos tamaños usa el JS para
+   repartir las etiquetas sin que se encimen */
+.cts-svg.ang .cts-x,.cts-svg.ang .cts-rt,.cts-svg.ang .cts-ft{font-size:12px}
+.cts-svg.ang .cts-pt{font-size:13px}
+.cts-svg.ang .cts-n text{font-size:11px}
 .cts-f{fill:#7D909F}
 .cts-n circle{fill:#14232C;stroke:#fff;stroke-width:1.5}
 .cts-n text{font-size:10px;font-weight:700;fill:#fff}
@@ -1257,7 +1263,6 @@ table.cta tbody th .cta-num{float:left;margin-top:1px}
 .cts-sw.falta{height:8px;border:0;background:rgba(197,40,28,.18)}
 
 @media (max-width:560px){
-  .cts-x,.cts-rt,.cts-ft{font-size:13px} .cts-pt{font-size:14px} .cts-n text{font-size:12px}
   table.cta col.cta-cn{width:76px} table.cta th,table.cta td{padding-inline:4px}
 }
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
@@ -2919,7 +2924,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=3d4b6911"></script>
-<script src="app.js?v=23bc5b75"></script>
+<script src="app.js?v=b72e2ec9"></script>
 <script src="portal.js?v=747ad21f"></script>
 </body>
 </html>

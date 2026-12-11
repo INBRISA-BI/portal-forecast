@@ -5926,24 +5926,49 @@ function cuentaSvg(x) {
   const sinP = conP.filter(q => q.d > dl || (q.d === dl && !q.antes)).map(q => ({ d: q.d, pz: q.pz - pz }));
   sinP.unshift({ d: dl, pz: antes });
   const fin = conP[conP.length - 1], todos = pre.concat(conP, sinP), d0 = (pre[0] || conP[0]).d;
-  const cw = ((document.querySelector('#det .det-in') || document.querySelector('#ord-box') || {}).clientWidth || 700) - 70;
-  const W = Math.max(320, Math.min(720, cw)), H = W < 480 ? 230 : 200, L = 14, R = W < 480 ? 78 : 104, T = 22, B = W < 480 ? 34 : 26;
+  /* 0.10.26 (11-dic, la usuaria: «sin pedir: −10 pz» quedaba encima de «siguiente 6 feb» y no se leía) · ninguna etiqueta se encima con otra:
+     las fechas tienen su franja abajo (B), en dos renglones, y nada más entra ahí; «sin pedir» va justo debajo del punto más bajo de la punteada,
+     en un piso que se le reserva (nada del dibujo baja de ese punto); «reserva» y «0 pz» en el margen derecho, a un renglón entre sí y apartadas
+     del ④; «+N cajas» arriba a la derecha del ③ (la línea baja desde ahí); si ② y ③ se tocan (pedido chico), uno a cada lado de la flecha. Si lo
+     que faltaría no llega a media caja, no se dibujan la zona roja ni su etiqueta. El ancho sale del primer contenedor visible: en Órdenes el
+     gráfico se arma antes de mostrarse y caía siempre en 630 (en el celular, letras a la mitad). Las cifras no cambian. */
+  const cw = ([document.querySelector('#det .det-in'), document.querySelector('#ord-box')].map(e => e && e.clientWidth).find(v => v > 0) || window.innerWidth || 700) - 70;
+  const W = Math.max(320, Math.min(720, cw)), ang = W < 480, H = ang ? 230 : 200, L = 14, R = ang ? 84 : 104, T = 22, B = ang ? 32 : 28;
+  const fx = ang ? 12 : 10, fp = ang ? 13 : 11, lh = fx + 2;      // letra de las etiquetas y del pedido (= estilos_detalle.css › .cts-*) y alto de renglón
+  const anc = (t, f, k) => String(t).length * f * (k || 0.52);      // ancho estimado de un texto, con holgura
+  const ppc = +x.ppc || 1, sinMin = Math.min(...sinP.map(q => q.pz)), falta = -sinMin >= Math.max(0.5, ppc / 2);
+  const yb = H - B - (falta ? fx + 6 : 9);      // fondo del dibujo: el piso de «sin pedir», o lo justo para que los círculos no bajen a las fechas
   const vmin = Math.min(0, ...todos.map(q => q.pz)), vmax = Math.max(...todos.map(q => q.pz), +x.reserva || 0) * 1.08 || 1;
-  const X = d => L + (W - L - R) * (d - d0) / Math.max(1, ds - d0), Y = v => T + (H - T - B) * (vmax - v) / (vmax - vmin);
+  const X = d => L + (W - L - R) * (d - d0) / Math.max(1, ds - d0), Y = v => T + (yb - T) * (vmax - v) / (vmax - vmin);
   const ruta = ps => ps.map((q, i) => (i ? 'L' : 'M') + X(q.d).toFixed(1) + ' ' + Y(q.pz).toFixed(1)).join('');
-  const marca = (k, d, v, dy) => `<g class="cts-n"><circle cx="${X(d).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="8"/><text x="${X(d).toFixed(1)}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="middle">${k}</text></g>`;
+  const marca = (k, cx, cy) => `<g class="cts-n"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8"/><text x="${cx.toFixed(1)}" y="${(cy + (ang ? 4 : 3.5)).toFixed(1)}" text-anchor="middle">${k}</text></g>`;
+  /* fechas: cada una en el primer renglón libre de los dos, en orden de importancia (siguiente, llega, hoy, foto); si no cabe en ninguno queda solo su raya */
   const etq = [[d0 === h0 ? null : d0, 'foto ' + lnCorto(r.fechaFoto || r.hoy)], [h0, 'hoy ' + lnCorto(r.hoy)], [dl, 'llega ' + lnCorto(o.llega)], [ds, 'siguiente ' + lnCorto(lnIso(ds))]].filter(e => e[0] != null);
-  let ultX = -99; const ejes = etq.map(([d, t], i) => { const xx = X(d); const fila = xx - ultX < 70 ? 1 : 0; if (!fila) ultX = xx; return `<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T - 6}" y2="${H - B}" class="cts-g"/><text x="${xx.toFixed(1)}" y="${H - B + 12 + fila * 10}" text-anchor="${i === etq.length - 1 ? 'end' : 'middle'}" class="cts-x">${esc(t)}</text>`; }).join('');
-  const sinMin = Math.min(...sinP.map(q => q.pz)), falta = sinMin < 0;
+  const ren = [[], []], pos = [];
+  etq.map((e, i) => i).reverse().forEach(i => { const xx = X(etq[i][0]), w = anc(etq[i][1], fx); let a = 'middle', tx = xx, x0 = xx - w / 2;
+    if (i === etq.length - 1) { a = 'end'; x0 = xx - w; } else if (x0 < 2) { a = 'start'; tx = x0 = 2; }
+    const f = ren.findIndex(rr => rr.every(([p, q]) => x0 + w + 8 <= p || x0 >= q + 8)); if (f >= 0) { ren[f].push([x0, x0 + w]); pos[i] = { tx, a, f }; } });
+  const ejes = etq.map(([d, t], i) => { const xx = X(d), p = pos[i]; return `<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T - 6}" y2="${H - B}" class="cts-g"/>`
+    + (p ? `<text x="${p.tx.toFixed(1)}" y="${H - B + lh + p.f * (lh + 1)}" text-anchor="${p.a}" class="cts-x">${esc(t)}</text>` : ''); }).join('');
   const zona = falta ? `<path d="${ruta(sinP.map(q => ({ d: q.d, pz: Math.min(q.pz, 0) })))}L${X(sinP[sinP.length - 1].d).toFixed(1)} ${Y(0).toFixed(1)}L${X(sinP[0].d).toFixed(1)} ${Y(0).toFixed(1)}Z" class="cts-falta"/>` : '';
-  const rsv = +x.reserva > 0 ? `<line x1="${X(dl).toFixed(1)}" x2="${X(ds).toFixed(1)}" y1="${Y(+x.reserva).toFixed(1)}" y2="${Y(+x.reserva).toFixed(1)}" class="cts-res"/><text x="${(X(ds) + 4).toFixed(1)}" y="${(Y(+x.reserva) + 3).toFixed(1)}" class="cts-rt">reserva ${fN(x.valleDias)} d</text>` : '';
-  const flecha = pz > 0 ? `<line x1="${X(dl).toFixed(1)}" x2="${X(dl).toFixed(1)}" y1="${Y(antes).toFixed(1)}" y2="${Y(desp).toFixed(1)}" class="cts-ped"/><text x="${(X(dl) + 6).toFixed(1)}" y="${(Y((antes + desp) / 2) + 3).toFixed(1)}" class="cts-pt">+${fN(o.cajas)} ${+o.cajas === 1 ? 'caja' : 'cajas'}</text>` : '';
-  return `<figure class="cts"><svg class="cts-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Inventario de este artículo día a día: hoy ${fN(r.hoyPz)} pz; el ${lnCorto(o.llega)} llega con ${fN(antes)} pz y sube a ${fN(desp)} con el pedido; antes de la siguiente orden queda en ${fN(fin.pz)} pz. Sin el pedido quedaría en ${fN(sinMin)} pz.`)}">
-    ${ejes}<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="cts-0"/><text x="${(W - R + 4).toFixed(1)}" y="${(Y(0) + 3).toFixed(1)}" class="cts-rt">0 pz</text>
+  const rsv = +x.reserva > 0 ? `<line x1="${X(dl).toFixed(1)}" x2="${X(ds).toFixed(1)}" y1="${Y(+x.reserva).toFixed(1)}" y2="${Y(+x.reserva).toFixed(1)}" class="cts-res"/>` : '';
+  /* margen derecho: «0 pz» en su raya (nunca en la franja de las fechas) y «reserva» en la suya, subida lo justo si quedan a menos de un renglón */
+  const yCero = Math.min(Y(0) + 3, H - B - 4), yRes = +x.reserva > 0 ? Math.min(Y(+x.reserva) + 3, yCero - lh) : null, mx = W - R + 10;
+  const margen = `<text x="${mx}" y="${yCero.toFixed(1)}" class="cts-rt">0 pz</text>` + (yRes != null ? `<text x="${mx}" y="${yRes.toFixed(1)}" class="cts-rt">reserva ${fN(x.valleDias)} d</text>` : '');
+  /* círculos ① a ④ (radio 8): si dos se tocan se apartan de lado, sin cambiar su altura */
+  const xl = X(dl), y2 = Y(antes), y3 = Y(desp), junt = pz > 0 && y2 - y3 < 17, x2 = xl - (junt ? 9 : 0), x3 = xl + (junt ? 9 : 0);
+  const y1 = Y(+r.hoyPz), dy1 = Math.abs(y1 - y2), x1 = dy1 < 17 ? Math.min(X(h0), x2 - Math.sqrt(289 - dy1 * dy1)) : X(h0);
+  const tPed = `+${fN(o.cajas)} ${+o.cajas === 1 ? 'caja' : 'cajas'}`, wPed = anc(tPed, fp, 0.56), der = x3 + 11 + wPed <= W - R - 2;      // si no cabe a la derecha, encima del ③
+  const flecha = pz > 0 ? `<line x1="${xl.toFixed(1)}" x2="${xl.toFixed(1)}" y1="${y2.toFixed(1)}" y2="${y3.toFixed(1)}" class="cts-ped"/><text x="${(der ? x3 + 11 : Math.min(x3, W - R - 2 - wPed / 2)).toFixed(1)}" y="${(y3 - (der ? 3 : 13)).toFixed(1)}" text-anchor="${der ? 'start' : 'middle'}" class="cts-pt">${esc(tPed)}</text>` : '';
+  /* «sin pedir»: debajo del punto más bajo de la punteada, terminando en él (a su izquierda la punteada viene bajando: queda libre) */
+  const qm = sinP.find(q => q.pz === sinMin), xm = X(qm.d), tSin = `sin pedir: ${fN(sinMin)} pz`, wSin = anc(tSin, fx, 0.56), izq = xm - wSin >= L;
+  const etSin = falta ? `<text x="${(izq ? xm : Math.max(L, Math.min(xm, W - R - wSin))).toFixed(1)}" y="${(Y(sinMin) + fx + 2).toFixed(1)}" text-anchor="${izq ? 'end' : 'start'}" class="cts-ft">${esc(tSin)}</text>` : '';
+  return `<figure class="cts"><svg class="cts-svg${ang ? ' ang' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Inventario de este artículo día a día: hoy ${fN(r.hoyPz)} pz; el ${lnCorto(o.llega)} llega con ${fN(antes)} pz y sube a ${fN(desp)} con el pedido; antes de la siguiente orden queda en ${fN(fin.pz)} pz. Sin el pedido quedaría en ${fN(sinMin)} pz.`)}">
+    ${ejes}<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="cts-0"/>${margen}
     ${zona}${rsv}<path d="${ruta(sinP)}" class="cts-sin"/><path d="${ruta(pre.concat(conP))}" class="cts-con"/>${flecha}
     ${pre.length ? `<circle cx="${X(d0).toFixed(1)}" cy="${Y(pre[0].pz).toFixed(1)}" r="3.5" class="cts-f"/>` : ''}
-    ${marca(1, h0, +r.hoyPz)}${marca(2, dl, antes)}${pz > 0 ? marca(3, dl, desp) : ''}${marca(4, fin.d, fin.pz)}
-    ${falta ? `<text x="${(X(sinP[sinP.length - 1].d) - 4).toFixed(1)}" y="${(Y(sinMin) + 14).toFixed(1)}" text-anchor="end" class="cts-ft">sin pedir: ${fN(sinMin)} pz</text>` : ''}</svg>
+    ${marca(1, x1, y1)}${marca(2, x2, y2)}${pz > 0 ? marca(3, x3, y3) : ''}${marca(4, X(fin.d), Y(fin.pz))}
+    ${etSin}</svg>
     <figcaption class="cts-ley"><span><i class="cts-sw con"></i>inventario con el pedido</span><span><i class="cts-sw sin"></i>si no se pide</span>${falta ? '<span><i class="cts-sw falta"></i>lo que faltaría</span>' : ''}<span>${ctaNum(1)}–${ctaNum(4)} = los pasos de la cuenta de abajo</span></figcaption></figure>`;
 }
 function cuentaArticuloHtml(x) {
