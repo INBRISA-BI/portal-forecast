@@ -473,6 +473,12 @@ details.mas-info>summary{cursor:pointer;font-weight:600;font-size:var(--fs-13);m
 .ux-menu .chips{flex-direction:column;align-items:stretch}
 .ux-menu .chip{border-radius:8px;display:flex;align-items:center;gap:6px}
 .ux-ml{font-size:var(--fs-12);font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em;padding:4px 4px 0}
+/* 0.10.31 (11-dic): «Ver inventario en los gráficos» = casilla nativa (switch en Safari; casilla en los demás), con el color de acento y foco visible */
+.ux-sw{display:flex;align-items:flex-start;gap:var(--sp-8);padding:6px 8px;min-height:var(--target);border-radius:8px;cursor:pointer;font-size:var(--fs-13);color:var(--ink);line-height:1.35}
+.ux-sw:hover{background:var(--surface-2)}
+.ux-sw input{flex:none;margin:2px 0 0;width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.ux-sw input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ux-sw small{display:block;font-size:var(--fs-12);color:var(--ink-3)}
 .ux-info{font-size:var(--fs-12);color:var(--ink-3);border-top:1px solid var(--line);padding:6px 4px 0;line-height:1.4}
 .ux-yo-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:2px 6px 2px 2px;min-height:var(--target)}
 .ux-yo-b:hover{background:var(--surface-2)}
@@ -1334,6 +1340,8 @@ table.cta tbody th .cta-num{float:left;margin-top:1px}
 .det-venta-usa{margin:0 0 12px;padding:8px 12px;border-left:3px solid #0E9F78;background:var(--surface-2);border-radius:6px;font-size:var(--fs-13)}
 .det-venta-usa p{margin:0}.det-venta-usa p+p{margin-top:4px}
 .det-k-obj .det-k-s{white-space:normal}      /* 11-dic: «vende 32 cajas al mes (promedio sep–nov) · lead time 28 días» baja de renglón en vez de cortarse */
+/* 0.10.31 (11-dic): la venta promedio del mes debajo de la venta de 3 meses (tarjeta «Venta» del detalle): su propio renglón, chico y gris */
+.det-k-v .det-k-prom{flex-basis:100%;font-size:var(--fs-12);font-weight:500;color:var(--ink-2);line-height:1.35}
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
    Horizonte, tarjetas, gráfico total y su selector, lista agrupada, inventario de la lista, etiquetas del pedido sugerido de la lista de BI (.oc-*),
    tabla de distribuidores (.tdist, .r93) y notas de cálculo. */
@@ -3113,12 +3121,15 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
       <button type="button" data-v="preguntas" aria-pressed="false" id="tab-asis" hidden>Preguntas</button><!-- 0.10.24: asistente de solo consulta (app_7); se ve si config.js trae asistenteUrl -->
     </nav>
     <div class="ux-mw ux-ver" id="ux-ver"><button type="button" class="btn ux-mb ux-ver-b" id="ux-ver-b" data-uxmenu="ux-ver-m" aria-haspopup="true" aria-expanded="false" aria-controls="ux-ver-m" title="Unidad de las cantidades"><span class="ux-ver-l">Cantidades:</span> <b id="ux-ver-t">del formulario</b> <span class="ux-car" aria-hidden="true">▾</span></button>
-      <div class="ux-menu" id="ux-ver-m" hidden role="group" aria-label="Unidad de las cantidades">
+      <div class="ux-menu" id="ux-ver-m" hidden role="group" aria-label="Cantidades y gráficos">
         <span class="ux-ml" id="lbl-u">Cantidades en</span>
         <div class="seg" id="f-unidad" role="group" aria-labelledby="lbl-u">
           <button type="button" data-u="form" aria-pressed="true">Unidad del formulario</button>
           <button type="button" data-u="pz" aria-pressed="false">Piezas (unidad estándar)</button>
         </div>
+        <!-- 0.10.31 (11-dic): inventario en el gráfico del producto; apagado al abrir el portal, para todos (app_9 › #f-inv, app_1 › serieInv) -->
+        <span class="ux-ml">Gráficos</span>
+        <label class="ux-sw" for="f-inv"><input type="checkbox" id="f-inv" switch> <span>Ver inventario en los gráficos<small>Inventario a fin de cada mes en el gráfico del producto</small></span></label>
       </div></div>
   </div>
 </header>
@@ -3146,11 +3157,13 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
          solo contenedor, define un estándar"): toda sección de consulta que se despliega es una tarjeta propia (details.panel.res-plg), todas al mismo
          nivel, debajo de la tabla de distribuidores, con el mismo encabezado: flecha azul + título + una descripción gris corta (lo que trae y, si
          aplica, un conteo). Plegadas al abrir la página; se recuerdan abiertas mientras dure la sesión. Las de BI dicen "(BI)" en el título y no se
-         ven en la vista del KAM. Orden: primero lo que ve el KAM, después BI de lo general a lo particular. Nada de secciones dentro de otra tarjeta. -->
+         ven en la vista del KAM. Orden: primero lo que ve el KAM, después BI de lo general a lo particular. Nada de secciones dentro de otra tarjeta.
+         0.10.31 (11-dic, aprobado por la usuaria): «Detalle por distribuidor» (con la venta en moneda local) e «Inventario, tránsito y pedidos por
+         distribuidor» son contenido de negocio: las ven el KAM, jefatura y BI; adentro, lo técnico sigue marcado solo para BI. -->
     <div class="res-plgs" id="res-plgs">
       <details class="panel res-plg" id="res-mas"><summary><span class="res-plg-t">Precisión del forecast anterior</span><span class="res-plg-d" id="res-mas-d">tu forecast registrado contra lo que compró cada distribuidor</span></summary><div class="res-plg-b" id="res-prec"></div></details>
-      <details class="panel res-plg solo-bi" id="res-dist-bi-d"><summary><span class="res-plg-t">Detalle por distribuidor (BI)</span><span class="res-plg-d" id="res-dist-bi-dd">fuente de la demanda, avance, venta en moneda local y sesgo</span></summary><div class="res-plg-b" id="res-dist-bi"></div></details>
-      <details class="panel res-plg solo-bi r92-dist" id="r92-dist" hidden><summary><span class="res-plg-t" id="r92-dt">Inventario, tránsito y pedidos por distribuidor (BI)</span><span class="res-plg-d" id="r92-dd"></span></summary><div class="res-plg-b" id="r92-db"></div></details><!-- 092 · solo BI -->
+      <details class="panel res-plg" id="res-dist-bi-d"><summary><span class="res-plg-t">Detalle por distribuidor</span><span class="res-plg-d" id="res-dist-bi-dd">fuente de la demanda, avance, venta en moneda local y sesgo</span></summary><div class="res-plg-b" id="res-dist-bi"></div></details><!-- 0.10.31: para todos -->
+      <details class="panel res-plg r92-dist" id="r92-dist" hidden><summary><span class="res-plg-t" id="r92-dt">Inventario, tránsito y pedidos por distribuidor</span><span class="res-plg-d" id="r92-dd"></span></summary><div class="res-plg-b" id="r92-db"></div></details><!-- 092 · 0.10.31: para todos -->
       <details class="panel res-plg solo-bi unid-bi" id="unid-bi"><summary id="unid-bi-t"><span class="res-plg-t">Avisos de unidades (BI)</span></summary><div class="res-plg-b" id="unid-bi-c"></div></details><!-- 090-UNIDADES -->
       <details class="panel res-plg solo-bi notas-bi" id="notas-bi"><summary><span class="res-plg-t">Notas de cálculo (BI)</span><span class="res-plg-d">fuentes de la demanda, reglas y cómo se arma cada número</span></summary><div class="res-plg-b" id="v-metodo"></div></details>
     </div>
@@ -3205,8 +3218,8 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=3d4b6911"></script>
-<script src="app.js?v=d4ae18a8"></script>
-<script src="portal.js?v=747ad21f"></script>
+<script src="app.js?v=ea039fc4"></script>
+<script src="portal.js?v=d24f3bc7"></script>
 </body>
 </html>
 

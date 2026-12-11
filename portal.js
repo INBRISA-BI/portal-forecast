@@ -355,8 +355,10 @@
   const demoPrevio = D => { try { const x = JSON.parse(sessionStorage.getItem(demoClave(D)) || 'null'); return x && x.lineas ? { datos: x, etag: null } : null; } catch (e) { return null; } };      // 9-dic: la captura entera (antes solo las líneas)
 
   /* ---------- arranque del portal con los datos de un KAM ---------- */
-  function iniciar(D, db, persona, lista, actual, lectura, c, expo, jefe) {
-    window.portalOrdenes = expo ? lectorOrdenes(expo) : null;      // 25-nov: lo usa app_3_detalle.js › órdenes en vivo
+  function iniciar(D, db, persona, lista, actual, lectura, c, expo, jefe, expoLee) {
+    /* 25-nov: lo usa app_3_detalle.js › órdenes en vivo. 0.10.31 (11-dic): expoLee = la carpeta EXPORTACION para SOLO leer (jefatura): si se la
+       compartieron, ve el mismo tránsito en vivo que BI y la KAM de exportación, sin el botón ni el editor de órdenes. */
+    window.portalOrdenes = (expo || expoLee) ? lectorOrdenes(expo || expoLee) : null;
     window.portalNotas = portalNotas(actual, DEMO ? { kam: actual } : c, lista, persona, lista.length > 1 && !jefe);      // 0.10.6: Novedades (app_2a); escribe solo BI
     /* Lectura a demanda de otros archivos de la carpeta del KAM (detalle/ del rastreo, linaje.json…), con el mismo leerJson.
        Una vez por archivo y por sesión; null = el archivo no existe (404). En demostración se lee del servidor local.
@@ -679,12 +681,16 @@
     /* 9-dic: ?demo&jefatura simula una cuenta de jefatura (el primer correo de config.js › jefatura, o ?jefatura=<correo>). Solo existe en la
        demostración, que a su vez solo corre en localhost: en la página publicada el rol sale del correo con que se inició sesión. */
     const jefe = PARAMS.has('jefatura');
-    const kams = await (await fetch('/_local/')).json(), lista = kams.map(k => ({ kam: k }));
-    const persona = jefe ? { correo: (PARAMS.get('jefatura') || 'jefatura@demo').toLowerCase(), nombre: PARAMS.get('nombre') || 'Jefatura Demostración' }
-      : { correo: 'demo', nombre: PARAMS.get('nombre') || 'Demostración' };
-    const expo = { kam: EXPO, demo: true };      // el servidor de pruebas sirve EXPORTACION desde 14 EXPORTACION/_pruebas
-    if (PARAMS.has('ordenes') && !jefe) return abrirOrdenes(expo, persona, lista);
     const kam = (PARAMS.get('kam') || '').toUpperCase();
+    /* 0.10.31 (11-dic): ?demo&kam=<KAM>&rol=kam simula la cuenta del KAM: ve solo su carpeta, como en la página publicada (sin menú BI, sin
+       detalle técnico, sin "Editar", y las órdenes de exportación solo si su datos.json es de exportación). Sin &rol la demostración entra
+       como BI (ve todas las carpetas) y con &jefatura como jefatura. */
+    const comoKam = !jefe && !!kam && PARAMS.get('rol') === 'kam';
+    const kams = await (await fetch('/_local/')).json(), lista = kams.map(k => ({ kam: k })).filter(x => !comoKam || x.kam === kam);
+    const persona = jefe ? { correo: (PARAMS.get('jefatura') || 'jefatura@demo').toLowerCase(), nombre: PARAMS.get('nombre') || 'Jefatura Demostración' }
+      : comoKam ? { correo: 'kam@demo', nombre: PARAMS.get('nombre') || titulo(kam) } : { correo: 'demo', nombre: PARAMS.get('nombre') || 'Demostración' };
+    const expo = { kam: EXPO, demo: true };      // el servidor de pruebas sirve EXPORTACION desde 14 EXPORTACION/_pruebas
+    if (PARAMS.has('ordenes') && !jefe && !comoKam) return abrirOrdenes(expo, persona, lista);
     if (!kam && (jefe || PARAMS.has('avance'))) return avance(lista, persona, jefe);
     if (!kam) return inicioBI(await Promise.all(lista.map(resumen)), persona, expo);
     acceso(`Cargando el forecast de ${titulo(kam)}…`, null, null, '', true);      // 10-dic: la demostración pasa por los mismos mensajes que la página publicada
@@ -692,8 +698,9 @@
     const rD = await conAvance(rD0, 0, accesoAvance), D = await rD.json();
     acceso('Preparando tu Resumen…', null, null, '', true); await pintarAntes();
     window.portalDatosEn = rD.headers.get('Last-Modified') || null;      // 094: en la demostración, la fecha del archivo local
-    const lectura = jefe || !PARAMS.has('editar');
-    iniciar(D, almacen(null, D, demoPrevio(D), persona.correo, lectura), persona, lista, kam, lectura, null, jefe || PARAMS.has('sinOrdenes') ? null : expo, jefe);      // 090-UNIDADES: con lo guardado en esta pestaña
+    const lectura = jefe || (!comoKam && !PARAMS.has('editar'));      // 0.10.31: el KAM captura (como en la página publicada); BI y jefatura entran a ver
+    const conExpo = !jefe && !PARAMS.has('sinOrdenes') && (!comoKam || !!D.exportacion);      // 0.10.31: el KAM de exportación lee las órdenes en vivo; los demás KAM no
+    iniciar(D, almacen(null, D, demoPrevio(D), persona.correo, lectura), persona, lista, kam, lectura, null, conExpo ? expo : null, jefe, jefe && !PARAMS.has('sinOrdenes') ? expo : null);      // 090-UNIDADES: con lo guardado en esta pestaña · 0.10.31: jefatura lee las órdenes en vivo
   }
 
   async function principal() {
@@ -718,7 +725,7 @@
     catch (e) { informar({ paso: 'carpetas', cuenta: persona.correo, error: String(e.message || e) }); fallo('No se pudo consultar OneDrive.', e); return; }
     const jefe = await esJefe(persona.correo);                    // 9-dic: rol JEFATURA (config.js › jefatura): solo lectura, inicio = avance
     const prueba = { en: new Date().toISOString(), origen: location.origin, cuenta: persona.correo, carpetas: lista, jefatura: jefe };
-    const expo = jefe ? null : lista.find(x => x.kam === EXPO) || null, kams = lista.filter(x => x.kam !== EXPO);      // 25-nov: rol EXPORTACION (jefatura no edita órdenes)
+    const expoC = lista.find(x => x.kam === EXPO) || null, expo = jefe ? null : expoC, kams = lista.filter(x => x.kam !== EXPO);      // 25-nov: rol EXPORTACION (jefatura no edita órdenes; 0.10.31: sí las lee, expoC)
     if (expo && (PARAMS.has('ordenes') || !kams.length)) { informar(prueba); abrirOrdenes(expo, persona, kams); return; }
     lista = kams;
     if (!lista.length) {
@@ -756,7 +763,7 @@
       informar(prueba);
       window.portalDatosEn = datos.modificado || null;      // 094: cuándo llegó datos.json a OneDrive (la línea de BI lo muestra)
       acceso('Preparando tu Resumen…', null, null, '', true); await pintarAntes();      // 10-dic: el mensaje se pinta antes del cálculo
-      iniciar(datos.datos, almacen(c, datos.datos, captura, persona.correo, lectura), persona, lista, c.kam, lectura, c, expo, jefe);
+      iniciar(datos.datos, almacen(c, datos.datos, captura, persona.correo, lectura), persona, lista, c.kam, lectura, c, expo, jefe, jefe ? expoC : null);      // 0.10.31: jefatura lee las órdenes en vivo si ve la carpeta
     } catch (e) {
       prueba.error = String(e.message || e); informar(prueba);
       fallo('No se pudo cargar el forecast.', e);

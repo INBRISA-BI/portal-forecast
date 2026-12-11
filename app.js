@@ -398,13 +398,18 @@ try { const g = JSON.parse(localStorage.getItem(LS) || 'null'); if (g && g.unida
    S.prod     = grupo del producto elegido (productos[].grupo; se muestra productos[].nombre, el nombre Brinova) o null = todo el mix
    S.prodDist = 'TODOS' o una clase: alcance del producto cuando el filtro de distribuidor de arriba está en "Todos"
    selGraf()  = productos que suma el gráfico y las tarjetas superiores: el mix del distribuidor o el producto elegido (uno o todos sus distribuidores)
-   S.ocultas  = series apagadas en los gráficos de tendencia (claves de seriesDe: si, real, kp, alg, kam); se recuerda en localStorage
+   S.ocultas  = series apagadas en los gráficos de tendencia (claves de seriesDe: si, real, kp, alg, kam); 0.10.31: se recuerda solo en esta sesión
    S.agrupar  = (sin uso desde la 0.10.6: "Productos del mix" se retiró; la suma por producto está en el detalle › Ver más y Capturar › Mostrar › Juntar)
-   S.capProd  = id del producto que se está capturando (gráfico compacto de la pestaña Capturar) */
-Object.assign(S, { prod: null, prodDist: 'TODOS', ocultas: [], agrupar: false, gpAbierto: {}, capProd: null, cgOculto: false });
+   S.capProd  = id del producto que se está capturando (gráfico compacto de la pestaña Capturar)
+   S.verInv   = 0.10.31 (11-dic): «Ver inventario en los gráficos» (menú Cantidades ▾): apagado al abrir el portal, para todos; dura como mucho la sesión */
+Object.assign(S, { prod: null, prodDist: 'TODOS', ocultas: [], agrupar: false, gpAbierto: {}, capProd: null, cgOculto: false, verInv: false });
 const LS_GRAF = 'portal-graf';
-try { const g = JSON.parse(localStorage.getItem(LS_GRAF) || 'null'); if (g) { if (Array.isArray(g.ocultas)) S.ocultas = g.ocultas.filter(k => typeof k === 'string'); S.agrupar = !!g.agrupar; S.cgOculto = !!g.cgOculto; } if (!g || typeof g.cgOculto !== 'boolean') S.cgOculto = matchMedia('(max-width:760px)').matches; } catch (e) { }      // 094: sin preferencia, el gráfico de Capturar arranca plegado en el celular
-function guardarGraf() { try { localStorage.setItem(LS_GRAF, JSON.stringify({ ocultas: S.ocultas, agrupar: S.agrupar, cgOculto: S.cgOculto })); } catch (e) { } }
+/* 0.10.31 (11-dic, estandarizar lo que cambia según quién entra): lo que se apaga en la leyenda del gráfico dura solo esta pestaña (sessionStorage).
+   Antes quedaba para siempre en el navegador (localStorage) y pasaba de una cuenta a otra en la misma PC: un clic de hace semanas escondía una
+   serie (p. ej. el sell in) y esa persona veía otra cosa que los demás. Se borra la copia vieja; cada visita empieza con todas las series. */
+try { localStorage.removeItem(LS_GRAF); } catch (e) { }
+try { const g = JSON.parse(sessionStorage.getItem(LS_GRAF) || 'null'); if (g) { if (Array.isArray(g.ocultas)) S.ocultas = g.ocultas.filter(k => typeof k === 'string'); S.agrupar = !!g.agrupar; S.cgOculto = !!g.cgOculto; S.verInv = g.verInv === true; } if (!g || typeof g.cgOculto !== 'boolean') S.cgOculto = matchMedia('(max-width:760px)').matches; } catch (e) { }      // 094: sin preferencia, el gráfico de Capturar arranca plegado en el celular
+function guardarGraf() { try { sessionStorage.setItem(LS_GRAF, JSON.stringify({ ocultas: S.ocultas, agrupar: S.agrupar, cgOculto: S.cgOculto, verInv: S.verInv })); } catch (e) { } }
 const prodAlcance = () => S.dist !== 'TODOS' ? S.dist : (S.prodDist || 'TODOS');
 
 /* ---------- valores efectivos ---------- */
@@ -1377,7 +1382,7 @@ function ayudaHtml() {
         <li>Los productos van <b>por categoría</b>: cada categoría tiene su fila con los subtotales (venta, días, estimado, tu forecast por mes, pedido sugerido y cuántos están listos); la flecha la abre o la cierra.</li>
         <li>El <b>estimado</b> es la propuesta del algoritmo para cada mes: tu punto de partida, no tu número. "Usar estimado" lo copia en tus casillas.</li>
         <li><b>Enter</b> baja a la casilla de abajo, como en Excel. <b>Mostrar ▾</b> filtra (pendientes, con aviso, lejos del estimado, riesgo de quiebre…), elige una categoría, el orden y el mes del pedido sugerido, y <b>Siguiente pendiente</b> te lleva al próximo producto sin marcar.</li>
-        <li><b>Cantidades ▾</b> cambia entre la unidad de tu formulario (cajas de N pz) y piezas.${MON.tc ? ' <b>₡ / US$</b> cambia la moneda de todo el portal.' : ''}</li>
+        <li><b>Cantidades ▾</b> cambia entre la unidad de tu formulario (cajas de N pz) y piezas, y con <b>Ver inventario en los gráficos</b> suma al gráfico del producto el inventario a fin de cada mes (fotos reales y, de aquí en adelante, el cierre de cada mes con la OC sugerida; se apaga al cerrar la página).${MON.tc ? ' <b>₡ / US$</b> cambia la moneda de todo el portal.' : ''}</li><!-- 0.10.31 (11-dic) -->
       </ul>${ayudaExtra('capturar')}</section>
     <section id="ayuda-numeros" class="ayuda-s"><h3>Qué significa cada número</h3>
       <dl class="ux-glos">${gl.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
@@ -1459,6 +1464,7 @@ function dibujar(el) {
   /* 0.10.10b (9-dic): con meses negativos (devoluciones o notas de crédito) el eje baja de 0; antes el eje empezaba siempre en 0 y la línea
      de venta se salía del gráfico y cruzaba la página (Martha, INTERMARCA). */
   let mx = 0, mn = 0; o.series.forEach(s => ms.forEach(m => { const v = valS(s, m); if (v != null && v > mx) mx = v; if (v != null && v < mn) mn = v; }));
+  o.series.forEach(s => { if (s.foto && ms.includes(s.foto.m) && s.foto.v > mx) mx = s.foto.v; });      // 0.10.31: la foto de inventario del mes en curso también cabe
   /* 10-dic (auditoría área 1): en dólares el eje salía con marcas disparejas (US$224 mil, US$449 mil, US$673 mil) porque el paso se redondeaba en
      colones; ahora se redondea en la moneda que se ve (fx = tipo de cambio). Las cifras de la serie no cambian. */
   const fx = o.eje === fEje && MON.usd && MON.tc ? MON.tc : 1;
@@ -1487,6 +1493,22 @@ function dibujar(el) {
   else g += ejeMeses(ms, { x, L, bw, T, H, B });
   if (marcas) g += marcasHorizonte(ms, { L, bw, T, H, B, W, R });
   (o.incompletos || []).forEach(m => { const i = ms.indexOf(m); if (i >= 0) g += `<path d="M${(x(i) - 5).toFixed(1)} ${H - B + 9} L${(x(i) + 5).toFixed(1)} ${H - B + 9} L${x(i).toFixed(1)} ${H - B + 1}Z" fill="#D99A22"><title>Mes incompleto</title></path>`; });
+  /* 0.10.31 (11-dic) · inventario (fin de mes), detrás de todo para no competir con la venta: área gris al 12 % y línea fina, continua en las
+     fotos reales y punteada en lo proyectado (del mes en curso en adelante, con la OC sugerida); un mes sin dato corta el área y la línea. La
+     foto vigente lleva un punto lleno: en su mes, o en su día real si es del mes en curso. Mismo eje que las demás series (nunca dos escalas). */
+  o.series.filter(s => s.tipo === 'inv').forEach(s => {
+    const pr = new Set(s.proy || []), yb = y(0).toFixed(1); let run = [];
+    const cerrar = () => {
+      if (run.length > 1) g += `<path data-k="inv" d="M${run[0].x.toFixed(1)} ${yb}${run.map(q => 'L' + q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('')}L${run[run.length - 1].x.toFixed(1)} ${yb}Z" fill="${s.color}" fill-opacity=".12"/>`;
+      for (let k = 1; k < run.length; k++) g += `<path data-k="inv" d="M${run[k - 1].x.toFixed(1)} ${run[k - 1].y.toFixed(1)}L${run[k].x.toFixed(1)} ${run[k].y.toFixed(1)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linecap="round"${run[k].p ? ' stroke-dasharray="4 3"' : ''}/>`;
+      if (run.length === 1) g += `<circle data-k="inv" cx="${run[0].x.toFixed(1)}" cy="${run[0].y.toFixed(1)}" r="3" fill="${run[0].p ? '#fff' : s.color}" stroke="${s.color}" stroke-width="1.5"/>`;      // un mes suelto, sin vecinos
+      run = [];
+    };
+    ms.forEach((m, i) => { const v = valS(s, m); if (v == null) { cerrar(); return; } run.push({ x: x(i), y: y(Math.max(0, v)), p: pr.has(m) }); }); cerrar();
+    const fo = s.foto, fi = fo ? ms.indexOf(fo.m) : -1;
+    if (fi >= 0) { const dm = new Date(+fo.m.slice(0, 4), +fo.m.slice(5, 7), 0).getDate(), cx = fo.dia ? L + bw * (fi + (fo.dia - 0.5) / dm) : x(fi);
+      g += `<circle data-k="inv" class="g-inv-f" cx="${cx.toFixed(1)}" cy="${y(Math.max(0, fo.v)).toFixed(1)}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="2"/>`; }
+  });
   o.series.filter(s => s.tipo === 'col').forEach(s => {
     const w = Math.max(2, Math.min(bw * 0.6, 16)), r = Math.min(3, w / 2);
     ms.forEach((m, i) => { const v = valS(s, m); if (!v || v <= 0) return; const x0 = x(i) - w / 2, y0 = y(v), yb = y(0), rr = Math.min(r, yb - y0);
@@ -1526,6 +1548,7 @@ function dibujar(el) {
     const t = document.createElement('div'); t.className = 't'; t.textContent = o.dias ? fFecha(m) : mll(m); tip.appendChild(t);
     let hay = 0;
     o.series.forEach(s => { const v = valS(s, m);
+      if (s.foto && s.foto.fila && s.foto.m === m) { hay++; const r = document.createElement('div'); r.className = 'r'; const k = document.createElement('i'); k.className = 'sw dot'; k.style.borderColor = s.color; k.style.background = s.color; const a = document.createElement('span'); a.textContent = s.foto.fila; const b = document.createElement('b'); b.textContent = s.foto.txt; r.append(k, a, b); tip.appendChild(r); }      // 0.10.31: la foto de inventario del mes en curso, en su día real
       if (v == null && s.vacio && s.vacio[m]) { hay++; const r = document.createElement('div'); r.className = 'r'; const a = document.createElement('span'); a.textContent = s.nombre; const b = document.createElement('b'); b.textContent = s.vacio[m]; r.append(document.createElement('i'), a, b); tip.appendChild(r); return; }      // 0.9.16: "sin forecast todavía"
       if (v == null || ((s.tipo === 'col' || s.tipo === 'sug' || s.tipo === 'esp' || s.tipo === 'ord') && !v)) return; hay++;
       const r = document.createElement('div'); r.className = 'r';
@@ -1559,6 +1582,7 @@ function glifoSerie(s, mini) {
   if (t === 'sug' || t === 'col' || t === 'ord') return mini ? svg(4, `<rect width="4" height="10" rx="1" fill="${c}"/>`) : svg(10, `<rect width="10" height="10" rx="2" fill="${c}"/>`);
   if (t === 'esp') return svg(10, `<rect x=".75" y=".75" width="8.5" height="8.5" rx="2" fill="#fff" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"/>`);
   if (t === 'ring') return svg(10, `<circle cx="5" cy="5" r="3.5" fill="#fff" stroke="${c}" stroke-width="2"/>`);
+  if (t === 'inv') { const w = mini ? 11 : 18; return svg(w, `<path d="M1 10V5L${w / 2} 3.5L${w - 1} 2.5V10Z" fill="${c}" fill-opacity=".22"/><path d="M1 5L${w / 2} 3.5L${w - 1} 2.5" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`); }      // 0.10.31: área + línea del inventario
   const w = mini ? 11 : 18, dash = t === 'dash' ? ` stroke-dasharray="${mini ? '3 2.5' : '6 4'}"` : '';
   return svg(w, `<line x1="1" y1="5" x2="${w - 1}" y2="5" stroke="${c}" stroke-width="2" stroke-linecap="${mini ? 'butt' : 'round'}"${dash}/>${t === 'lm' ? `<circle cx="${w / 2}" cy="5" r="3.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>` : ''}`);
 }
@@ -1601,8 +1625,39 @@ function seriesDe(sel, p) {
   s.push({ nombre: p && fuenteEst(p) !== 'algoritmo' ? lzNombreEst(p) : 'Pronóstico estimado', desc: 'Propuesta del algoritmo de Brinova: promedio de la venta real de 3, 6 y 12 meses × temporada', tipo: 'dash', color: COL.alg, data: p && sinEst(p) ? {} : agg((pp, m) => conv(pp.alg[m], pp), MF) });      // 100-LANZ      // UX-1130: sin la sigla FCST
   s.push({ nombre: 'Tu forecast', desc: 'Tu formulario vigente más los cambios que guardes en este portal', tipo: 'lm', color: COL.kam, data: agg((pp, m) => p ? kamPz(pp, m) / f : kamVal(pp, m), kamMs) });      // UX-1130: antes "Forecast KAM vigente (con ajustes)"
   { const sf = msSinFcst(sel), kd = s[s.length - 1]; sf.forEach(m => { delete kd.data[m]; }); if (sf.length) kd.vacio = Object.fromEntries(sf.map(m => [m, 'sin forecast todavía'])); }      // 0.9.16: sin punto en 0 en un mes sin formulario
+  if (p && S.verInv) { const si = serieInv(p, f); if (si) s.push(si); }      // 0.10.31 (11-dic): «Ver inventario en los gráficos» (apagado al abrir)
   s.forEach(x => { if (!x.key) x.key = SER_KEY[x.tipo] || x.nombre; });      // 070-GRAFICO: clave estable para prender/apagar la serie
   return s;
+}
+/* 0.10.31 (11-dic, la usuaria: «tampoco puedo ver mi inventario actual gráficamente… pero que normalmente siempre esté desactivado») ·
+   «Inventario (fin de mes)» de UN producto, en la unidad del gráfico (f = piezas por unidad). Solo datos reales o del cálculo de la OC:
+   - meses pasados: la foto de inventario de cada mes (inv.hist, piezas del distribuidor);
+   - la foto vigente, con su día real (invDiaReal): si cuenta como cierre del mes anterior (la del 3 dic = cierre de nov) es el punto de ese mes;
+     si es del mes en curso (p. ej. la del 9 dic de BOURNE) va como punto aparte en su día. Como la tarjeta «Inventario» del detalle, suma el
+     tránsito que cuenta (invTot) y dice sus días (dias);
+   - del mes en curso en adelante: el inventario al cierre de cada mes con las cuentas de la OC sugerida (restriccion.meses › finalPz = inicial
+     + llega − venta + OC sugerida, y diasFinal: los mismos días de la fila «Inventario (días)» de «Mes a mes»).
+   Mes sin dato = sin punto. Mismo eje que la venta (un solo eje: el inventario se lee como meses de venta); se prende en Cantidades ▾. */
+function serieInv(p, f) {
+  const inv = p.inv || null, r = typeof r92 === 'function' ? r92(p) : null; if (!inv && !r) return null;
+  const un = String(uNom(p)).replace(/^unidades de /, 'cajas de '), cant = pz => fN1(pz / f) + ' ' + un, data = {}, info = {}, proy = [];
+  const h = (inv && inv.hist) || {};
+  Object.keys(h).forEach(m => { const v = +h[m]; if (m < MC && ok(v) && v >= 0) { data[m] = v / f; info[m] = cant(v) + ' · foto de fin de mes'; } });
+  let foto = null;
+  if (inv && inv.fecha && invTot(p) >= 0) {
+    const fr = String((typeof invDiaReal === 'function' && invDiaReal(p)) || inv.fecha).slice(0, 10), mF = String(inv.fecha).slice(0, 7), pz = invTot(p), d = dias(p);
+    const tx = cant(pz) + (d != null ? ' · ' + diasTxt(d) : '') + (conTransito(p) ? ' (con el tránsito que cuenta)' : '');
+    if (mF < MC) { data[mF] = pz / f; info[mF] = tx + ' · foto del ' + fFecha(fr); foto = { m: mF, v: pz / f }; }
+    else foto = { m: mF, v: pz / f, dia: +fr.slice(8, 10) || 1, fila: 'Foto del ' + fFecha(fr), txt: tx };
+  }
+  if (r) r.meses.forEach(x => {
+    if (!x || x.mes < MC || !r92Calc(x) || !ok(x.finalPz)) return;
+    const v = Math.max(0, x.finalPz); data[x.mes] = v / f; proy.push(x.mes);
+    info[x.mes] = cant(v) + (x.diasFinal != null ? ' · ' + diasTxt(Math.max(0, Math.round(x.diasFinal))) : '') + ' al cierre, con la OC sugerida';
+  });
+  if (!Object.keys(data).length && !foto) return null;
+  return { nombre: 'Inventario (fin de mes)', desc: 'Pasado: fotos reales de inventario. Del mes en curso en adelante: inventario al cierre de cada mes con la OC sugerida', tipo: 'inv', color: COL.inv, key: 'inv',
+    data, proy, foto, tipFmt: (v, m) => info[m] || cant(v * f) };
 }
 const SER_KEY = { col: 'si', line: 'real', ring: 'kp', dash: 'alg', lm: 'kam', sug: 'sug', esp: 'esp', ord: 'ord' };
 /* 070-GRAFICO · unidad para sumar productos (varios distribuidores): la presentación común si todos traen la misma; si cambian (caja de 24 y de 48), piezas. Nunca cajas de tamaños distintos. */
@@ -1819,7 +1874,7 @@ function abrirDetalle(id) { if (typeof abrir === 'function') return abrir(id); }
    (plantilla › .res-plgs: precisión, detalle por distribuidor, inventario y tránsito, avisos de unidades, notas de cálculo).
    Siguen aquí, porque otras áreas las usan: el pedido sugerido por producto (oc*: ocEst, ocMes, OC_K, ocExpo…; CAPTURAR y el detalle los leen) y pintarMetodo. */
 
-/* ---------- rediseño 8-dic (RESUMEN, §2.1): la vista. #r92-dist nace .solo-bi en la plantilla (INTEGRACION 8-dic) ---------- */
+/* ---------- rediseño 8-dic (RESUMEN, §2.1): la vista. #r92-dist nacía .solo-bi en la plantilla (INTEGRACION 8-dic); 0.10.31 (11-dic): la ven todos ---------- */
 const resBI = () => document.body.classList.contains('admin') && !document.body.classList.contains('como-kam');
 function pintarResumen() {
   S.prod = null; S.prodDist = 'TODOS';      // el Resumen muestra siempre la selección de la barra superior (sin filtro de producto)
@@ -1827,10 +1882,11 @@ function pintarResumen() {
      acomodar la página entera; si las tablas ya están puestas, la acomoda una sola vez (antes: una vez sin las tablas y otra con ellas).
      El orden en la pantalla no cambia (cada bloque tiene su lugar fijo en la plantilla). */
   pintarHorizonte(); pintarKpis(); pintarDistribuidores();
-  r92Dist();      // solo BI (la sección queda oculta para el KAM)
+  r92Dist();      // 0.10.31 (11-dic): inventario, tránsito y pedidos por distribuidor, para todos (antes solo BI)
   pintarTotal();
 }
-/* "Ver como KAM" cambia las series del gráfico (el KAM ve 3; BI además sell in y forecast pasado) */
+/* "Ver como KAM" cambia lo que es solo de BI en Novedades (avisos de alcance de BI, detalle técnico y "Escribir nota").
+   0.10.31 (11-dic): el gráfico ya no cambia: el KAM ve las mismas series que BI (antes le faltaban el sell in y el forecast pasado). */
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#b-comokam')) setTimeout(() => { if (S.vista === 'tendencia') { pintarTotal(); pintarNovedades(); } }, 0); });
 
 /* ---------- mes en curso: una línea (rediseño 8-dic: sin la tira de meses; el gráfico ya marca el mes en curso y la captura) ----------
@@ -1898,13 +1954,14 @@ function novItem(n, leidas) {
 function pintarNovedades() {
   const box = $('#nov'); if (!box) return;
   const kamVe = x => !x.bi, todas = novTodas(), vis = resBI() ? todas : todas.filter(kamVe), puede = novPuede(), leidas = novLeidas();
-  if (!vis.length && !puede) { box.hidden = true; box.innerHTML = ''; return; }
+  /* 0.10.31 (11-dic, la usuaria: «a Julio no le salía la sección de Novedades»): la fila se ve SIEMPRE, para todos. Antes se escondía cuando el
+     KAM no tenía nada que leer (BI sí la veía, porque puede escribir), y así un KAM nunca sabía dónde iban a llegar las notas. */
   box.hidden = false;
   const nuevas = vis.filter(n => !leidas.has(n.id)).length, u = vis[0], ab = !!NOV.abierta;
   const ult = u ? `<span class="nov-ult">${novTag(u)}<time>${esc(u.en ? fFecha(u.en) : '')}</time>${novQuien(u) ? `<span class="nov-q">${esc(novQuien(u))}:</span>` : ''}<span class="nov-x">${esc(u.texto)}</span></span>` : `<span class="nov-ult nov-vacio">Sin novedades${NOV.error ? ' · ' + esc(NOV.error) : ''}</span>`;
   box.innerHTML = `<details class="ui-mas nov-d" id="nov-d"${ab ? ' open' : ''}><summary><span class="nov-t">Novedades</span>${nuevas ? `<span class="nov-punto" role="img" aria-label="${esc(nuevas === 1 ? '1 sin leer' : nuevas + ' sin leer')}"></span>` : ''}${ult}`
     + `<span class="nov-n">${vis.length ? `<span class="nov-ver">Ver todas (${fN(vis.length)})</span><span class="nov-cerrar">Ocultar</span>` : ''}</span></summary>`
-    + `<div class="ui-mas-b"><ol class="nov-l">${vis.map(n => novItem(n, leidas)).join('')}</ol>${!NOV.cargadas && window.portalNotas ? '<p class="nov-mut">Leyendo las notas de BI…</p>' : ''}`
+    + `<div class="ui-mas-b"><ol class="nov-l">${vis.map(n => novItem(n, leidas)).join('')}</ol>${!NOV.cargadas && window.portalNotas ? '<p class="nov-mut">Leyendo las notas de BI…</p>' : !vis.length ? '<p class="nov-mut">Aquí aparecen las notas de BI y los avisos de los datos de este ciclo.</p>' : ''}`      // 0.10.31 (11-dic): la fila vacía también se explica
     + `${NOV.error && u ? '<p class="nov-mut">No se pudieron leer las notas de BI: revisa la conexión y vuelve a abrir la página. Las actualizaciones de arriba sí están al día.</p>' : ''}</div></details>`      // 10-dic (auditoría): con avisos del sistema, el error de las notas no se veía
     + (puede ? `<button type="button" class="ui-btn sec nov-esc solo-bi" data-nov-nueva>Escribir nota</button>` : '');
 }
@@ -2023,8 +2080,9 @@ function pintarKpis() {
 /* ---------- gráfico mes a mes ---------- */
 /* rediseño 8-dic (RESUMEN, §2.1): UN gráfico de la selección de la barra superior, con venta real, tu forecast y el estimado. Sin el buscador ni el
    selector de producto (el único buscador vive en Capturar; el gráfico de un producto, en su detalle), sin los chips de "Próxima orden por país"
-   (viven en Órdenes); la barra de la orden del país volvió en la 0.10.4 (ordSerie). La vista de BI suma el sell in y el forecast pasado. Las series se prenden y apagan desde la leyenda. */
-const RES_SER = ['real', 'alg', 'kam'];
+   (viven en Órdenes); la barra de la orden del país volvió en la 0.10.4 (ordSerie). Las series se prenden y apagan desde la leyenda.
+   0.10.31 (11-dic, la usuaria: «Julio no podía ver el sell in en los gráficos, y yo sí»): el sell in y el forecast pasado eran solo de la vista de
+   BI (RES_SER = venta real, estimado y tu forecast para el KAM y jefatura). Son contenido de negocio: ahora todos ven las mismas series. */
 /* 9-dic-2026 (0.10.4, pedido de la usuaria): vuelve la orden del país al gráfico principal (la barra verde de la 0.9.19). Con UN país elegido:
    una barra por mes con orden (monto de la orden), la próxima con "▼ Próxima orden" y los meses en espera con ⏸. Al pasar el mouse: cajas,
    contenedor, OC límite y por qué ese mes; al tocar la barra se abre esa orden en Órdenes (O11.abrir). No es otro camino a la orden: es la
@@ -2046,9 +2104,9 @@ document.addEventListener('click', ev => {      // 0.10.4: tocar la barra de la 
   if (g && S.dist !== 'TODOS' && window.O11 && window.O11.abrir) window.O11.abrir(S.dist, g.dataset.m);
 });
 function pintarTotal() {
-  const sel = P.filter(enDist), bi = resBI();
+  const sel = P.filter(enDist);
   const cls = S.dist === 'TODOS' ? D.clases : [S.dist], os = ordSerie(cls);
-  const todas = seriesDe(sel).filter(s => bi || RES_SER.includes(s.key)).concat(os ? [os.serie] : []);
+  const todas = seriesDe(sel).concat(os ? [os.serie] : []);      // 0.10.31 (11-dic): las mismas series para KAM, jefatura y BI
   if (!todas.some(s => !S.ocultas.includes(s.key))) S.ocultas = S.ocultas.filter(k => !todas.some(s => s.key === k));      // nunca un gráfico vacío
   const o = { meses: mesesGraf(), series: todas.filter(s => !S.ocultas.includes(s.key)), estados: true, incompletos: incompletosDe(cls), exclKam: exclKamDe(cls),
     eje: fEje, tip: fC, titulo: 'Mes a mes en ' + monTxt() + ' a precio de lista', izq: 0, tipExtra: os && !S.ocultas.includes('ord') ? os.tip : null };
@@ -2340,7 +2398,7 @@ function pintarDistribuidoresBI() {
     const vlc = ventaLocalDe(cl);
     const s2 = P.filter(p => p.clase === cl), r2 = resumen(s2), d = D.distribuidores[cl] || {}, e = r2.doh == null ? null : estInv(r2.doh, cl);
     const inc = INCOMP[cl] || [], ult = d.ultimoMes, pk = precKam(cl), sg = pk ? pkSes(pk) : r2.sesgo;
-    return `<tr${claseInactiva(cl) ? ' class="ux-inact"' : ''}><td class="l" data-l="Distribuidor"><b>${esc(cl)}</b>${claseInactiva(cl) ? ` <span class="pill warn" title="${esc((ESTC[cl] || {}).nota || '')}">${esc(claseEstTxt(cl))}</span>` : ''}</td>
+    return `<tr${claseInactiva(cl) ? ' class="ux-inact"' : ''}><td class="l" data-l="${esc(palabraClase())}"><b>${esc(cl)}</b>${claseInactiva(cl) ? ` <span class="pill warn" title="${esc((ESTC[cl] || {}).nota || '')}">${esc(claseEstTxt(cl))}</span>` : ''}</td>
       <td class="l" data-l="Fuente de la demanda" style="white-space:normal">${pill('src', fuenteTxt(cl))}${pillsMeses(cl)}${ult && ult < D.corte ? ' ' + pill('warn', 'venta hasta ' + ml(ult)) : ''}</td>
       <td data-l="Productos">${s2.length}</td><td data-l="Avance del forecast" class="l">${k72CeldaDist(cl)}</td>${conLocal ? `<td data-l="Venta 3 meses (moneda local)">${vlc ? `<span title="${esc(vlc.queEs || '')}">${esc(fMon(vlc.total3, vlc.moneda))}</span>` + (var3Local(vlc) ? `<small class="${/^sin/.test(var3Local(vlc)) ? 'muted' : cls3(vlc.var3)}" style="display:block">${var3Local(vlc)}</small>` : '') + (vlc.sellIn && ok(vlc.sellIn.razonPrecio12) ? BI(`<small class="muted" style="display:block">precio local ÷ facturado: ${nf2.format(vlc.sellIn.razonPrecio12)}×</small>`) : '') : '—'}</td>` : ''}<td data-l="Días de inventario">${r2.doh == null ? (d.invFecha ? '—' : `<small class="muted">${tipoDe(cl) === 'sell in directo' ? 'no aplica: venta directa' : 'sin reporte de inventario'}</small>`) : diasTxt(r2.doh) + '' + (r2.invTrPz > 0 ? `<small class="muted" style="display:block">${fN(r2.invDistPz)} pz en el distribuidor + ${fN(r2.invTrPz)} pz en tránsito</small>` : '') + (r2.progPz > 0 ? `<small class="muted" style="display:block" title="Pedidos programados: todavía no salieron; no suman días">+${fN(r2.progCajas)} cajas prog.</small>` : '') + (e ? `<small class="${e[0] ? '' : invViejo(cl) ? 'warn' : 'muted'}" style="display:block">${esc(e[1].toLowerCase())}</small>` : '')}${d.invFecha && !invViejo(cl) ? `<small class="muted" style="display:block">corte ${esc(fInv(cl, d.invFecha))}</small>` : ''}</td><td data-l="Tu forecast vs pronóstico estimado" class="${r2.difK != null && Math.abs(r2.difK) > 0.3 ? 'warn' : ''}">${flecha(r2.difK)}${fP(r2.difK)}</td>
       ${AP ? (() => { const a = accPmClase(cl); return `<td data-l="Precisión del forecast · ${esc(rango(accMeses()))}">${a && a.acc != null ? pct1(a.acc) : '—'}${a && ok(a.sesgo) ? `<small class="${Math.abs(a.sesgo) > 0.15 ? 'warn' : 'muted'}" style="display:block" title="Sesgo ${esc(fP(a.sesgo))} contra las compras">${sesgoTxt(a.sesgo)}</small>` : ''}</td></tr>`; })() : `<td data-l="Sesgo del forecast anterior" class="${sg != null && Math.abs(sg) > 0.15 ? 'warn' : ''}">${sg == null ? '—' : flecha(sg) + fP(sg)}${pk ? `<small class="muted" style="display:block">${aciertoEst(pkMed(pk), pk.sellInPz) === 'ok' ? 'acierto trim. ' : ''}${aciertoTxt(pkMed(pk), pk.sellInPz, true)}</small>` : ''}${pk ? BI(`<small class="muted" style="display:block">vs venta ${fP(pk.sesgoReal)} · precisión ${ok(pk.accReal) ? nf.format(pk.accReal * 100) + ' %' : '—'}</small>`) : ''}</td></tr>`}`;
@@ -2348,7 +2406,9 @@ function pintarDistribuidoresBI() {
   /* 0.4.0: encabezados en dos líneas y celdas que se parten, para que la tabla quepa a 1366-1400 px sin cortar la última columna */
   const bi = $('#res-dist-bi'); if (!bi) return;      // 10-dic: el cuerpo de su sección plegable estándar (plantilla › #res-dist-bi-d)
   const dd = $('#res-dist-bi-dd'); if (dd) dd.textContent = 'fuente de la demanda, avance, venta en moneda local y ' + (AP ? 'precisión' : 'sesgo') + ' de cada ' + palabraClase({ min: true });
-  bi.innerHTML = `<div class="tw" role="region" tabindex="0" aria-label="Detalle por distribuidor (BI)"><table class="tbl tdist"><colgroup><col style="width:15%"><col><col style="width:8%"><col style="width:13%">${conLocal ? '<col style="width:12%">' : ''}<col style="width:13%"><col style="width:11%"><col style="width:12%"></colgroup><thead><tr><th class="l">Distribuidor</th><th class="l" title="Sell through: venta del distribuidor a sus clientes · Sell out: venta de las tiendas al consumidor · Sell in directo: lo que Brinova factura">Fuente de la demanda</th><th>Productos</th><th class="l" title="Productos listos (ya revisados), en progreso (editados sin marcar como listos) y pendientes (sin tocar)">Avance del forecast</th>${conLocal ? '<th title="Venta real de los últimos 3 meses en la moneda del distribuidor">Venta 3 meses (moneda local)</th>' : ''}<th>Días de inventario</th><th>Tu forecast vs pronóstico estimado</th>${AP ? `<th title="Asertividad del reporte Forecast y PRM (ACC PM), de ${esc(rango(accMeses()))}; los meses se eligen en «Ver más» del Resumen">Precisión del forecast<br><span class="small muted">${esc(rango(accMeses()))}</span></th>` : '<th title="Sesgo: positivo = forecast por encima de las compras del distribuidor">Sesgo del forecast anterior</th>'}</tr></thead><tbody>${filas}</tbody></table></div>${BI('<p class="small muted" style="margin-top:8px">El pronóstico estimado (algoritmo) usa la fuente de cada distribuidor; el sell in (facturado) sirve para comprobar que los datos cuadran.</p>')}`;
+  /* 0.10.31 (11-dic, aprobado por la usuaria): la sección la ven el KAM, jefatura y BI (antes solo BI), con «distribuidor», «país» o «cadena» en el título */
+  { const t = $('#res-dist-bi-d .res-plg-t'); if (t) t.textContent = 'Detalle por ' + palabraClase({ min: true }); }
+  bi.innerHTML = `<div class="tw" role="region" tabindex="0" aria-label="Detalle por ${esc(palabraClase({ min: true }))}"><table class="tbl tdist"><colgroup><col style="width:15%"><col><col style="width:8%"><col style="width:13%">${conLocal ? '<col style="width:12%">' : ''}<col style="width:13%"><col style="width:11%"><col style="width:12%"></colgroup><thead><tr><th class="l">${esc(palabraClase())}</th><th class="l" title="Sell through: venta del distribuidor a sus clientes · Sell out: venta de las tiendas al consumidor · Sell in directo: lo que Brinova factura">Fuente de la demanda</th><th>Productos</th><th class="l" title="Productos listos (ya revisados), en progreso (editados sin marcar como listos) y pendientes (sin tocar)">Avance del forecast</th>${conLocal ? '<th title="Venta real de los últimos 3 meses en la moneda del distribuidor">Venta 3 meses (moneda local)</th>' : ''}<th>Días de inventario</th><th>Tu forecast vs pronóstico estimado</th>${AP ? `<th title="Asertividad del reporte Forecast y PRM (ACC PM), de ${esc(rango(accMeses()))}; los meses se eligen en «Ver más» del Resumen">Precisión del forecast<br><span class="small muted">${esc(rango(accMeses()))}</span></th>` : '<th title="Sesgo: positivo = forecast por encima de las compras del distribuidor">Sesgo del forecast anterior</th>'}</tr></thead><tbody>${filas}</tbody></table></div>${BI('<p class="small muted" style="margin-top:8px">El pronóstico estimado (algoritmo) usa la fuente de cada distribuidor; el sell in (facturado) sirve para comprobar que los datos cuadran.</p>')}`;
 }
 
 /* ---------- 0.9.16 (agente K, 3-dic-2026) · ¿Va en la orden? Una etiqueta por producto (antes en "Productos del mix"; desde la 0.10.6 la etiqueta
@@ -2554,13 +2614,14 @@ function r92Dist() {
       ${!ocExpo(cl) ? `<p class="prosa small">${r92DistNac(cl, pc, rep, nr)}</p>` : `<p class="prosa small">${d.invFecha ? `Inventario reportado al <b>${esc(fotoInv(cl) ? fInv(cl, d.invFecha) : fFecha(foto && foto !== d.invFecha ? foto : d.invFecha))}</b>: ${fN(rep)} pz. Suman además las facturas que no habían llegado a esa fecha (${fN(trz)} pz). Las que ya llegaron están dentro del inventario reportado y no se suman.` : `${esc(cl)} no envía reporte de inventario${tipoDe(cl) === 'sell in directo' ? ' (venta directa)' : ''}: no se calculan días ni pedido sugerido con su inventario.`}${pc ? ` Parámetros: ${fN(pc.dohObj)} días objetivo${pc.lt > 0 ? ' + ' + fN(pc.lt) + ' de lead time' : ''}${(pc.permitidos || []).length ? ' · contenedores permitidos: ' + pc.permitidos.map(esc).join(', ') + ' (el sistema elige)' : pc.contenedor ? ' · contenedor ' + esc(pc.contenedor) : ''}${pc.aplica ? '' : ' · <b>sin restricción</b> (' + esc(pc.comentario || 'APLICA = NO') + ')'}.` : ''}${nr ? ` ${nr} productos con pedido sugerido.` : ''} ${r92Prueba()}</p>`}
       ${tab}
       ${cm && cm.porMes ? `<p class="small muted" style="margin-top:6px">Contenedor con todos los pedidos sugeridos: ${Object.entries(cm.porMes).map(([m, c]) => `${esc(ml(m))} ${fN1(c.m3)} m³ = ${c.combinacion ? esc(c.combinacion) : c.contenedores + (cm.tipo ? ' × ' + esc(cm.tipo) : ' contenedores')}${c.contenedores && c.llenadoUltimo != null ? ' (último al ' + nf.format(c.llenadoUltimo * 100) + ' %)' : ''}`).join(' · ')}.</p>` : ''}
-      ${sv != null ? `<p class="small muted">Facturado por Brinova ${esc(rango(tri))}: US$${nf.format(sv)} (colones de DATA SELL IN ÷ tipo de cambio promedio de Softland de cada mes: ${tri.map(m => ml(m) + ' ' + nf2.format(usd.tcMes[m] || 0)).join(', ')}).</p>` : ''}
+      ${sv != null ? `<p class="small muted">Facturado por Brinova ${esc(rango(tri))}: US$${nf.format(sv)}${BI(` (colones de DATA SELL IN ÷ tipo de cambio promedio de Softland de cada mes: ${tri.map(m => ml(m) + ' ' + nf2.format(usd.tcMes[m] || 0)).join(', ')})`)}.</p>` : ''}
     </details>`;
   }).join('');
   /* 9-dic (pedido del usuario): la sección queda plegada, de consulta, para no quitarle el foco al KAM; recuerda si BI la abrió */
   /* 10-dic: la sección es una de las plegables estándar del Resumen (plantilla › details#r92-dist): aquí solo su descripción y su cuerpo */
   const trs = TV92 ? (TV92.ordenes || []).filter(o => o.tipo !== 'PEDIDO' && (+o.pzTransito || 0) > 0) : [], trPz = trs.reduce((a, o) => a + (+o.pzTransito || 0), 0);
   const dd = $('#r92-dd'), db = $('#r92-db'); if (dd) dd.innerHTML = `inventario reportado, facturas en camino y pedidos${trs.length ? ` · ${trs.length} ${trs.length === 1 ? 'factura' : 'facturas'} en camino · ${fN(trPz)} pz` : ''}${r92Prueba()}`; if (db) db.innerHTML = `${r93Resumen()}${filas || '<p class="prosa">Tus distribuidores no tienen órdenes de exportación ni parámetros de inventario.</p>'}`;
+  { const t = $('#r92-dt'); if (t) t.textContent = 'Inventario, tránsito y pedidos por ' + palabraClase({ min: true }); }      // 0.10.31 (11-dic): para todos, con «distribuidor», «país» o «cadena»; lo técnico (cómo se pasa a US$) solo BI
 }
 /* 093-TRANSITO (26-nov, pedido del usuario: "quiero verlo en mi web"): tabla resumen arriba de los bloques por distribuidor con TODO lo que está
    en tránsito (facturas que no habían llegado a la fecha del reporte de inventario, según Melissa o, si ella no la marcó, por la llegada estimada), una fila por factura,
@@ -5412,7 +5473,8 @@ function p097De(cl) { const pr = D.parametrosRestriccion, x = pr && pr.propuesta
    4) «Ver más» plegado: por código (tu forecast y el estimado de cada código, antes las casillas del panel), este producto en tus otros
       países (antes «Productos del mix» agrupada por producto), origen de la demanda, inventario y tránsito, precio, cómo se calcula el estimado e
       historial de capturas. Los avisos del producto (y «Es correcto / Corregir» de las unidades) quedan a la vista debajo de su fila mientras el detalle está abierto.
-   Lo técnico (rastreo, linaje, tabla completa del cálculo) solo en la vista BI (.solo-bi).
+   Lo técnico (linaje, tabla completa del cálculo, columnas del archivo en el rastreo) solo en la vista BI (.solo-bi). 0.10.31 (11-dic): el rastreo de
+   ventas por cliente, la venta en moneda local y el sell in del gráfico los ven todos.
    0.10.10 (9-dic, propuesta A elegida por la usuaria: "esa sección de por qué este pedido se ve horrible… las vistas gráficas sí me gustan…
    eso debería estar siempre afuera, bien puesto… en celular también debe verse bien"): el mismo contenido, en otro orden y de arriba abajo:
    encabezado (avisos en chips y las acciones juntas a la derecha) · cifras clave (detCifrasHtml) · gráfico · la tarjeta «Cálculo del pedido»
@@ -5714,7 +5776,7 @@ function detCifrasHtml(p) {
   const chica = t != null && crecChica(v3);
   const crec = t == null ? '' : chica ? `<span class="flat">el año anterior casi no vendió (${fN1(v3.pzAnt / f)})</span>` : `<span class="${cls3(t)}">${flecha(t) + fP(t)}</span> contra el año anterior`;
   const crecT = t == null ? '' : chica ? 'El porcentaje contra el año anterior no dice nada con una base tan chica (' + fN(v3.pzAnt) + ' pz)' : flecha(t) + fP(t) + ' contra el año anterior';
-  const loc = (() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? `<span title="${esc(vl.queEs || '')}">Venta en moneda local: ${esc(fMon(vp.total3, vl.moneda))}</span>` : ''; })();      // moneda local: solo BI (§2.1), en la línea fina
+  const loc = (() => { const vl = ventaLocalDe(p.clase), vp = p.ventaLocal; return vl && vp && ok(vp.total3) ? `<span title="${esc(vl.queEs || '')}">Venta en moneda local: ${esc(fMon(vp.total3, vl.moneda))}</span>` : ''; })();      // moneda local, en la línea fina · 0.10.31 (11-dic): para todos (antes solo BI, §2.1)
   const inv = p.inv ? htmlInv(dias(p), rg, { viejo, nota: viejo ? 'dato viejo' : false, sinDias: k83SinDias(p), titulo: 'Inventario al ' + fFecha(invDiaReal(p)) + (conTransito(p) ? ', con el tránsito que cuenta' : '') })
     : `<span class="det-k-v0">${tipoDe(p.clase) === 'sell in directo' || p.sinInventario ? 'venta directa' : 'sin reporte'}</span>`;
   const invPzT = p.inv ? invTot(p) : null, invOk = invPzT != null && invPzT >= 0,      // 0.10.29 (11-dic): la usuaria quiere ver el inventario también en unidades, grande como en las otras tarjetas, no solo en días
@@ -5741,14 +5803,20 @@ function detCifrasHtml(p) {
   const objTit = r ? `= ${fN1(r.ventaDiariaPz)} pz por día; mide los días de inventario y la reserva` + (r.lt > 0 ? ` · lead time ${diasTxt(Math.round(r.lt))}` : ' · entrega local') : '';
   const conPrecio = p.cap.length && p.codigos.some(c => precioU(p, c) != null);      // sin precio no se muestra un valor en 0
   const pie0 = [conPrecio ? esc('Tu forecast a precio de lista: ' + fC(kamValM(p, MK))) : '', p.cap.length && fuera.length ? esc(fMeses(fuera) + ' sin forecast todavía') : ''].filter(Boolean).join(' · ');
-  const pie = pie0 + (loc ? BI((pie0 ? ' · ' : '') + loc) : '');      // el separador va dentro de lo de BI: en la vista del KAM no queda un «·» suelto
+  const pie = [pie0, loc].filter(Boolean).join(' · ');      // 0.10.31 (11-dic): la venta en moneda local la ven todos
+  /* 0.10.31 (11-dic, la usuaria): debajo de la venta de 3 meses, la venta promedio del mes con el MISMO cálculo de «Objetivo de inventario»
+     (restriccion.ventaDiariaPz × 30,4 ÷ factor, en la unidad del formulario: ventaProm). Si su ventana no son los meses de la tarjeta (p. ej. 6 meses
+     en productos que venden poco), lo dice: «promedio jun–nov 26: 50 cajas al mes». Sin cálculo de OC o con estimado de lanzamiento, no se muestra. */
+  const vPr = r && !r.ventaDiariaFuente && ok(+r.ventaDiariaPz) ? ventaProm(p, r) : null, vMs = r && r.ventana && Array.isArray(r.ventana.meses) ? r.ventana.meses : [];
+  const promV = !vPr ? '' : !vMs.length || vMs.join() === (v3.meses || []).join() ? vPr.cant + ' en promedio' : 'promedio ' + vPr.de + ': ' + vPr.cant;
+  const promT = vPr ? `= ${fN1(+r.ventaDiariaPz)} pz por día × 30,4 días${f > 1 ? ' ÷ ' + fN(f) + ' pz' : ''}; la misma venta que usan «Objetivo de inventario» y la OC sugerida` : '';
   return `<div class="det-kpis">`
-    + tile(`Venta ${esc(v3.etiqueta)}`, `${fN1(v3.pz / f)} <small>${esc(un)}</small>`, crec, '', v3.nota || 'Los 3 últimos meses completos', crecT)
+    + tile(`Venta ${esc(v3.etiqueta)}`, `${fN1(v3.pz / f)} <small>${esc(un)}</small>${promV ? `<span class="det-k-prom" title="${esc(promT)}">${esc(promV)}</span>` : ''}`, crec, '', v3.nota || 'Los 3 últimos meses completos', crecT)
     + tile(p.inv ? `Inventario al ${esc(fFecha(invDiaReal(p)))}` : 'Inventario', inv + invUn, p.inv && !rg.sinRegla ? esc(detReglaCorta(rg)) : '', 'det-k-inv', '', p.inv && !rg.sinRegla ? 'Regla de ' + p.clase + ': ' + reglaTxt(rg) : '')
     + tile(`Tu forecast ${esc(fMeses(MK))}`, `${fN1(kamPz6(p) / f)} <small>${esc(un)}</small>`, fc, '', '', fcT)
     + ped
     + (r ? tile('Objetivo de inventario', esc(diasTxt(r.objetivoDias)), esc(objT), 'det-k-obj', '', objTit) : '')
-    + `</div>` + (pie ? `<p class="det-kpis-pie${pie0 ? '' : ' solo-bi'}">${pie}</p>` : '');
+    + `</div>` + (pie ? `<p class="det-kpis-pie">${pie}</p>` : '');      // 0.10.31: ya no hay parte solo de BI en la línea fina
 }
 function detNotaHtml(p) {
   if (!p.cap.length) return '';
@@ -5841,8 +5909,11 @@ window.addEventListener('resize', () => { if (detVisible()) { clearTimeout(detIr
 /* 0.10.28 (11-dic): en el detalle la serie del algoritmo se llama «Venta estimada» (seriesDe, en app_1, la sigue llamando «Pronóstico estimado»
    para las demás vistas; aquí solo se cambia el nombre, no los datos) */
 const detNomEst = t => String(t || '').replace(/^Pronóstico estimado/, 'Venta estimada').replace(/^Estimado de lanzamiento/, 'Venta estimada de lanzamiento').replace(/^Sin estimado/, 'Sin venta estimada');
+/* 0.10.31 (11-dic, aprobado por la usuaria): el sell in (lo que Brinova le facturó al distribuidor, barras grises) vuelve al gráfico del producto
+   para todos, con su entrada en la leyenda (desde la 0.10.0 se quitaba aquí: seriesDe(...).filter(s => s.tipo !== 'col')). No se cruza con la
+   barra verde de la OC sugerida: el sell in es de los meses cerrados y la OC, del mes en curso en adelante. */
 function cfgProducto(p) {
-  const o = { meses: detMeses(), series: seriesDe([p], p).filter(s => s.tipo !== 'col').map(s => s.key === 'alg' ? Object.assign({}, s, { nombre: detNomEst(s.nombre) }) : s), estados: true, incompletos: INCOMP[p.clase] || [], exclKam: exclKamDe([p.clase]), eje: fCx, tip: v => fN1(v) + ' ' + detUn(p), titulo: 'Mes a mes de ' + nombreProducto(p) + ', en ' + detUn(p), izq: 50, h: 220,
+  const o = { meses: detMeses(), series: seriesDe([p], p).map(s => s.key === 'alg' ? Object.assign({}, s, { nombre: detNomEst(s.nombre) }) : s), estados: true, incompletos: INCOMP[p.clase] || [], exclKam: exclKamDe([p.clase]), eje: fCx, tip: v => fN1(v) + ' ' + detUn(p), titulo: 'Mes a mes de ' + nombreProducto(p) + ', en ' + detUn(p), izq: 50, h: 220,
     marca: detMesSel(p), alClic: m => detElegirMes(m) };      // 0.10.10: la banda del mes del cálculo; tocar (o Enter) un mes con cálculo lo elige
   const rs = r92Series(p); if (rs) o.series.push(...rs.series);      // pedido sugerido (y meses en espera), en la unidad del producto
   o.tipExtra = m => detTipMes(p, m);
@@ -6390,7 +6461,7 @@ function detMasHtml(p) {
     <section class="ui-sec det-s" id="det-alg"><details class="ui-mas"><summary>Cómo se calcula la venta estimada</summary><div class="ui-mas-b">${htmlAlgoritmo(p)}</div></details></section>
     <section class="ui-sec det-s" id="det-hist">${detHistorialHtml(p)}</section>
     ${otros.length || (p.sustituidos || []).length ? `<section class="ui-sec det-s">${otros.length ? `<p>También en: ${esc(lista(otros))}.</p>` : ''}${(p.sustituidos || []).map(x => `<p class="det-mut">Antes se vendía como ${esc(x.descBrinova || x.cod)}${BI(' · incluye el código anterior ' + esc(x.cod) + ' (sustituido por ' + esc(x.por) + ')')}.</p>`).join('')}</section>` : ''}
-    <section class="ui-sec det-s solo-bi"><details class="rs" id="rs-box" data-rs="${esc(p.id)}"><summary><span id="rs-tit">${esc(rsTitulo(p))}</span> <span class="pill">BI</span><span class="nota">${esc(rsNota(p))}</span></summary><div id="rs-cuerpo"></div></details></section>`;
+    <section class="ui-sec det-s"><details class="rs" id="rs-box" data-rs="${esc(p.id)}"><summary><span id="rs-tit">${esc(rsTitulo(p))}</span><span class="nota">${esc(rsNota(p))}</span></summary><div id="rs-cuerpo"></div></details></section>`;      // 0.10.31 (11-dic, aprobado por la usuaria): el detalle de ventas por cliente vuelve para el KAM y jefatura, como antes del 9-dic; las columnas del archivo, la unidad del reporte, el factor y el archivo leído siguen solo para BI
 }
 
 /* ---------- el detalle completo, en línea debajo de la fila (0.10.6) ----------
@@ -6807,7 +6878,7 @@ function pintarRastreo() {
   const punto = res.soloSO ? 'Tienda' : 'Cliente', nomLineas = res.conFactura ? 'Líneas de factura' : 'Líneas del reporte', nLin = L.length === 1 ? 'línea' : 'líneas';
   const le = res.leido || {};
   let h = `<p class="small muted" style="margin-bottom:8px">${rsIntro(p, res)}</p>
-  ${res.misma ? '' : `<p class="aviso" style="margin-bottom:8px">El detalle es de la corrida del ${esc(res.ix.datosGenerado)} y el portal es del ${esc(D.generado)}: no se compara el cuadre hasta que BI publique los dos de la misma corrida.</p>`}
+  ${res.misma ? '' : `<p class="aviso solo-bi" style="margin-bottom:8px">El detalle es de la corrida del ${esc(res.ix.datosGenerado)} y el portal es del ${esc(D.generado)}: no se compara el cuadre hasta que BI publique los dos de la misma corrida.</p>`}<!-- 0.10.31 (11-dic): aviso técnico de corridas, solo BI (el KAM ya ve el rastreo) -->
   <div class="tools"><label class="small muted" for="rs-m">Mes</label><select id="rs-m">${ms.map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${mll(x)}</option>`).join('')}</select></div>
   <nav class="ruta" aria-label="Nivel de detalle"><button type="button" data-rs-nivel="-1">${esc(ml(m))} · todo</button>${RS.path.map(([k, v], i) => `<span class="sep" aria-hidden="true">›</span><button type="button" data-rs-nivel="${i}">${esc((dims.find(d => d[0] === k) || [0, k])[1])}: ${esc(k === 'fecha' ? fFecha(v) : v)}</button>`).join('')}</nav>
   <div class="cuadre"><span>Este nivel: <b>${fPz(totN)} pz</b> = ${fN1(totN / f)} ${esc(uNom(p))} · ${fN(L.length)} ${nLin}</span>
@@ -8209,6 +8280,15 @@ document.addEventListener('change', ev => {      // celular: el selector de dist
   if (ev.target.id !== 'ux-dist-sel') return;
   const b = [...document.querySelectorAll('#f-dist [data-d]')].find(x => x.dataset.d === ev.target.value); if (b) b.click();
 });
+/* 0.10.31 (11-dic, la usuaria: «tampoco puedo ver mi inventario actual gráficamente… que normalmente siempre esté desactivado»): «Ver inventario
+   en los gráficos» (Cantidades ▾). Apagado al abrir el portal, igual para KAM, jefatura y BI; solo dura esta pestaña (guardarGraf, sessionStorage).
+   Suma la serie «Inventario (fin de mes)» al gráfico del producto (app_1 › serieInv) y lo vuelve a dibujar si hay un detalle abierto. */
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'f-inv') return;
+  S.verInv = !!ev.target.checked; guardarGraf();
+  if (S.abierto && PID[S.abierto] && typeof graficoProducto === 'function') graficoProducto(PID[S.abierto]);
+});
+{ const fi = document.getElementById('f-inv'); if (fi) fi.checked = !!S.verInv; }
 /* avisos plegables */
 const LS_UXAV = 'portal-uxav-' + CID;
 const UXAV = (() => { try { const g = JSON.parse(sessionStorage.getItem(LS_UXAV) || 'null'); if (g && typeof g === 'object') return { todos: !!g.todos, ab: g.ab || {} }; } catch (e) { } return { todos: false, ab: {} }; })();
