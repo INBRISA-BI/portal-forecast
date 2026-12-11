@@ -1667,6 +1667,7 @@ function pintarEncabezado() {
   const fm = $('#f-mon'); if (fm) { fm.hidden = !MON.tc; fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mon === 'USD') === MON.usd)); }      // 092-USD: solo si datos.usd (exportación)
   { const vt = $('#ux-ver-t'); if (vt) { vt.textContent = S.unidad === 'pz' ? 'piezas' : 'del formulario'; vt.parentNode.title = 'Cantidades en ' + (S.unidad === 'pz' ? 'piezas (unidad estándar)' : 'la unidad de tu formulario'); } }
   const t3 = $('#tab-c3'); if (t3) t3.hidden = !conExportacion();      // Órdenes: solo exportación
+  const ta = $('#tab-asis'); if (ta) ta.hidden = !asisActivo();      // 0.10.24: Preguntas, solo con el asistente configurado (app_7)
   const bk = $('#b-comokam'); if (bk) { const on = document.body.classList.contains('como-kam'); bk.setAttribute('aria-pressed', on); }
   requestAnimationFrame(uiDistAjustar);
 }
@@ -5874,7 +5875,7 @@ function lnSerie(r) {      // [{d, pz}] desde hoy hasta el fin del horizonte, co
   const vd = r.ventaDiariaPz || 0, h0 = lnDia(r.hoy), corte = lnDia(r.fechaCorte), fin = lnDia(r.meses[r.meses.length - 1].mes + '-' + lnDiasMes(r.meses[r.meses.length - 1].mes));
   const ventaDia = {}; r.meses.forEach(f => { const ini = Math.max(lnDia(f.mes + '-01'), corte + 1), finm = lnDia(f.mes + '-' + lnDiasMes(f.mes)), n = finm - ini + 1; ventaDia[f.mes] = n > 0 ? (f.ventaPz || 0) / n : vd; });
   const lleg = {}, pon = (iso, pz, k) => { const d = Math.max(lnDia(iso), corte + 1); (lleg[d] = lleg[d] || []).push({ pz, k }); };
-  r.meses.forEach(f => (f.llega || []).forEach(l => { if (l.fecha && l.pz) pon(l.fecha, +l.pz, 'tr'); }));
+  r.meses.forEach(f => (f.llega || []).forEach(l => { const fc = l.fechaCuenta || l.fecha; if (fc && l.pz) pon(fc, +l.pz, 'tr'); }));      // 0.10.24: el día en que cuenta (una OC marcada «llegó» ya está en hoy)
   (r.ordenes || []).forEach(o => pon(o.llega, +o.pz, 'sug'));
   const out = [{ d: h0, pz: r.hoyPz }]; let s = r.hoyPz;
   for (let d = h0 + 1; d <= fin; d++) { const m = lnIso(d).slice(0, 7); s -= ventaDia[m] != null ? ventaDia[m] : vd; const ls = lleg[d] || []; if (ls.length) out.push({ d, pz: s, antes: true }); ls.forEach(l => { s += l.pz; }); out.push({ d, pz: s, ls }); }
@@ -5902,45 +5903,87 @@ function lnSvg(r, ser) {
 /* 0.10.21 · la cuenta de UN artículo, en una sola columna (la usuaria, 10-dic: "me gusta que se esconda… pero bien hecho; ahí hay como dos pasos
    y no se entiende", y antes: "inventario inicial, venta promedio, las filas que se restaban y sumaban para dar cuánto pedir"). De arriba abajo,
    cada fila sale de la anterior: tiene hoy − venta hasta que llega + lo que llega antes = tendrá al llegar − venta hasta la siguiente orden −
-   reserva (− lo que falta para el pico) + lo que llega después = le falta → pedido en cajas completas. La barra de cada fila es el inventario
-   corriendo, en la misma escala (cascada): a la izquierda de la raya del 0 es lo que falta. Nada se calcula aquí: todo viene del motor
+   reserva (− lo que falta para el pico) + lo que llega después = le falta → pedido en cajas completas. Nada se calcula aquí: todo viene del motor
    (restriccion.py › simular_clase_fechas, cada pedido de producto). La usan el detalle del producto y Órdenes (app_4, por O11.montar › cuenta).
+   0.10.24 (11-dic, la usuaria: "que quede muy claro inventario inicial, pero desde qué fecha, y luego de eso" y "no entiendo gráficamente qué
+   estamos viendo"): la cuenta empieza en la foto del distribuidor (su fecha, lo que llegó desde entonces y la venta proyectada de esos días) y las
+   barras de cascada salen; en su lugar, arriba, el inventario de este artículo en el tiempo (cuentaSvg) con los puntos ① a ④ de la cuenta.
    x = { hoy, corte, llega, sig, hoyPz, ventaHasta, llegaAntes, tiene, ventaCiclo, reserva, picoPz, necesita, viene, cajas, pz, ppc, vd,
-         diasCiclo, valleDias, picoDias, diasDespues } */
+         diasCiclo, valleDias, picoDias, r (la restricción del producto, para la foto y el gráfico), orden (ese pedido de r.ordenes) } */
+const ctaNum = k => `<span class="cta-num" aria-hidden="true">${k}</span>`;
+function cuentaSvg(x) {
+  const r = x.r, o = x.orden; if (!r || !o || !r.hoy || !Array.isArray(r.meses) || !o.llega) return '';
+  const ser = lnSerie(r), h0 = lnDia(r.hoy), dl = lnDia(o.llega), ds = x.sig ? lnDia(x.sig) : dl + (+x.diasCiclo || 30), pz = +o.pz || 0;
+  const conP = ser.serie.filter(q => q.d >= h0 && (q.d < ds || (q.d === ds && q.antes)));      // con el pedido, hasta justo antes de la siguiente orden
+  if (conP.length < 2) return '';
+  const pre = [];      // de la foto del distribuidor a hoy: baja con la venta proyectada y sube con lo que llegó, en su día
+  if (r.fechaFoto && +r.diasDesdeFoto > 0 && r.fotoPz != null) {
+    const d0 = lnDia(r.fechaFoto), vt = +r.ventaDesdeFotoPz || 0, span = Math.max(1, h0 - d0), lvl = d => +r.fotoPz - vt * (d - d0) / span;
+    let ac = 0; pre.push({ d: d0, pz: +r.fotoPz });
+    (r.llegoDesdeFoto || []).slice().sort((a, b) => lnDia(a.fecha) - lnDia(b.fecha)).forEach(l => { const d = Math.min(Math.max(lnDia(l.fecha), d0), h0); pre.push({ d, pz: lvl(d) + ac }); ac += +l.pz || 0; pre.push({ d, pz: lvl(d) + ac }); });
+  }
+  const iA = conP.findIndex(q => q.d === dl && q.antes), antes = iA >= 0 ? conP[iA].pz : +o.tienePz, desp = antes + pz;
+  const sinP = conP.filter(q => q.d > dl || (q.d === dl && !q.antes)).map(q => ({ d: q.d, pz: q.pz - pz }));
+  sinP.unshift({ d: dl, pz: antes });
+  const fin = conP[conP.length - 1], todos = pre.concat(conP, sinP), d0 = (pre[0] || conP[0]).d;
+  const cw = ((document.querySelector('#det .det-in') || document.querySelector('#ord-box') || {}).clientWidth || 700) - 70;
+  const W = Math.max(320, Math.min(720, cw)), H = W < 480 ? 230 : 200, L = 14, R = W < 480 ? 78 : 104, T = 22, B = W < 480 ? 34 : 26;
+  const vmin = Math.min(0, ...todos.map(q => q.pz)), vmax = Math.max(...todos.map(q => q.pz), +x.reserva || 0) * 1.08 || 1;
+  const X = d => L + (W - L - R) * (d - d0) / Math.max(1, ds - d0), Y = v => T + (H - T - B) * (vmax - v) / (vmax - vmin);
+  const ruta = ps => ps.map((q, i) => (i ? 'L' : 'M') + X(q.d).toFixed(1) + ' ' + Y(q.pz).toFixed(1)).join('');
+  const marca = (k, d, v, dy) => `<g class="cts-n"><circle cx="${X(d).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="8"/><text x="${X(d).toFixed(1)}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="middle">${k}</text></g>`;
+  const etq = [[d0 === h0 ? null : d0, 'foto ' + lnCorto(r.fechaFoto || r.hoy)], [h0, 'hoy ' + lnCorto(r.hoy)], [dl, 'llega ' + lnCorto(o.llega)], [ds, 'siguiente ' + lnCorto(lnIso(ds))]].filter(e => e[0] != null);
+  let ultX = -99; const ejes = etq.map(([d, t], i) => { const xx = X(d); const fila = xx - ultX < 70 ? 1 : 0; if (!fila) ultX = xx; return `<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T - 6}" y2="${H - B}" class="cts-g"/><text x="${xx.toFixed(1)}" y="${H - B + 12 + fila * 10}" text-anchor="${i === etq.length - 1 ? 'end' : 'middle'}" class="cts-x">${esc(t)}</text>`; }).join('');
+  const sinMin = Math.min(...sinP.map(q => q.pz)), falta = sinMin < 0;
+  const zona = falta ? `<path d="${ruta(sinP.map(q => ({ d: q.d, pz: Math.min(q.pz, 0) })))}L${X(sinP[sinP.length - 1].d).toFixed(1)} ${Y(0).toFixed(1)}L${X(sinP[0].d).toFixed(1)} ${Y(0).toFixed(1)}Z" class="cts-falta"/>` : '';
+  const rsv = +x.reserva > 0 ? `<line x1="${X(dl).toFixed(1)}" x2="${X(ds).toFixed(1)}" y1="${Y(+x.reserva).toFixed(1)}" y2="${Y(+x.reserva).toFixed(1)}" class="cts-res"/><text x="${(X(ds) + 4).toFixed(1)}" y="${(Y(+x.reserva) + 3).toFixed(1)}" class="cts-rt">reserva ${fN(x.valleDias)} d</text>` : '';
+  const flecha = pz > 0 ? `<line x1="${X(dl).toFixed(1)}" x2="${X(dl).toFixed(1)}" y1="${Y(antes).toFixed(1)}" y2="${Y(desp).toFixed(1)}" class="cts-ped"/><text x="${(X(dl) + 6).toFixed(1)}" y="${(Y((antes + desp) / 2) + 3).toFixed(1)}" class="cts-pt">+${fN(o.cajas)} ${+o.cajas === 1 ? 'caja' : 'cajas'}</text>` : '';
+  return `<figure class="cts"><svg class="cts-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Inventario de este artículo día a día: hoy ${fN(r.hoyPz)} pz; el ${lnCorto(o.llega)} llega con ${fN(antes)} pz y sube a ${fN(desp)} con el pedido; antes de la siguiente orden queda en ${fN(fin.pz)} pz. Sin el pedido quedaría en ${fN(sinMin)} pz.`)}">
+    ${ejes}<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="cts-0"/><text x="${(W - R + 4).toFixed(1)}" y="${(Y(0) + 3).toFixed(1)}" class="cts-rt">0 pz</text>
+    ${zona}${rsv}<path d="${ruta(sinP)}" class="cts-sin"/><path d="${ruta(pre.concat(conP))}" class="cts-con"/>${flecha}
+    ${pre.length ? `<circle cx="${X(d0).toFixed(1)}" cy="${Y(pre[0].pz).toFixed(1)}" r="3.5" class="cts-f"/>` : ''}
+    ${marca(1, h0, +r.hoyPz)}${marca(2, dl, antes)}${pz > 0 ? marca(3, dl, desp) : ''}${marca(4, fin.d, fin.pz)}
+    ${falta ? `<text x="${(X(sinP[sinP.length - 1].d) - 4).toFixed(1)}" y="${(Y(sinMin) + 14).toFixed(1)}" text-anchor="end" class="cts-ft">sin pedir: ${fN(sinMin)} pz</text>` : ''}</svg>
+    <figcaption class="cts-ley"><span><i class="cts-sw con"></i>inventario con el pedido</span><span><i class="cts-sw sin"></i>si no se pide</span>${falta ? '<span><i class="cts-sw falta"></i>lo que faltaría</span>' : ''}<span>${ctaNum(1)}–${ctaNum(4)} = los pasos de la cuenta de abajo</span></figcaption></figure>`;
+}
 function cuentaArticuloHtml(x) {
-  const n = v => +v || 0, ppc = n(x.ppc) || 1, vd = n(x.vd);
+  const n = v => +v || 0, ppc = n(x.ppc) || 1, vd = n(x.vd), r = x.r || null;
   const hoy = n(x.hoyPz), vh = n(x.ventaHasta), la = n(x.llegaAntes), ti = n(x.tiene), vc = n(x.ventaCiclo), rs = n(x.reserva), vi = n(x.viene), pz = n(x.pz);
   const ex = n(x.necesita) - vc - rs >= 0.5 ? n(x.necesita) - vc - rs : 0;      // cuando la venta proyectada es baja, manda el pico
-  const v = [hoy, hoy - vh, ti, ti - vc, ti - vc - rs, ti - vc - rs - ex, ti - vc - rs - ex + vi], fin = v[6] + pz;
-  const falta = Math.max(0, -v[6]);      // de la misma cadena que se ve, para que la cuenta cuadre al último número (las cifras del motor vienen redondeadas)
+  const v6 = ti - vc - rs - ex + vi, falta = Math.max(0, -v6);      // de la misma cadena que se ve, para que la cuenta cuadre al último número
   const dT = d => { const k = Math.round(n(d)); return fN(k) + (k === 1 ? ' día' : ' días'); }, dd = (a, b) => a && b ? lnDia(b) - lnDia(a) : null;
-  const F = [], fila = (k, t, s, val, a, b, c) => F.push({ k, t, s, val, a, b, c });
-  fila('ini', 'Tiene hoy, ' + lnCorto(x.hoy), hoy < 0 ? 'negativo: con la venta proyectada desde el último inventario ya se le habría acabado' : x.corte ? 'inventario del ' + lnCorto(x.corte) + ' menos la venta hasta hoy' : 'último inventario', hoy, Math.min(0, hoy), Math.max(0, hoy), 'nivel');
-  fila('venta', '− Venta hasta que llega la orden', (dd(x.hoy, x.llega) != null ? dT(dd(x.hoy, x.llega)) + ', ' : '') + 'hasta el ' + lnCorto(x.llega), -vh, v[1], v[0], 'venta');
-  fila('llega', '+ Llega antes', la >= 0.5 ? 'facturas y pedidos que ya vienen' : 'no viene nada antes', la, v[1], v[2], 'llega');
-  fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? 'le alcanza para ' + dT(ti / vd) : '', ti, Math.min(0, ti), Math.max(0, ti), 'nivel');
-  fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc, v[3], v[2], 'venta');
-  fila('reserva', '− Reserva', dT(x.valleDias) + ' de venta, para no llegar en cero a la siguiente', -rs, v[4], v[3], 'res');
-  if (ex >= 0.5) fila('extra', '− Para quedar en ' + dT(x.picoDias) + ' al llegar', fN(x.picoDias) + ' días × ' + fN1(vd) + ' pz que vende por día = ' + fN(x.picoPz) + ' pz, más que la venta + la reserva', -ex, v[5], v[4], 'res');
-  fila('viene', '+ Llega después', vi >= 0.5 ? 'ya viene y llega antes de la siguiente orden' : 'no viene nada en ese tiempo', vi, v[5], v[6], 'llega');
-  fila('falta', '= Le falta', falta >= 0.5 ? 'lo que no alcanza' : 'no le falta: no se pide', falta, Math.min(0, v[6]), 0, 'falta');
-  if (pz > 0) fila('pedido', 'Pedido', fN(falta) + ' pz ÷ ' + fN(ppc) + ' por caja, hacia arriba = ' + fN(x.cajas) + (n(x.cajas) === 1 ? ' caja' : ' cajas'), pz, v[6], fin, 'sug');
-  const lo = Math.min(0, ...v, fin), hi = Math.max(1, ...v, fin), P = q => ((q - lo) / (hi - lo) * 100).toFixed(2);
+  const F = [], fila = (k, t, s, val, num) => F.push({ k, t, s, val, num });
+  const foto = !!(r && r.fechaFoto && n(r.diasDesdeFoto) > 0 && r.fotoPz != null);
+  if (foto) {
+    fila('foto', 'Inventario del ' + lnCorto(r.fechaFoto), 'la última foto que mandó el distribuidor', n(r.fotoPz));
+    if (n(r.llegoDesdeFotoPz) >= 0.5) fila('llego', '+ Llegó desde el ' + lnCorto(r.fechaFoto), (r.llegoDesdeFoto || []).map(l => (l.pedido ? 'pedido ' + String(l.pedido).replace(/^PED-0*/, '') : 'factura') + (l.marcadaLlego ? ' (Melissa lo marcó como llegado)' : ', el ' + lnCorto(l.fecha))).join('; ') || 'mercadería que ya llegó', n(r.llegoDesdeFotoPz));
+    fila('vfoto', '− Venta del ' + lnCorto(r.fechaFoto) + ' al ' + lnCorto(x.hoy), dT(r.diasDesdeFoto) + ', proyectada: todavía no hay venta real de esos días', -n(r.ventaDesdeFotoPz));
+    fila('ini', '= Tiene hoy, ' + lnCorto(x.hoy), '', hoy, 1);
+  } else fila('ini', 'Tiene hoy, ' + lnCorto(x.hoy), hoy < 0 ? 'negativo: con la venta proyectada desde el último inventario ya se le habría acabado' : x.corte ? 'inventario del ' + lnCorto(x.corte) + ' menos la venta hasta hoy' : 'último inventario', hoy, 1);
+  fila('venta', '− Venta hasta que llega la orden', (dd(x.hoy, x.llega) != null ? dT(dd(x.hoy, x.llega)) + ', ' : '') + 'hasta el ' + lnCorto(x.llega) + ' (proyectada)', -vh);
+  fila('llega', '+ Llega antes', la >= 0.5 ? 'facturas y pedidos que ya vienen' : 'no viene nada antes', la);
+  fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? 'le alcanza para ' + dT(ti / vd) : '', ti, 2);
+  fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc);
+  fila('reserva', '− Reserva', dT(x.valleDias) + ' de venta, para no llegar en cero a la siguiente', -rs);
+  if (ex >= 0.5) fila('extra', '− Para quedar en ' + dT(x.picoDias) + ' al llegar', fN(x.picoDias) + ' días × ' + fN1(vd) + ' pz que vende por día = ' + fN(x.picoPz) + ' pz, más que la venta + la reserva', -ex);
+  fila('viene', '+ Llega después', vi >= 0.5 ? 'ya viene y llega antes de la siguiente orden' : 'no viene nada en ese tiempo', vi);
+  fila('falta', '= Le falta', falta >= 0.5 ? 'lo que no alcanza' : 'no le falta: no se pide', falta);
+  if (pz > 0) fila('pedido', 'Pedido', fN(falta) + ' pz ÷ ' + fN(ppc) + ' por caja, hacia arriba = ' + fN(x.cajas) + (n(x.cajas) === 1 ? ' caja' : ' cajas'), pz, 3);
   const sg = q => (q <= -0.5 ? '−' : '') + fN(Math.abs(q));
-  const tr = q => `<tr class="cta-${q.k}"><th scope="row">${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</th>`
-    + `<td class="cta-b"><span class="cta-tr" aria-hidden="true" style="--z:${P(0)}%"><i class="cta-bar b-${q.c}" style="left:${P(Math.min(q.a, q.b))}%;width:${Math.max(0.6, P(Math.max(q.a, q.b)) - P(Math.min(q.a, q.b))).toFixed(2)}%"></i></span></td>`
+  const tr = q => `<tr class="cta-${q.k}"><th scope="row">${q.num ? ctaNum(q.num) : ''}${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</th>`
     + `<td class="n">${q.k === 'pedido' ? '<b>' + fN(q.val) + '</b>' : sg(q.val)}</td><td class="n">${q.k === 'pedido' ? '<b>' + fN(x.cajas) + '</b>' : esc(String(k83Cant(Math.abs(q.val) / ppc)).replace(/^(≈?)/, q.val <= -0.5 ? '$1−' : '$1'))}</td></tr>`;
-  const res = pz > 0 && vd > 0 ? `<p class="cta-fin">Con el pedido, el ${esc(lnCorto(x.llega))} queda en <b>${dT((ti + pz) / vd)}</b>.</p>` : '';
-  return `<table class="cta"><caption class="vh">Cuenta del pedido, de arriba abajo, en piezas y en cajas de ${esc(fN(ppc))} pz</caption>
-    <colgroup><col class="cta-cl"><col class="cta-cb"><col class="cta-cn"><col class="cta-cn"></colgroup>
-    <thead><tr><th scope="col" colspan="2"><span class="vh">Paso</span></th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas</th></tr></thead>
+  const q4 = ti + pz - vc + vi, vfd = vc > 0 && n(x.diasCiclo) > 0 ? vc / n(x.diasCiclo) : vd;
+  const res = pz > 0 && vd > 0 ? `<p class="cta-fin">${ctaNum(4)}Con el pedido, el ${esc(lnCorto(x.llega))} queda en <b>${dT((ti + pz) / vd)}</b>${x.sig ? ` y llega a la siguiente orden (${esc(lnCorto(x.sig))}) con <b>${fN(q4)} pz</b>${vfd > 0 ? ' (~' + dT(q4 / vfd) + ')' : ''}` : ''}.</p>` : '';
+  return `${cuentaSvg(x)}<table class="cta"><caption class="vh">Cuenta del pedido, de arriba abajo, en piezas y en cajas de ${esc(fN(ppc))} pz</caption>
+    <colgroup><col class="cta-cl"><col class="cta-cn"><col class="cta-cn"></colgroup>
+    <thead><tr><th scope="col"><span class="vh">Paso</span></th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas</th></tr></thead>
     <tbody>${F.map(tr).join('')}</tbody></table>${res}`;
 }
 window.cuentaArticuloHtml = cuentaArticuloHtml;
 /* la cuenta del pedido `o` (uno de r.ordenes) de este producto */
 const detCuentaDe = (p, r, o) => cuentaArticuloHtml({ hoy: r.hoy, corte: r.fechaCorte, llega: o.llega, sig: o.cubreHasta, hoyPz: o.hoyPz, ventaHasta: o.ventaHastaPz,
   llegaAntes: o.llegaAntesPz, tiene: o.tienePz, ventaCiclo: o.ventaCicloPz, reserva: o.reservaPz, picoPz: o.picoPz, necesita: o.necesitaPz, viene: o.vieneCicloPz,
-  cajas: o.cajas, pz: o.pz, ppc: r.pzPorCaja, vd: r.ventaDiariaPz, diasCiclo: o.diasCiclo, valleDias: r.valleDias, picoDias: r.picoDias });
+  cajas: o.cajas, pz: o.pz, ppc: r.pzPorCaja, vd: r.ventaDiariaPz, diasCiclo: o.diasCiclo, valleDias: r.valleDias, picoDias: r.picoDias, r, orden: o });
 function detLineaHtml(p) {
   const r = r92(p); if (!r || r.modelo !== 'FECHAS' || !r.hoy) return '';
   /* 0.10.21: a la vista solo el resultado y el serrucho; la cuenta del artículo (una columna) queda plegada en «Ver la cuenta paso a paso» */
@@ -5950,6 +5993,7 @@ function detLineaHtml(p) {
   const sig = o2 ? `<p class="det-mut">El siguiente pedido: OC el ${esc(lnCorto(o2.oc))} → llega el ${esc(lnCorto(o2.llega))}.</p>` : '';
   return `<section class="det-linea" aria-labelledby="det-ln-t"><div class="det-sh"><h4 id="det-ln-t">Cuándo pedir y cuánto</h4><span class="det-mut">el país pide cada ${fN(r.cicloDias)} días</span></div>
     ${res}
+    ${r.fechaFoto ? `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${esc(fFecha(r.fechaFoto))}</span><span><b>Ventas reales:</b> hasta ${esc(ml(D.corte))}</span>${+r.diasDesdeFoto > 0 ? `<span><b>Del ${esc(lnCorto(r.fechaFoto))} a hoy (${fN(r.diasDesdeFoto)} ${+r.diasDesdeFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}</p>` : ''}
     ${lnSvg(r, ser)}
     ${o ? `<details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">de dónde salen las ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</span></summary><div class="ui-mas-b">${detCuentaDe(p, r, o)}${sig}</div></details>` : ''}</section>`;
 }
@@ -6793,6 +6837,386 @@ function r92Modo(p) {
 }
 /* rediseño 8-dic (pedido de ORDENES): sin el manejador [data-r92ver] ni el cierre de #o10; la orden se abre solo desde la pestaña Órdenes y el cálculo vive en «¿Por qué este pedido?» */
 
+/* app_7_asistente.js · PREGUNTAS: asistente de SOLO CONSULTA sobre los datos del portal (10-dic-2026).
+   Pedido de la usuaria: "integrar Claude en la app web para hacerle consultas sobre los datos… sin pasarse de los 100 USD" y "que no pueda
+   escribir sobre la app, solo consultar y responder".
+   Cómo funciona (documentación completa: 12 PORTAL WEB KAM/asistente/README.md):
+   - La pregunta va al intermediario (Cloudflare Worker, asistente/src/index.js), que guarda la clave de la API, revisa el login de Microsoft y
+     pone los topes (preguntas por día, pasos por pregunta y presupuesto del mes). La clave NUNCA está en la página.
+   - Claude no recibe los datos completos: pide «tablitas» con las herramientas de abajo (ASIS_RUN). Cada herramienta corre AQUÍ, en el navegador,
+     sobre los mismos datos que ya cargó el portal, y devuelve una tabla pequeña (máximo ASIS_MAXF filas). Las definiciones que ve Claude
+     (nombre, descripción y parámetros) están en asistente/src/herramientas.json; los nombres tienen que coincidir con ASIS_RUN
+     (pruebas/probar_asistente.js lo revisa).
+   - SOLO LECTURA: ninguna herramienta escribe, guarda, captura ni cambia nada. Solo leen D, P y las funciones de cálculo del portal.
+   - Cada respuesta muestra debajo «Datos que consultó»: las mismas tablitas que recibió Claude, para poder revisar de dónde sale cada número.
+   - La pestaña aparece solo si config.js trae asistenteUrl (o en pruebas con ?asistente). Sin intermediario, la pestaña explica que falta
+     conectarlo; las herramientas se pueden probar igual con window.portalAsistente.ejecutar(nombre, args). */
+const ASIS_VER = 1;
+const ASIS = { url: String((window.PORTAL_CONFIG || {}).asistenteUrl || '').replace(/\/+$/, ''), conv: [], turnos: [], ocupado: false, quedan: null };
+const asisActivo = () => !!ASIS.url || /[?&]asistente\b/.test(location.search);
+const ASIS_MAXF = 80, ASIS_MAXTXT = 14000;
+
+/* ---------- ayudantes de las tablitas ---------- */
+const asisN = s => sinTilde(String(s == null ? '' : s)).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+const asisR = v => ok(v) ? Math.round(v) : null;
+const asisR1 = v => ok(v) ? Math.round(v * 10) / 10 : null;
+const asisPct = (a, b) => b > 0 && ok(a) ? Math.round((a / b - 1) * 1000) / 10 : null;      // % con un decimal
+function asisErr(msg, opciones) { const e = new Error(msg); e.asis = { error: msg, opciones: (opciones || []).slice(0, 40) }; return e; }
+function asisClase(nombre) {
+  if (nombre == null || nombre === '') return null;
+  const n = asisN(nombre), cs = D.clases;
+  const c = cs.find(x => asisN(x) === n) || cs.find(x => asisN(x).startsWith(n)) || cs.find(x => asisN(x).includes(n) || n.includes(asisN(x)));
+  if (!c) throw asisErr(`No hay ${palabraClase({ min: true })} «${nombre}» en este portal.`, cs);
+  return c;
+}
+const asisCatN = p => nombreCat(catDe(p));
+const asisNombre = p => nomVis(p) || p.nombre || p.id;
+function asisCoincide(p, q) {
+  const n = asisN(q); if (!n) return false;
+  if (p.id === q || asisN(p.principal) === n || (p.codigos || []).some(c => asisN(c.cod) === n)) return true;
+  const hay = asisN([asisNombre(p), p.nombre, p.grupo, (p.codigos || []).map(c => c.cod + ' ' + (c.desc || '')).join(' ')].join(' '));
+  return n.split(' ').every(w => hay.includes(w));
+}
+/* la selección de productos de una consulta: por distribuidor, categoría y producto (nombre, código o id) */
+function asisSel(a) {
+  let ps = P.slice();
+  if (a.distribuidor) { const c = asisClase(a.distribuidor); ps = ps.filter(p => p.clase === c); }
+  if (a.categoria) {
+    const n = asisN(a.categoria), x = ps.filter(p => asisN(catDe(p)).includes(n) || asisN(asisCatN(p)).includes(n));
+    if (!x.length) throw asisErr(`No hay categoría «${a.categoria}».`, [...new Set(ps.map(asisCatN))].sort());
+    ps = x;
+  }
+  if (a.producto) {
+    const x = ps.filter(p => asisCoincide(p, a.producto));
+    if (!x.length) throw asisErr(`No encontré el producto «${a.producto}»${a.distribuidor ? ' en ' + a.distribuidor : ''}. Usa buscar_productos.`, []);
+    ps = x;
+  }
+  return ps;
+}
+const asisCajaPz = p => (p.caja && +p.caja.pz) || (p.restriccion && +p.restriccion.pzPorCaja) || +p.uPz || 1;
+const asisUsdCl = cl => !!(D.usd && +D.usd.tc > 0 && (D.usd.clases || []).includes(cl));
+/* moneda de la tabla: US$ si todo es de exportación con precio en dólares; si no, colones. Valores a precio de lista (como el portal) */
+function asisMon(ps) { const usd = ps.length > 0 && ps.every(p => asisUsdCl(p.clase)); return { sim: usd ? 'US$' : '₡', v: (p, pz) => asisR(usd ? pv(p, pz) / D.usd.tc : pv(p, pz)) }; }
+const asisVd = p => { const v = ventaDoh(p), d = diasDoh(p); return v > 0 && d > 0 ? v / d : 0; };      // venta diaria con la que el portal mide los días
+function asisDiasSel(ps) {      // días de inventario de un grupo: inventario ÷ venta diaria, solo productos con inventario
+  let inv = 0, vd = 0; ps.forEach(p => { if (p.inv && invTot(p) >= 0) { inv += invTot(p); vd += asisVd(p); } });
+  return vd > 0 ? Math.round(inv / vd) : null;
+}
+const asisMesesInc = cl => (INCOMP[cl] || []).map(m => ml(m) + ' ' + String((((D.mesesIncompletosDetalle || {})[cl] || {})[m] || {}).estado || 'incompleto'));
+/* el resultado de una herramienta: { titulo, columnas, filas, notas, filasTotal } (las filas se recortan a ASIS_MAXF y se dice) */
+function asisTabla(titulo, columnas, filas, notas) {
+  const n = filas.length, f = filas.slice(0, ASIS_MAXF), ns = (notas || []).filter(Boolean);
+  if (n > ASIS_MAXF) ns.push(`Se muestran ${ASIS_MAXF} de ${n} filas: pide un filtro (distribuidor, categoría o producto) para ver el resto.`);
+  return { titulo, columnas, filas: f, notas: ns, filasTotal: n };
+}
+const asisNotaProd = ps => ps.length === 1 ? `Producto: ${asisNombre(ps[0])} (${ps[0].clase}).` : ps.length <= 8 ? `Suma de ${ps.length} productos: ${ps.map(p => asisNombre(p) + ' (' + p.clase + ')').join('; ')}.` : `Suma de ${ps.length} productos.`;
+const asisSug = p => { const r = r92(p); return r && r.modelo !== 'FECHAS' ? r : null; };
+const asisFechas = p => { const r = p && p.restriccion; return r && r.modelo === 'FECHAS' ? r : null; };
+const asisPc = cl => { const x = D.parametrosRestriccion && D.parametrosRestriccion.propuesta097; return x && x.porClase ? x.porClase[cl] || null : null; };
+
+/* ---------- las herramientas (SOLO LECTURA) ---------- */
+const ASIS_RUN = {
+  /* 1 · una fila por distribuidor o país */
+  resumen_distribuidores(a) {
+    const cls = a.distribuidor ? [asisClase(a.distribuidor)] : D.clases.slice();
+    const fila = (nom, ps, cl) => {
+      const v = venta3m(ps), mon = asisMon(ps), r = cl ? reglaInventario(cl) : null;
+      const inv = ps.reduce((s, p) => s + (p.inv && invTot(p) > 0 ? invTot(p) : 0), 0);
+      const est = ps.reduce((s, p) => s + algPz(p, MK), 0), fc = ps.reduce((s, p) => s + kamPzM(p, MK), 0);
+      let sug = '';
+      if (cl) {
+        const pc = asisPc(cl), o = pc && pc.modelo === 'FECHAS' ? (pc.ordenes || [])[0] : null;
+        if (o) sug = `próxima orden: OC ${o.ocLimite} → llega ${o.llegaLimite} · ${fN(o.cajas)} cajas`;
+        else { const cj = ps.reduce((s, p) => { const x = r92Mes(p, MC); return s + ((x && x.sugeridoCajas) || 0); }, 0); sug = `sugerido ${ml(MC)}: ${fN(cj)} cajas`; }
+      }
+      return [nom, cl ? tipoDe(cl) : '', ps.length, asisR(v.pz), mon.sim + ' ' + fN(ps.reduce((s, p) => s + mon.v(p, +p.d3 || 0), 0)), v.etiqueta, asisPct(v.valor, v.valorAnt),
+        asisR(inv), cl ? (fotoInv(cl) || fechaInv(cl) || null) : null, asisDiasSel(ps), r && !r.sinRegla ? `${r.min}/${r.obj}/${r.max}` : 'sin regla',
+        asisR(est), asisR(fc), asisPct(fc, est), sug, cl ? asisMesesInc(cl).join(', ') : ''];
+    };
+    const filas = cls.map(cl => fila(cl, P.filter(p => p.clase === cl), cl));
+    if (cls.length > 1) filas.push(fila('TOTAL', P.filter(p => cls.includes(p.clase)), null));
+    return asisTabla(`Resumen por ${palabraClase({ min: true })}`, ['distribuidor', 'tipo', 'productos', 'venta_3m_pz', 'venta_3m_valor', 'meses_venta_3m', 'var_vs_anio_anterior_pct',
+      'inventario_pz', 'fecha_inventario', 'dias_inventario', 'dias_min_obj_max', `estimado_${MK[0]}_a_${MK[MK.length - 1]}_pz`, `tu_forecast_${MK[0]}_a_${MK[MK.length - 1]}_pz`,
+      'forecast_vs_estimado_pct', 'pedido_sugerido', 'meses_incompletos'], filas,
+      ['venta_3m = los 3 últimos meses completos de cada uno (venta real del distribuidor: sell through o sell out; sell in si vende directo). Valores a precio de lista.',
+        'dias_inventario = inventario (con lo que viene en camino que ya cuenta) ÷ venta diaria de esos meses.']);
+  },
+  /* 2 · buscar productos por nombre o código */
+  buscar_productos(a) {
+    const q = String(a.texto || '').trim(); if (!q) throw asisErr('Falta el texto a buscar.');
+    let ps = a.distribuidor ? P.filter(p => p.clase === asisClase(a.distribuidor)) : P.slice();
+    const x = ps.filter(p => asisCoincide(p, q)).sort((p1, p2) => (+p2.d3 || 0) - (+p1.d3 || 0));
+    return asisTabla(`Productos que coinciden con «${q}»`, ['id', 'producto', 'distribuidor', 'categoria', 'codigo_principal', 'pz_por_caja', 'venta_3m_pz', 'dias_inventario', `estimado_${MK[0]}_a_${MK[MK.length - 1]}_pz`, `tu_forecast_${MK[0]}_a_${MK[MK.length - 1]}_pz`],
+      x.map(p => [p.id, asisNombre(p), p.clase, asisCatN(p), p.principal, asisCajaPz(p), asisR(+p.d3 || 0), dias(p), asisR(algPz(p, MK)), asisR(kamPzM(p, MK))]),
+      [x.length ? '' : 'Ningún producto coincide: prueba con menos palabras o con el código.']);
+  },
+  /* 3 · serie mes a mes de un producto, categoría, distribuidor o todo */
+  serie_mensual(a) {
+    const ps = asisSel(a); if (!ps.length) throw asisErr('La selección no tiene productos.');
+    const todos = MH.concat(MF.filter(m => !MH.includes(m)));
+    const desde = a.desde && /^\d{4}-\d{2}$/.test(a.desde) ? a.desde : addM(D.corte, -11), hasta = a.hasta && /^\d{4}-\d{2}$/.test(a.hasta) ? a.hasta : MK[MK.length - 1];
+    const ms = todos.filter(m => m >= desde && m <= hasta), mon = asisMon(ps), cls = [...new Set(ps.map(p => p.clase))];
+    const filas = ms.map(m => {
+      const real = ps.reduce((s, p) => s + ((p.real || {})[m] || 0), 0), si = ps.reduce((s, p) => s + ((p.sellIn || {})[m] || 0), 0);
+      const est = ps.reduce((s, p) => s + ((p.alg || {})[m] || 0), 0);
+      const fc = MV.includes(m) ? ps.reduce((s, p) => s + kamPz(p, m), 0) : ps.reduce((s, p) => s + ((p.kamPasadoPz || {})[m] || 0), 0);
+      const inc = cls.filter(c => mesInc(c, m));
+      return [m, EST_C[estadoMes(m)] || '', m <= D.corte ? asisR(real) : null, m <= D.corte ? asisR(si) : null, ok(est) && est ? asisR(est) : null, asisR(fc) || null,
+        m <= D.corte ? ps.reduce((s, p) => s + mon.v(p, (p.real || {})[m] || 0), 0) : null, inc.length ? inc.join(', ') : ''];
+    });
+    return asisTabla(`Mes a mes · ${ps.length === 1 ? asisNombre(ps[0]) : (a.categoria || a.distribuidor || 'todos los productos')}`,
+      ['mes', 'estado', 'venta_real_pz', 'sell_in_pz', 'estimado_pz', 'forecast_pz', `venta_valor_${mon.sim}`, 'mes_incompleto_en'], filas,
+      [asisNotaProd(ps), 'venta_real = lo que vendió el distribuidor (sell through / sell out); sell_in = lo que Brinova le facturó. forecast = el oficial de cada mes ya cerrado y, del mes en curso en adelante, el del formulario (lo que se ve en Capturar). Piezas estándar.']);
+  },
+  /* 4 · inventario por producto */
+  inventario(a) {
+    const ps = asisSel(a).filter(p => !p.sinInventario);
+    const filas = ps.map(p => { const x = invPartes(p), d = dias(p), e = estInvP(p), r = reglaInventario(p.clase);
+      return { p, d, e, f: [asisNombre(p), p.clase, x ? asisR(x.dist) : null, x ? asisR(x.tr) : null, x ? asisR1(x.tot / asisCajaPz(p)) : null, fotoInv(p.clase) || (x && x.fecha) || null, asisR1(asisVd(p)), d,
+        e ? e[1] : (p.inv ? (invTot(p) < 0 ? 'inventario negativo en el reporte' : 'sin venta para medir') : 'sin inventario reportado'), r.sinRegla ? 'sin regla' : `${r.min}/${r.obj}/${r.max}`] }; });
+    const filt = a.filtro || 'todos';
+    const x = filas.filter(o => filt === 'todos' ? true : filt === 'riesgo' ? (o.e && o.e[0] === 'bad') : filt === 'sobrestock' ? (o.e && o.e[0] === 'warn') : (o.d == null))
+      .sort((o1, o2) => (o1.d == null ? 1e9 : o1.d) - (o2.d == null ? 1e9 : o2.d));
+    return asisTabla(`Inventario${filt !== 'todos' ? ' · ' + filt.replace('_', ' ') : ''}`, ['producto', 'distribuidor', 'inventario_pz', 'en_camino_pz', 'cajas', 'fecha_inventario', 'venta_diaria_pz', 'dias', 'estado', 'dias_min_obj_max'],
+      x.map(o => o.f), ['dias = (inventario + lo que viene en camino que ya cuenta) ÷ venta diaria de los 3 últimos meses completos. Estado: riesgo de quiebre bajo el mínimo; sobrestock sobre el máximo; exceso sobre 2 × máximo.']);
+  },
+  /* 5 · tu forecast contra el estimado (y el sugerido) en los meses de captura */
+  forecast_vs_estimado(a) {
+    const ps = asisSel(a); if (!ps.length) throw asisErr('La selección no tiene productos.');
+    const mon = asisMon(ps), sugM = (p, m) => { const x = r92Mes(p, m); return x ? (x.sugeridoPz || 0) : null; };
+    if (a.producto && ps.length <= 3) {      // un producto: mes a mes
+      const filas = MV.map(m => [m, m === MC ? 'en curso (oficial)' : 'captura', asisR(ps.reduce((s, p) => s + kamPz(p, m), 0)), asisR(ps.reduce((s, p) => s + ((p.alg || {})[m] || 0), 0)),
+        (() => { const v = ps.map(p => sugM(p, m)); return v.some(x => x != null) ? asisR(v.reduce((s, x) => s + (x || 0), 0)) : null; })(),
+        (() => { const v = ps.map(p => { const x = r92Mes(p, m); return x ? (x.sugeridoCajas || 0) : null; }); return v.some(x => x != null) ? v.reduce((s, x) => s + (x || 0), 0) : null; })()]);
+      return asisTabla(`Tu forecast contra el estimado · ${asisNombre(ps[0])}`, ['mes', 'estado', 'tu_forecast_pz', 'estimado_pz', 'pedido_sugerido_pz', 'pedido_sugerido_cajas'], filas, [asisNotaProd(ps)]);
+    }
+    const filas = ps.map(p => { const fc = kamPzM(p, MK), est = algPz(p, MK), sg = MK.map(m => sugM(p, m)).filter(x => x != null);
+      return { fc, est, val: mon.v(p, fc), f: [asisNombre(p), p.clase, asisCatN(p), asisR(fc), asisR(est), asisPct(fc, est), sg.length ? asisR(sg.reduce((s, x) => s + x, 0)) : null, mon.v(p, fc), MSF.length ? MSF.filter(m => sinFcst(p, m)).join(', ') : ''] }; });
+    filas.sort(a.orden === 'valor' ? (x, y) => y.val - x.val : (x, y) => Math.abs(y.fc - y.est) - Math.abs(x.fc - x.est));
+    return asisTabla(`Tu forecast contra el estimado · ${rango(MK)}`, ['producto', 'distribuidor', 'categoria', 'tu_forecast_pz', 'estimado_pz', 'diferencia_pct', 'pedido_sugerido_pz', `valor_forecast_${mon.sim}`, 'meses_sin_forecast'],
+      filas.map(o => o.f), [`Meses ${rango(MK)}. Ordenado por ${a.orden === 'valor' ? 'valor de tu forecast' : 'diferencia en piezas'}. estimado = pronóstico del algoritmo (venta 3, 6 y 12 meses × temporada).`]);
+  },
+  /* 6 · pedido sugerido: mes a mes (Costa Rica) o por fechas (exportación) */
+  pedido_sugerido(a) {
+    const cl = asisClase(a.distribuidor); if (!cl) throw asisErr('Falta el distribuidor o país.', D.clases);
+    const ps = asisSel({ distribuidor: cl, producto: a.producto }).filter(p => p.restriccion && p.restriccion.aplica);
+    if (!ps.length) throw asisErr(`${cl} no tiene pedido sugerido${a.producto ? ' para ese producto' : ''} (sin inventario o sin regla de días).`);
+    const fe = asisFechas(ps[0]);
+    if (fe) {      // exportación, modelo por fechas
+      if (a.producto && ps.length === 1) {
+        const r = asisFechas(ps[0]), o = (r.ordenes || [])[0];
+        if (!o) return asisTabla(`Pedido sugerido · ${asisNombre(ps[0])}`, ['paso', 'piezas'], [], [`No hace falta pedirlo en estos meses${r.bajaValle ? '' : ': con lo que tiene y lo que viene no baja de ' + fN(r.valleDias) + ' días'}.`]);
+        const ex = Math.max(0, (o.necesitaPz || 0) - (o.ventaCicloPz || 0) - (o.reservaPz || 0)), ppc = r.pzPorCaja || 1;
+        const pasos = [['Tiene hoy (' + r.hoy + ')', o.hoyPz], ['− Venta hasta que llega la orden (' + o.llega + ')', -o.ventaHastaPz], ['+ Llega antes (facturas y pedidos que ya vienen)', o.llegaAntesPz],
+          ['= Tendrá al llegar', o.tienePz], ['− Venta hasta la siguiente orden (' + o.diasCiclo + ' días, hasta ' + o.cubreHasta + ')', -o.ventaCicloPz], ['− Reserva (' + r.valleDias + ' días de venta)', -o.reservaPz]]
+          .concat(ex >= 0.5 ? [['− Para quedar en ' + r.picoDias + ' días al llegar (pico)', -ex]] : [])
+          .concat([['+ Llega después (antes de la siguiente orden)', o.vieneCicloPz], ['= Le falta', o.faltaPz], ['Pedido: le falta ÷ ' + ppc + ' pz por caja, hacia arriba', o.pz]]);
+        return asisTabla(`Pedido sugerido · ${asisNombre(ps[0])} · OC ${o.oc} → llega ${o.llega}`, ['paso', 'piezas', 'cajas'], pasos.map(([t, v]) => [t, asisR(v), asisR1((v || 0) / ppc)]),
+          [`Orden: ${fN(o.cajas)} cajas (${fN(o.pz)} pz). Llega con ${fN(o.diasAntes)} días y queda en ${fN(o.diasDespues)}. El país pide cada ${fN(r.cicloDias)} días; valle ${fN(r.valleDias)}, pico ${fN(r.picoDias)}, promedio ${fN(r.promedioDias)} (objetivo ${fN(r.objetivoDias)}).`,
+            (r.ordenes || []).length > 1 ? 'Siguientes pedidos de este producto: ' + r.ordenes.slice(1, 4).map(x => `OC ${x.oc} → llega ${x.llega} · ${fN(x.cajas)} cajas`).join('; ') + '.' : '']);
+      }
+      const filas = ps.map(p => { const r = asisFechas(p), o = r && (r.ordenes || [])[0]; return [asisNombre(p), o ? o.oc : null, o ? o.llega : null, o ? o.cajas : 0, o ? o.pz : 0, o ? asisR(o.diasAntes) : null, o ? asisR(o.diasDespues) : null, r ? asisR(r.hoyDias) : null]; })
+        .sort((x, y) => (y[3] || 0) - (x[3] || 0));
+      return asisTabla(`Próximo pedido de cada producto · ${cl}`, ['producto', 'oc', 'llega', 'cajas', 'piezas', 'dias_al_llegar', 'dias_con_la_orden', 'dias_hoy'], filas,
+        ['Modelo por fechas de exportación: se pide para llegar justo cuando el país baja a su valle de días; la cantidad cubre la venta hasta la siguiente orden más una reserva. Para la cuenta de un producto, pide pedido_sugerido con ese producto.']);
+    }
+    const msC = MV.filter(m => ps.some(p => r92Mes(p, m)));
+    if (a.producto && ps.length === 1) {      // Costa Rica, un producto: la cuenta de cada mes
+      const r = asisSug(ps[0]);
+      const filas = (r ? r.meses : []).map(f => [f.mes, asisR(f.inicialPz), asisR(f.llegaPz), asisR(f.ventaPz), asisR(f.proyectadoPz), asisR(f.enCaminoPz), asisR(f.objetivoPz), f.objetivoDias, asisR(f.faltaPz), f.sugeridoCajas || 0, asisR(f.sugeridoPz), asisR1(f.diasFinal), f.estado || '', f.ocLimite || null]);
+      return asisTabla(`Pedido sugerido mes a mes · ${asisNombre(ps[0])}`, ['mes', 'inicial_pz', 'llega_pz', 'venta_pz', 'queda_sin_pedir_pz', 'en_camino_despues_pz', 'objetivo_pz', 'objetivo_dias', 'falta_pz', 'sugerido_cajas', 'sugerido_pz', 'dias_al_cierre_con_pedido', 'tu_forecast_vs_sugerido', 'oc_limite'],
+        filas, [r ? `Venta diaria ${fN1(r.ventaDiariaPz)} pz · objetivo ${fN(r.objetivoDias)} días (mínimo ${fN(r.dohMin)}, máximo ${fN(r.dohMax)}) · caja de ${fN(r.pzPorCaja)} pz · ${r.lt > 0 ? 'lead time ' + fN(r.lt) + ' días' : 'entrega local'}.` : '',
+          'Cuenta de cada mes: inicial + llega − venta = queda sin pedir; falta = objetivo − queda − lo que viene en camino después; sugerido = falta en cajas completas (hacia arriba).']);
+    }
+    const filas = ps.map(p => [asisNombre(p)].concat(msC.map(m => { const x = r92Mes(p, m); return x ? (x.sugeridoCajas || 0) : null; }))).filter(f => f.slice(1).some(v => v));
+    return asisTabla(`Pedido sugerido en cajas · ${cl}`, ['producto'].concat(msC), filas.sort((x, y) => (y[1] || 0) - (x[1] || 0)),
+      [`Solo productos con pedido en algún mes (${filas.length} de ${ps.length}). Para la cuenta de un producto, pide pedido_sugerido con ese producto.`]);
+  },
+  /* 7 · órdenes de exportación de un país: lo que propone el cálculo y las OC del Excel de Melissa */
+  ordenes_exportacion(a) {
+    const cl = asisClase(a.pais), pc = asisPc(cl);
+    if (!pc) throw asisErr(`${cl} no tiene órdenes de exportación en este portal.`, D.clases.filter(c => asisPc(c)));
+    const c = pc.cadencia || {}, h = pc.historia || {};
+    const filas = (pc.ordenes || []).slice(0, 8).map((o, i) => [i ? `${i + 1}.ª` : 'próxima', o.ocLimite || null, o.llegaLimite || null, o.cajas, asisR(o.pz), o.m3 != null ? Math.round(o.m3 * 10) / 10 : null, o.combinacion || '', o.urgente || (o.motivo || '').includes('urgente') ? 'sí' : '', o.motivo || o.razonMes || '']);
+    const oc = (h.ordenes || []).slice(0, 12).map(r => `${String(r.pedido).replace(/^PED-0*/, 'pedido ')} (${r.fechaPedido || '—'}, ${fN(r.cajas)} cajas, ${r.situacion}${r.llegaEstimada ? ', llega ~' + r.llegaEstimada : ''})`);
+    return asisTabla(`Órdenes de exportación · ${cl}`, ['orden', 'oc', 'llega', 'cajas', 'piezas', 'm3', 'contenedor', 'urgente', 'por_que'], filas,
+      [c.dias ? `Cada cuánto pide: cada ${fN(c.dias)} días${c.contenedor ? ' (lo que tarda en venderse un ' + c.contenedor + ' lleno)' : ''}. Días: valle ${fN(c.valleDias)}, pico ${fN(c.picoDias)}, promedio ${fN(c.promedioDias)} (objetivo ${fN(c.objetivoLibro)}; mínimo ${fN(c.minimo)}, máximo ${fN(c.maximo)}).` : '',
+        h.cadaDias ? `Melissa pide cada ~${fN(h.cadaDias)} días (${fN(h.n)} pedidos en su Excel).` : '',
+        oc.length ? 'OC en el Excel de Melissa (más reciente primero): ' + oc.join('; ') + '.' : 'Sin OC de este país en el Excel de Melissa.']);
+  },
+  /* 8 · los N mejores o peores según un criterio */
+  ranking_productos(a) {
+    const ps = asisSel(a), n = Math.max(1, Math.min(30, +a.cantidad || 10)), mon = asisMon(ps);
+    const K = {
+      mas_venta: [p => +p.d3 || 0, 'venta_3m_pz', -1], mas_crecimiento: [p => (p.d3ly > 0 ? p.d3 / p.d3ly - 1 : null), 'crecimiento_vs_anio_anterior', -1],
+      mas_caida: [p => (p.d3ly > 0 ? p.d3 / p.d3ly - 1 : null), 'crecimiento_vs_anio_anterior', 1], menos_dias_inventario: [p => dias(p), 'dias_inventario', 1],
+      mas_dias_inventario: [p => dias(p), 'dias_inventario', -1], forecast_sobre_estimado: [p => kamPzM(p, MK) - algPz(p, MK), 'forecast_menos_estimado_pz', -1],
+      forecast_bajo_estimado: [p => kamPzM(p, MK) - algPz(p, MK), 'forecast_menos_estimado_pz', 1]
+    }[a.criterio];
+    if (!K) throw asisErr('Criterio desconocido.', ['mas_venta', 'mas_crecimiento', 'mas_caida', 'menos_dias_inventario', 'mas_dias_inventario', 'forecast_sobre_estimado', 'forecast_bajo_estimado']);
+    const x = ps.map(p => ({ p, v: K[0](p) })).filter(o => o.v != null && isFinite(o.v) && (!a.criterio.includes('crecimiento') && !a.criterio.includes('caida') || (o.p.d3ly || 0) >= 50))
+      .sort((o1, o2) => K[2] * (o1.v - o2.v)).slice(0, n);
+    return asisTabla(`Ranking · ${a.criterio.replace(/_/g, ' ')}`, ['producto', 'distribuidor', K[1], 'venta_3m_pz', 'venta_3m_anio_anterior_pz', `venta_3m_valor_${mon.sim}`, 'dias_inventario', 'tu_forecast_captura_pz', 'estimado_captura_pz'],
+      x.map(o => [asisNombre(o.p), o.p.clase, K[1].startsWith('crec') ? Math.round(o.v * 1000) / 10 : asisR(o.v), asisR(+o.p.d3 || 0), asisR(+o.p.d3ly || 0), mon.v(o.p, +o.p.d3 || 0), dias(o.p), asisR(kamPzM(o.p, MK)), asisR(algPz(o.p, MK))]),
+      [a.criterio.includes('crecimiento') || a.criterio.includes('caida') ? 'Crecimiento en %: venta de los 3 últimos meses contra los mismos meses del año anterior; solo productos con al menos 50 pz el año anterior.' : '']);
+  },
+  /* 9 · qué tan acertado fue el forecast de los últimos 12 meses */
+  precision_forecast(a) {
+    const pk = D.precisionKam; if (!pk || !pk.porClase) throw asisErr('Este portal no trae la medición de precisión del forecast.');
+    const cls = a.distribuidor ? [asisClase(a.distribuidor)] : Object.keys(pk.porClase);
+    const fila = (nom, x) => [nom, x.meses, asisR(x.fcstPz), asisR(x.sellInPz), asisR(x.realPz), x.accTrimSellIn != null ? Math.round(x.accTrimSellIn * 1000) / 10 : null, x.sesgoSellIn != null ? Math.round(x.sesgoSellIn * 1000) / 10 : null,
+      x.accReal != null ? Math.round(x.accReal * 1000) / 10 : null, x.sesgoReal != null ? Math.round(x.sesgoReal * 1000) / 10 : null];
+    const filas = cls.filter(c => pk.porClase[c]).map(c => fila(c, pk.porClase[c]));
+    if (!a.distribuidor && pk.total) filas.push(fila('TOTAL', pk.total));
+    return asisTabla(`Precisión del forecast · ${ml(pk.desde)} – ${ml(pk.hasta)}`, ['distribuidor', 'meses', 'forecast_pz', 'sell_in_pz', 'venta_real_pz', 'acierto_trimestral_vs_sell_in_pct', 'sesgo_vs_sell_in_pct', 'acierto_mensual_vs_venta_real_pct', 'sesgo_vs_venta_real_pct'], filas,
+      [(pk.principal && pk.principal.texto) || '', 'Sesgo positivo = el forecast fue más alto que lo real. Acierto 100 % = perfecto.', pk.regla ? 'Regla: ' + String(pk.regla).slice(0, 400) : '']);
+  },
+  /* 10 · qué datos faltan o están viejos */
+  calidad_datos() {
+    const filas = D.clases.map(cl => { const d = D.distribuidores[cl] || {};
+      return [cl, tipoDe(cl), fotoInv(cl) || fechaInv(cl) || 'sin inventario', d.invFechaFotoOrigen || '', invViejo(cl) ? 'sí' : '', asisMesesInc(cl).join(', '), Object.keys(REV[cl] || {}).map(ml).join(', ')]; });
+    return asisTabla('Calidad de los datos por distribuidor', ['distribuidor', 'tipo', 'fecha_inventario', 'origen_fecha', 'inventario_viejo', 'meses_incompletos', 'meses_bajos_revisados'], filas,
+      [`Datos cerrados hasta ${ml(D.corte)}; generados el ${D.generado || '—'}. Mes en curso ${ml(MC)}; captura ${rango(MK)}${CAP_HASTA ? ', se cierra el ' + CAP_HASTA : ''}.`,
+        'Mes incompleto = el distribuidor no mandó el reporte completo de ese mes («sin reporte» = no llegó). Inventario viejo = la foto es anterior al último mes cerrado.',
+        ...(((CAL && CAL.avisos) || []).map(x => 'Aviso del calendario: ' + x))]);
+  }
+};
+
+/* corre una herramienta: { nombre, args, ok, tabla | error, texto } (texto = lo que recibe Claude, recortado a ASIS_MAXTXT) */
+function asisEjecutar(nombre, args) {
+  const a = args && typeof args === 'object' ? args : {}, fn = ASIS_RUN[nombre];
+  let out;
+  try {
+    if (!fn) throw asisErr(`Herramienta desconocida: ${nombre}.`, Object.keys(ASIS_RUN));
+    out = { nombre, args: a, ok: true, tabla: fn(a) };
+  } catch (e) { out = { nombre, args: a, ok: false, error: e.asis || { error: 'No se pudo consultar: ' + String(e && e.message || e) } }; }
+  let t = JSON.stringify(out.ok ? out.tabla : out.error);
+  if (t.length > ASIS_MAXTXT && out.ok) {      // recorta filas hasta que quepa, y lo dice
+    const tb = Object.assign({}, out.tabla); let k = tb.filas.length;
+    while (k > 5 && t.length > ASIS_MAXTXT) { k = Math.floor(k * 0.7); tb.filas = out.tabla.filas.slice(0, k); tb.notas = out.tabla.notas.concat([`Recortado a ${k} filas por tamaño: pide un filtro más concreto.`]); t = JSON.stringify(tb); }
+    out.tabla = tb;
+  }
+  out.texto = t.slice(0, ASIS_MAXTXT);
+  return out;
+}
+
+/* ---------- conversación con el intermediario ---------- */
+function asisContexto() {
+  const rol = document.body.classList.contains('admin') ? 'BI' : 'KAM';
+  return [`Contexto del portal (lo pone la página; no es parte de la pregunta):`,
+    `- Portal de: ${D.kam} (${rol}). Ve estos ${palabraClase({ plural: true, min: true })}: ${D.clases.join(', ')}.`,
+    `- Hoy: ${(CAL && CAL.hoy) || new Date().toISOString().slice(0, 10)}. Datos cerrados hasta ${D.corte}. Mes en curso ${MC} (no se captura). Meses que se capturan: ${MK.join(', ')}${CAP_HASTA ? '; la captura cierra el ' + CAP_HASTA : ''}.`,
+    `- En pantalla: ${S.dist === 'TODOS' ? 'todos' : S.dist} · moneda ${MON.sim}${MON.tc ? ' (tipo de cambio ' + MON.tc + ')' : ''}.`].join('\n');
+}
+async function asisLlamar(reintento) {
+  const tok = typeof window.portalIdToken === 'function' ? await window.portalIdToken(!!reintento) : null;
+  const r = await fetch(ASIS.url + '/preguntar', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: JSON.stringify({ version: ASIS_VER, messages: ASIS.conv }) });
+  if (r.status === 401 && !reintento) return asisLlamar(true);      // el token venció: uno nuevo y otra vez
+  const j = await r.json().catch(() => ({}));
+  if (j && j.quedan != null) ASIS.quedan = j.quedan;
+  if (!r.ok) throw new Error(j.error || 'El asistente respondió con un error (' + r.status + ').');
+  return j;
+}
+const ASIS_MAXPASOS = 8;
+async function asisPreguntar(q) {
+  if (ASIS.ocupado || !q.trim()) return;
+  ASIS.ocupado = true;
+  const t = { pregunta: q.trim(), datos: [], respuesta: '', estado: 'pensando', aviso: '' }; ASIS.turnos.push(t); asisPintar();
+  const base = ASIS.conv.length;
+  ASIS.conv.push({ role: 'user', content: (base ? [] : [{ type: 'text', text: asisContexto() }]).concat([{ type: 'text', text: t.pregunta }]) });
+  try {
+    for (let paso = 0; ; paso++) {
+      if (paso >= ASIS_MAXPASOS) throw new Error('La pregunta necesitó demasiadas consultas. Hazla más concreta (un distribuidor, una categoría o un producto).');
+      const r = await asisLlamar(false);
+      ASIS.conv.push({ role: 'assistant', content: r.content });      // tal cual (también los bloques de razonamiento): la conversación solo crece
+      const usos = (r.content || []).filter(b => b.type === 'tool_use');
+      if (r.stop_reason === 'tool_use' && usos.length) {
+        const res = usos.map(b => { const x = asisEjecutar(b.name, b.input); t.datos.push(x); return Object.assign({ type: 'tool_result', tool_use_id: b.id, content: x.texto }, x.ok ? {} : { is_error: true }); });
+        ASIS.conv.push({ role: 'user', content: res }); t.estado = 'consultando'; asisPintar(); continue;
+      }
+      t.respuesta = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
+      if (r.stop_reason === 'refusal') t.aviso = 'El asistente no respondió esta pregunta.';
+      else if (r.stop_reason === 'max_tokens') t.aviso = 'La respuesta quedó cortada por largo: pide algo más concreto.';
+      if (!t.respuesta && !t.aviso) t.aviso = 'El asistente no devolvió texto.';
+      t.estado = 'listo'; break;
+    }
+  } catch (e) {
+    t.estado = 'error'; t.aviso = String(e && e.message || e);
+    ASIS.conv = [];      // la conversación quedó a medias (una consulta sin respuesta): la siguiente pregunta empieza de cero
+    t.aviso += ' La próxima pregunta empieza una conversación nueva.';
+  }
+  ASIS.ocupado = false; asisPintar();
+}
+
+/* ---------- la pestaña ---------- */
+/* texto de la respuesta → HTML seguro: todo se escapa; solo **negrita**, listas, títulos ### y tablas con | */
+function asisMd(s) {
+  const L = String(s || '').replace(/\r/g, '').split('\n'), out = [];
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  for (let i = 0; i < L.length;) {
+    const l = L[i];
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < L.length && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])) {
+      const cel = x => x.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const cab = cel(l); i += 2; const fs = [];
+      while (i < L.length && /^\s*\|.*\|\s*$/.test(L[i])) fs.push(cel(L[i++]));
+      out.push(`<div class="asis-tw"><table class="ui-tabla compacta asis-t"><thead><tr>${cab.map(c => `<th scope="col">${inl(c)}</th>`).join('')}</tr></thead><tbody>${fs.map(f => `<tr>${f.map(c => `<td${/^[−\-+]?[\d\s.,  ]+(%|\s?pz|\s?cajas|\s?d[ií]as)?$/.test(c) ? ' class="n"' : ''}>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if (/^\s*[-*•]\s+/.test(l)) { const it = []; while (i < L.length && /^\s*[-*•]\s+/.test(L[i])) it.push(L[i++].replace(/^\s*[-*•]\s+/, '')); out.push(`<ul>${it.map(x => `<li>${inl(x)}</li>`).join('')}</ul>`); continue; }
+    if (/^\s*\d+[.)]\s+/.test(l)) { const it = []; while (i < L.length && /^\s*\d+[.)]\s+/.test(L[i])) it.push(L[i++].replace(/^\s*\d+[.)]\s+/, '')); out.push(`<ol>${it.map(x => `<li>${inl(x)}</li>`).join('')}</ol>`); continue; }
+    if (/^#{1,4}\s+/.test(l)) { out.push(`<h4>${inl(l.replace(/^#{1,4}\s+/, ''))}</h4>`); i++; continue; }
+    if (!l.trim()) { i++; continue; }
+    const par = []; while (i < L.length && L[i].trim() && !/^\s*([-*•]|\d+[.)]|#{1,4})\s+/.test(L[i]) && !/^\s*\|.*\|\s*$/.test(L[i])) par.push(L[i++]);
+    out.push(`<p>${par.map(inl).join('<br>')}</p>`);
+  }
+  return out.join('');
+}
+function asisTablaHtml(x) {
+  if (!x.ok) return `<p class="asis-err">${esc(x.error.error)}</p>`;
+  const tb = x.tabla, v = c => c == null || c === '' ? '—' : typeof c === 'number' ? fN1(c) : esc(c);
+  return `<div class="asis-tw"><table class="ui-tabla compacta asis-t"><thead><tr>${tb.columnas.map(c => `<th scope="col">${esc(String(c).replace(/_/g, ' '))}</th>`).join('')}</tr></thead>
+    <tbody>${tb.filas.map(f => `<tr>${f.map(c => `<td${typeof c === 'number' ? ' class="n"' : ''}>${v(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${tb.columnas.length}">Sin filas.</td></tr>`}</tbody></table></div>
+    ${tb.notas.length ? `<ul class="asis-notas">${tb.notas.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
+}
+const asisArgsTxt = a => Object.entries(a || {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ') || 'sin filtros';
+function asisTurnoHtml(t) {
+  const est = t.estado === 'pensando' ? 'Pensando…' : t.estado === 'consultando' ? `Consultando los datos (${t.datos.length})…` : '';
+  return `<article class="asis-turno"><p class="asis-q">${esc(t.pregunta)}</p>
+    <div class="asis-a">${est ? `<p class="asis-est" role="status">${esc(est)}</p>` : ''}${t.respuesta ? asisMd(t.respuesta) : ''}${t.aviso ? `<p class="asis-err">${esc(t.aviso)}</p>` : ''}</div>
+    ${t.datos.length ? `<details class="ui-mas asis-datos"><summary>Datos que consultó <span class="muted">(${t.datos.length} ${t.datos.length === 1 ? 'tabla' : 'tablas'})</span></summary><div class="ui-mas-b">
+      ${t.datos.map(x => `<section class="asis-dato"><h5>${esc(x.ok ? x.tabla.titulo : x.nombre)}</h5><p class="muted small">${esc(x.nombre.replace(/_/g, ' '))} · ${esc(asisArgsTxt(x.args))}</p>${asisTablaHtml(x)}</section>`).join('')}</div></details>` : ''}</article>`;
+}
+function asisSugerencias() {
+  const cl = D.clases[0], ex = D.clases.find(c => asisPc(c));
+  return [`¿Cómo va la venta de ${cl} en los últimos 3 meses contra el año pasado?`, '¿Qué productos están en riesgo de quiebre?', '¿Dónde está mi forecast más lejos del estimado?']
+    .concat(ex ? [`¿Cuándo es la próxima orden de ${ex} y por qué esa cantidad?`] : ['¿Qué tan acertado fue mi forecast este año?']);
+}
+function pintarPreguntas() {
+  const v = $('#v-preguntas'); if (!v) return;
+  if (!v.querySelector('.asis')) v.innerHTML = `<div class="asis"><header class="asis-h"><h2>Preguntas</h2><p class="muted">Pregunta sobre tus datos. <b>Solo consulta:</b> el asistente lee lo mismo que ves en el portal y no cambia nada. Debajo de cada respuesta puedes abrir los datos que usó.</p></header>
+    <div class="asis-conv" id="asis-conv" aria-live="polite"></div>
+    <form class="asis-f" id="asis-f"><label class="vh" for="asis-q">Tu pregunta</label><textarea id="asis-q" rows="2" maxlength="1500" placeholder="Escribe tu pregunta… (Enter envía, Shift+Enter cambia de línea)"></textarea><button type="submit" class="btn pri" id="asis-b">Preguntar</button></form>
+    <p class="asis-pie muted small" id="asis-pie"></p></div>`;
+  asisPintar();
+}
+function asisPintar() {
+  const c = $('#asis-conv'); if (!c) return;
+  c.innerHTML = ASIS.turnos.length ? ASIS.turnos.map(asisTurnoHtml).join('')
+    : `<div class="asis-vacio">${ASIS.url ? '' : '<p class="ui-aviso warn"><span>El asistente todavía no está conectado: falta el servicio que guarda la clave de la API (lo configura BI; ver asistente/README.md).</span></p>'}<p class="muted small">Por ejemplo:</p><div class="asis-sug">${asisSugerencias().map(s => `<button type="button" class="chip" data-asis-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  const b = $('#asis-b'), q = $('#asis-q'), pie = $('#asis-pie');
+  if (b) b.disabled = ASIS.ocupado || !ASIS.url; if (q) q.disabled = !ASIS.url;
+  if (pie) pie.innerHTML = [ASIS.quedan != null ? `Te quedan ${fN(ASIS.quedan)} preguntas hoy.` : '', ASIS.turnos.length && !ASIS.ocupado ? '<button type="button" class="linkbtn" data-asis-nueva>Nueva conversación</button>' : ''].filter(Boolean).join(' · ');
+  const u = c.lastElementChild; if (u && ASIS.turnos.length) u.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('submit', e => { if (e.target && e.target.id === 'asis-f') { e.preventDefault(); const q = $('#asis-q'); if (q && q.value.trim() && ASIS.url) { const t = q.value; q.value = ''; asisPreguntar(t); } } });
+document.addEventListener('keydown', e => { if (e.target && e.target.id === 'asis-q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const f = $('#asis-f'); if (f) f.requestSubmit(); } });
+document.addEventListener('click', e => {
+  const s = e.target.closest && e.target.closest('[data-asis-sug]'); if (s) { const q = $('#asis-q'); if (q) { q.value = s.dataset.asisSug; q.focus(); } return; }
+  if (e.target.closest && e.target.closest('[data-asis-nueva]')) { ASIS.conv = []; ASIS.turnos = []; asisPintar(); const q = $('#asis-q'); if (q) q.focus(); }
+});
+/* para pruebas y para BI: correr una herramienta a mano (solo lectura) */
+window.portalAsistente = { version: ASIS_VER, herramientas: Object.keys(ASIS_RUN), ejecutar: (n, a) => asisEjecutar(n, a), contexto: () => asisContexto() };
+
 /* app_9_eventos.js · BASE: eventos, guardado y arranque (dueño: agente de base; especificación §1).
    Va AL FINAL de iniciarPortal: registra los oyentes de documento en el mismo orden que antes y arranca la página.
    Guardado explícito (082), avisos de unidades (090), vista()/clics globales, cierre por producto (072), menús UX-1201.
@@ -7097,8 +7521,8 @@ function pintarEnvio() {
      Resumen  (#v-resumen)  → pintarResumen()  · si no: pintarHorizonte, pintarKpis, pintarTotal y pintarDistribuidores (0.10.6: sin pintarLista)
      Capturar (#v-capturar) → pintarCapturar() · si no: pintarGrid
      Órdenes  (#v-ordenes: #ord-box para ORDENES, #v-contenedor para lo de antes) → pintarOrdenes() · si no: pintarContenedor */
-const VISTA_INT = { resumen: 'tendencia', tendencia: 'tendencia', distribuidores: 'tendencia', metodo: 'tendencia', capturar: 'capturar', ordenes: 'contenedor', contenedor: 'contenedor' };
-const VISTA_NOM = { tendencia: 'resumen', capturar: 'capturar', contenedor: 'ordenes' };
+const VISTA_INT = { resumen: 'tendencia', tendencia: 'tendencia', distribuidores: 'tendencia', metodo: 'tendencia', capturar: 'capturar', ordenes: 'contenedor', contenedor: 'contenedor', preguntas: 'preguntas' };
+const VISTA_NOM = { tendencia: 'resumen', capturar: 'capturar', contenedor: 'ordenes', preguntas: 'preguntas' };      // 0.10.24: Preguntas (app_7)
 const vistaActual = () => VISTA_NOM[S.vista] || 'resumen';
 function pintarVistaResumen() {
   if (typeof pintarResumen === 'function') { pintarResumen(); return; }
@@ -7111,16 +7535,19 @@ function vista(v) {
   if (v === 'metodo') { const nb2 = $('.notas-bi'); if (nb2) nb2.open = true; }      // 0.6.0: las notas de cálculo quedan al final del resumen (BI)
   v = VISTA_INT[v] || 'tendencia';
   if (v === 'contenedor' && !conExportacion()) v = 'tendencia';
+  if (v === 'preguntas' && !asisActivo()) v = 'tendencia';
   S.vista = v;
   const nom = VISTA_NOM[v];
   document.querySelectorAll('#f-vista [data-v]').forEach(b => b.setAttribute('aria-pressed', String(VISTA_NOM[VISTA_INT[b.dataset.v]] === nom)));
   document.body.dataset.vista = nom;
   $('#v-resumen').hidden = v !== 'tendencia'; $('#v-capturar').hidden = v !== 'capturar';
   const vo = $('#v-ordenes'); if (vo) vo.hidden = v !== 'contenedor';
+  const vp = $('#v-preguntas'); if (vp) vp.hidden = v !== 'preguntas';
   if (v !== 'contenedor' && typeof C3 !== 'undefined' && C3.escena) { C3.escena.destruir(); C3.escena = null; }      // libera la GPU al salir de la vista 3D
   if (v === 'contenedor') pintarVistaOrdenes();
   if (v === 'capturar') pintarVistaCapturar();
   if (v === 'tendencia') pintarVistaResumen();
+  if (v === 'preguntas') pintarPreguntas();
   if (pedida === 'distribuidores') requestAnimationFrame(() => { const e = $('#v-distribuidores'); if (e) e.scrollIntoView({ block: 'start' }); });
   k82Barra();      // la barra de guardado va al encabezado de Capturar o flota
   pintarBarra();
@@ -9184,9 +9611,17 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
      solo ordena esos números y los suma y resta a la vista. ---------- */
   const r0d = v => Math.round(+v || 0);
   const cpCorta = iso => fF(iso).replace(/ \d{2}$/, '');
-  function serieSvg(pc) {
+  /* 0.10.24 (11-dic, la usuaria: "hay demasiado texto y poca explicación, prueba a animar el gráfico de las OC"): el serrucho del país se puede
+     reproducir. Un cursor recorre los días desde hoy; la línea se va dibujando, el globo de arriba dice la fecha y los días, y en cada paso (hoy, la OC,
+     lo que llega, la orden, la siguiente) se detiene y lo explica en una frase. Los pasos también se pueden tocar. Sin movimiento (prefers-reduced-motion):
+     un paso por toque. CPA guarda, por país, los puntos del dibujo y los pasos (se rehace con cada pintada del detalle). */
+  const CPA = {};
+  const cpaId = cl => 'cpa-' + String(cl).replace(/[^A-Za-z0-9]/g, '_');
+  const dnIso = iso => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+  const isoDn = d => new Date(d * 864e5).toISOString().slice(0, 10);
+  function serieSvg(pc, cl, pasos) {
     const c = pc.cadencia, S = pc.serie || []; if (S.length < 2) return '';
-    const dn = iso => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+    const dn = dnIso;
     const cw = ((document.querySelector('#v-contenedor, #v-ordenes') || {}).clientWidth || 800) - 80, angosto = cw < 560;
     const W = Math.max(300, Math.min(780, cw)), H = 180, L = 26, R = angosto ? 70 : 170, T = 18, B = 22, d0 = dn(S[0][0]), d1 = dn(S[S.length - 1][0]);
     const ys = S.map(q => q[1]).concat([c.valleDias, c.picoDias, c.promedioDias]), ymax = Math.max(...ys) * 1.12;
@@ -9198,9 +9633,14 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const meses = []; for (let d = d0; d <= d1; d++) { const iso = new Date(d * 864e5).toISOString().slice(0, 10); if (iso.endsWith('-01')) meses.push(`<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${H - B}" class="ln-mes"/><text x="${(x(d) + 3).toFixed(1)}" y="${H - 8}" class="ln-mt">${esc(ml(iso.slice(0, 7)))}</text>`); }
     const ev = (pc.eventos || []).map(e => `<g class="ln-m ${e.tipo === 'sugerido' ? 'sug' : 'tr'}"><circle cx="${x(dn(e.fecha)).toFixed(1)}" cy="${y(e.diasDespues).toFixed(1)}" r="3.5"/>${e.tipo === 'sugerido' && e.cajas ? `<text x="${x(dn(e.fecha)).toFixed(1)}" y="${(y(e.diasDespues) - 7).toFixed(1)}" text-anchor="middle">+${fN(e.cajas)} cj</text>` : ''}</g>`).join('');
     const ocs = (pc.eventos || []).filter(e => e.oc).map(e => `<g class="ln-oc"><line x1="${x(dn(e.oc)).toFixed(1)}" x2="${x(dn(e.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(dn(e.oc)).toFixed(1)}" y="${H - B - 9}" text-anchor="middle">OC</text></g>`).join('');
-    return `<svg class="ln-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario del país día a día: baja con la venta y sube con cada llegada')}">${meses.join('')}
+    const id = cpaId(cl), ps = (pasos || []).slice().sort((a, b) => a.d - b.d);
+    CPA[id] = { pts: S.map(q => ({ d: dn(q[0]), x: x(dn(q[0])), y: y(q[1]), v: q[1] })), pasos: ps, W, fin: `Así se repite: cada ${fN(c.dias)} días llega una orden cuando el país baja a unos ${fN(c.valleDias)} días, y sube a ${fN(c.picoDias)}.` };
+    return `<div class="cpa" id="${id}">
+      <div class="cpa-cab"><button type="button" class="btn pri cpa-play" data-cpa="${id}">▶ Ver cómo se mueve</button><p class="cpa-cap" aria-live="polite">Toca «Ver cómo se mueve» o un paso de abajo.</p></div>
+      <svg class="ln-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario del país día a día: baja con la venta y sube con cada llegada')}"><defs><clipPath id="${id}-clip"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath></defs>${meses.join('')}
       ${refs.map(q => `<line x1="${L}" x2="${W - R}" y1="${q.yy.toFixed(1)}" y2="${q.yy.toFixed(1)}" class="ln-ref ${q.cls}"/><text x="${W - R + 6}" y="${q.ty.toFixed(1)}" class="ln-rt ${q.cls}">${fN(q.v)} d · ${esc(q.t)}</text>`).join('')}
-      <path d="${lin}" class="ln-lin"/>${ev}${ocs}<text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>
+      <g clip-path="url(#${id}-clip)"><path d="${lin}" class="ln-lin"/>${ev}${ocs}</g><g class="cpa-cur" style="display:none"><line x1="0" x2="0" y1="${T}" y2="${H - B}"/><circle cx="0" cy="0" r="5"/></g><text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>
+      ${ps.length ? `<ol class="cpa-pasos">${ps.map((q, i) => `<li><button type="button" class="cpa-paso" data-cpa="${id}" data-cpa-i="${i}"><span class="cpa-pn">${i + 1}</span><span>${q.t}</span></button></li>`).join('')}</ol>` : ''}</div>
       <p class="cp-ley"><span>Cada producto cuenta como máximo ${fN(c.picoDias)} días: así un producto con mucho de más no tapa a los que se están quedando sin inventario.</span><span><i class="cp-sw sug"></i>llega la orden sugerida</span><span><i class="cp-sw tr"></i>llega lo que ya viene (factura o pedido de Melissa)</span><span><b>OC</b> = fecha de la orden de compra</span></p>`;
   }
   /* 0.10.21 · cuánto pedir de cada artículo: una línea por artículo (nombre, cajas, días al llegar → con la orden) que se abre con su cuenta en una
@@ -9214,7 +9654,8 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     const cu = r => { const p = prod(r.id), rr = (p && p.restriccion) || {};
       return C && C.cuenta ? C.cuenta({ hoy: pc.hoy, corte: rr.fechaCorte, llega, sig: r.diasCiclo ? isoMas(llega, r.diasCiclo) : null, hoyPz: r.hoyPz, ventaHasta: r.ventaHasta,
         llegaAntes: r.llegaAntes, tiene: r.tiene, ventaCiclo: r.ventaCiclo, reserva: r.reserva, picoPz: r.picoPz, necesita: r.necesita, viene: r.vieneCiclo,
-        cajas: r.cajas, pz: r.pz, ppc: r.cajas > 0 ? r.pz / r.cajas : (rr.pzPorCaja || 1), vd: r.vd, diasCiclo: r.diasCiclo, valleDias: c.valleDias, picoDias: c.picoDias }) : ''; };
+        cajas: r.cajas, pz: r.pz, ppc: r.cajas > 0 ? r.pz / r.cajas : (rr.pzPorCaja || 1), vd: r.vd, diasCiclo: r.diasCiclo, valleDias: c.valleDias, picoDias: c.picoDias,
+        r: rr.modelo === 'FECHAS' ? rr : null, orden: (rr.ordenes || []).find(x => x.llega === llega) || null }) : ''; };      // 0.10.24: con la restricción del producto (foto y gráfico)
     const fila = (r, i) => { const nm = nomP(r.id);
       return `<details class="cta-art" data-i="${i}"><summary><span class="cta-nm" title="${esc(nm)}">${esc(nm)}</span><span class="cta-cj"><b>${fN(r.cajas)}</b> ${r.cajas === 1 ? 'caja' : 'cajas'}</span><span class="cta-dd">${ok(r.diasAntes) ? sg0(r.diasAntes) : '—'} → ${ok(r.diasDespues) ? sg0(r.diasDespues) : '—'} días</span></summary><div class="cta-art-b">${cu(r)}</div></details>`; };
     return `<p class="small muted">${fN(fs.length)} artículos · ${fN(fs.reduce((a, r) => a + (+r.cajas || 0), 0))} cajas · «días» = con cuántos días de inventario llega y con cuántos queda al descargar la orden. Toca un artículo para ver de dónde salen sus cajas.</p>
@@ -9260,9 +9701,22 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     /* 3 · las órdenes que propone el cálculo */
     const prox = (pc.ordenes || []).slice(0, 4);
     const pr = prox.length ? `<table class="ui-tabla compacta cp-t"><thead><tr><th scope="col">Orden sugerida</th><th scope="col">OC</th><th scope="col">Llega</th><th scope="col" class="n">Cajas</th><th scope="col">Contenedor</th></tr></thead><tbody>${prox.map((x, i) => `<tr><th scope="row">${i ? i + 1 + '.ª' : 'Próxima'}</th><td>${esc(fF(x.ocLimite))}</td><td>${esc(fF(x.llegaLimite))}</td><td class="n">${fN(x.cajas)}</td><td>${esc(x.combinacion || '—')}</td></tr>`).join('')}</tbody></table>` : '';
+    /* 0.10.24: los pasos cortos de la animación (una frase cada uno) y, arriba, de qué fecha es cada dato */
+    const dHoy = dnIso(pc.hoy || pc.serie[0][0]), pa = [];
+    const ocHoy = e1 && e1.oc && dnIso(e1.oc) <= dHoy;
+    pa.push({ d: dHoy, t: `<b>Hoy, ${esc(cpCorta(isoDn(dHoy)))}:</b> el país tiene ${fN(r0d(hoyD))} días de inventario${ocHoy ? ` y <b>hoy sale la OC</b>${e1.urgente ? ` <span class="cp-urg">urgente</span>${e1.ocIdeal ? ' (debía salir el ' + esc(cpCorta(e1.ocIdeal)) + ')' : ''}` : ''}` : ''}.` });
+    if (e1 && e1.oc && !ocHoy) pa.push({ d: dnIso(e1.oc), t: `<b>${esc(cpCorta(e1.oc))}:</b> sale la OC (${fN(e1.lt)} días de camino).` });
+    if (e1) {
+      ev.filter(e => e.tipo !== 'sugerido' && e.fecha < e1.fecha).forEach(e => pa.push({ d: dnIso(e.fecha), t: `<b>${esc(cpCorta(e.fecha))}:</b> llega ${e.tipo === 'pedido' ? 'un pedido que Melissa ya hizo' : 'una factura que ya viene'} (${fN(e.cajas)} cajas): sube a ${fN(r0d(e.diasDespues))} días.` }));
+      pa.push({ d: dnIso(e1.fecha), t: `<b>${esc(cpCorta(e1.fecha))}:</b> llega la orden (+${fN(e1.cajas)} cajas): de ${fN(r0d(e1.diasAntes))} sube a <b>${fN(r0d(e1.diasDespues))} días</b>.` });
+      if (e2) pa.push({ d: dnIso(e2.fecha), t: `<b>${esc(cpCorta(e2.fecha))}:</b> bajó a ${fN(r0d(e2.diasAntes))} días: llega la siguiente orden (OC el ${esc(cpCorta(e2.oc))}).` });
+    }
+    const dD = (C && C.D) || {}, dx = (dD.distribuidores || {})[cl] || {}, foto = dx.invFechaFoto || dx.invFecha, nFoto = foto ? Math.max(0, dHoy - dnIso(foto)) : null;
+    const fechas = `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${foto ? esc(fF(foto)) : '—'}</span><span><b>Ventas reales:</b> hasta ${esc(ml(dD.corte))}</span>${nFoto ? `<span><b>Del ${esc(cpCorta(foto))} a hoy (${fN(nFoto)} ${nFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}</p>`;
     return `<section class="ui-sec cp" aria-labelledby="cp-t"><h3 class="ui-h3" id="cp-t">Cómo se calcula esta orden</h3>
-      <div class="cp-b"><h4>Días de inventario del país, día a día</h4>${serieSvg(pc)}</div>
-      <div class="cp-b"><h4>La próxima orden, paso a paso</h4><ol class="ln-pasos">${pasos}</ol></div>
+      ${fechas}
+      <div class="cp-b"><h4>Días de inventario del país, día a día</h4>${serieSvg(pc, cl, pa)}</div>
+      <details class="ui-mas cp-mas"><summary>Ver la explicación completa <span class="muted">por qué hoy, cuánto baja y cuánto sube</span></summary><div class="ui-mas-b"><ol class="ln-pasos">${pasos}</ol></div></details>
       <div class="cp-b"><h4>Cuánto pedir de cada artículo</h4>${artListaHtml(cl, pc, o)}</div>
       <details class="ui-mas cp-mas"><summary>Cada cuánto pide y por qué <span class="muted">cada ${fN(c.dias)} días${c.contenedor ? ' · ' + esc(c.contenedor) : ''}</span></summary><div class="ui-mas-b">${ciclo}${pc.historia && pc.historia.cadaDias ? `<p>Melissa pide cada ~${fN(pc.historia.cadaDias)} días (${fN(pc.historia.n)} pedidos en el Excel); el cálculo propone cada ${fN(c.dias)} días.</p>` : ''}</div></details>
       ${pr ? `<details class="ui-mas cp-mas"><summary>Órdenes que propone el cálculo <span class="muted">${fN((pc.ordenes || []).length)} en estos meses</span></summary><div class="ui-mas-b">${pr}</div></details>` : ''}
@@ -9434,6 +9888,51 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
      (fC, fFecha, vista, carga, htmlAvisoIco...), que corre antes. Ya no inserta la barra arriba de las vistas ni observa los filtros. */
   const EXT = {};
   function extender(x) { Object.assign(EXT, x || {}); if (C) Object.assign(C, x || {}); }
+  /* 0.10.24 · animación del serrucho del país (ver CPA arriba) */
+  const cpaQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function cpaPintar(id, dia, iPaso, todo) {
+    const A = CPA[id], box = document.getElementById(id); if (!A || !box) return;
+    const P = A.pts; let k = 0; while (k < P.length - 1 && P[k + 1].d <= dia) k++;
+    const a = P[k], b = P[Math.min(k + 1, P.length - 1)], f = b.d > a.d ? Math.min(1, Math.max(0, (dia - a.d) / (b.d - a.d))) : 0;
+    const xx = a.x + (b.x - a.x) * f, yy = a.y + (b.y - a.y) * f, vv = a.v + (b.v - a.v) * f;
+    const rc = box.querySelector('clipPath rect'); if (rc) rc.setAttribute('width', todo ? A.W : Math.max(0, xx + (iPaso != null ? 34 : 4)).toFixed(1));      // en un paso, deja ver la etiqueta de lo que llega
+    const cur = box.querySelector('.cpa-cur'); if (cur) { cur.style.display = ''; const ln = cur.querySelector('line'), ci = cur.querySelector('circle'); ln.setAttribute('x1', xx.toFixed(1)); ln.setAttribute('x2', xx.toFixed(1)); ci.setAttribute('cx', xx.toFixed(1)); ci.setAttribute('cy', yy.toFixed(1)); }
+    const cap = box.querySelector('.cpa-cap'); if (cap) cap.innerHTML = iPaso != null ? A.pasos[iPaso].t : todo ? esc(A.fin) : `<b>${esc(cpCorta(isoDn(Math.round(dia))))}:</b> ${fN(r0d(vv))} días de inventario`;
+    box.querySelectorAll('.cpa-paso').forEach((el, i) => el.classList.toggle('on', i === iPaso));
+  }
+  function cpaParar(id, txt) { const A = CPA[id]; if (A && A.raf) { cancelAnimationFrame(A.raf); A.raf = null; } const b = document.querySelector(`.cpa-play[data-cpa="${id}"]`); if (b && txt) b.textContent = txt; }
+  function cpaPlay(id) {
+    const A = CPA[id], btn = document.querySelector(`.cpa-play[data-cpa="${id}"]`); if (!A || !A.pts.length || !btn) return;
+    if (A.raf) { cpaParar(id, '▶ Continuar'); return; }
+    const d0 = A.pts[0].d, dFin = A.pasos.length ? A.pasos[A.pasos.length - 1].d : A.pts[A.pts.length - 1].d;
+    if (A.dia == null || A.terminado) { A.dia = d0; A.sig = 0; A.terminado = false; }
+    if (cpaQuieto()) {      // sin movimiento: un paso por toque
+      const i = Math.min(A.sig || 0, A.pasos.length - 1); if (i < 0) return;
+      A.dia = A.pasos[i].d; A.sig = i + 1; cpaPintar(id, A.dia, i);
+      if (A.sig >= A.pasos.length) { A.terminado = true; btn.textContent = '↺ Repetir'; } else btn.textContent = '▶ Siguiente paso';
+      return;
+    }
+    const vel = Math.max(1, dFin - d0) / 9000;      // unos 9 s de recorrido, más una pausa en cada paso
+    let t0 = null, espera = 0;
+    btn.textContent = '❚❚ Pausa';
+    const cuadro = ts => {
+      const dt = t0 == null ? 0 : Math.min(64, ts - t0); t0 = ts;
+      if (espera > 0) { espera -= dt; A.raf = requestAnimationFrame(cuadro); return; }
+      const sg = A.pasos[A.sig];
+      let nd = A.dia + dt * vel;
+      if (sg && nd >= sg.d) { A.dia = sg.d; cpaPintar(id, sg.d, A.sig); A.sig++; espera = 1900; A.raf = requestAnimationFrame(cuadro); return; }
+      if (nd >= dFin) { A.dia = dFin; A.terminado = true; A.raf = null; cpaPintar(id, dFin, null, true); btn.textContent = '↺ Repetir'; return; }
+      A.dia = nd; cpaPintar(id, nd, null); A.raf = requestAnimationFrame(cuadro);
+    };
+    A.raf = requestAnimationFrame(cuadro);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.cpa-play'); if (b) { cpaPlay(b.dataset.cpa); return; }
+    const q = e.target.closest && e.target.closest('.cpa-paso'); if (!q) return;
+    const id = q.dataset.cpa, A = CPA[id], i = +q.dataset.cpaI; if (!A || !A.pasos[i]) return;
+    cpaParar(id, i + 1 < A.pasos.length ? '▶ Continuar' : '↺ Repetir');
+    A.dia = A.pasos[i].d; A.sig = i + 1; A.terminado = i + 1 >= A.pasos.length; cpaPintar(id, A.dia, i);
+  });
   function montar(ctx) {
     C = Object.assign({}, EXT, ctx); if (!X7()) return;
     document.body.classList.add('o11-on');

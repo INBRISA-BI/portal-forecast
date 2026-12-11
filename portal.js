@@ -74,6 +74,13 @@
     try { return (await pca.acquireTokenSilent({ scopes: SCOPES, account: cuenta })).accessToken; }
     catch (e) { await pca.acquireTokenRedirect({ scopes: SCOPES, account: cuenta }); throw e; }
   }
+  /* 0.10.24 · el asistente de preguntas (app_7_asistente.js) se identifica ante su intermediario con el token de identidad de Microsoft
+     (audiencia = esta app, firmado por Microsoft): el intermediario lo verifica antes de gastar la API. forzar = pedir uno nuevo (venció) */
+  window.portalIdToken = async forzar => {
+    if (!pca || !cuenta) return null;
+    const r = await pca.acquireTokenSilent({ scopes: SCOPES, account: cuenta, forceRefresh: !!forzar });
+    return (r && r.idToken) || null;
+  };
   async function graph(metodo, url, cuerpo, extra) {
     const h = Object.assign({ Authorization: 'Bearer ' + await token() }, cuerpo != null ? { 'Content-Type': 'application/json' } : {}, extra || {});
     const r = await fetch(url.startsWith('http') ? url : G + url, { method: metodo, headers: h, body: cuerpo });
