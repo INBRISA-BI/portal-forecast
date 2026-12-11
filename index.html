@@ -1138,20 +1138,54 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 }
 .det-sin{border:0;background:transparent;padding:0;color:var(--ink-3);font-size:var(--fs-12)}
 .det-sin b{color:var(--ink-2);font-weight:600}
-.det-fila-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:calc(-1 * var(--sp-8))}
-.det-fa-t{font-size:var(--fs-12);font-weight:600;color:var(--ink-2);margin-right:2px}
-.det-fa-sep{width:1px;height:20px;background:var(--line-2);margin:0 4px}
-#det .det-fa{min-height:30px;padding:0 10px;font-size:var(--fs-12);gap:6px}
+/* 0.10.28 (11-dic) · barra «Llenar»: cada grupo es una sola pieza con su ALCANCE escrito a la izquierda (fondo gris) y sus botones pegados
+   («Llenar ene–may 27 con» [OC sugerida] [Venta estimada] · «Solo may 27» [OC 137] [Est. 174]); los colores de siempre (▮ verde = OC sugerida,
+   ┄ morado = venta estimada). «Volver a mi formulario» en gris; azul cuando hay algo que deshacer. Antes: «Usar en toda la fila:» y botones sueltos. */
+.det-fa-w{position:relative;width:fit-content;max-width:100%;margin-top:calc(-1 * var(--sp-8))}      /* tan ancha como la barra: el aviso termina bajo «Volver a mi formulario» */
+.det-fila-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.det-fg{display:inline-flex;align-items:stretch;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.det-fg-t{display:inline-flex;align-items:center;gap:5px;padding:0 10px;background:var(--surface-2);border-right:1px solid var(--line-2);font-size:var(--fs-12);font-weight:600;color:var(--ink-2);white-space:nowrap}
+.det-fg-t small{font-size:var(--fs-11);font-weight:500;color:var(--ink-3)}
+.det-fg-t small.det-fg-no{visibility:hidden}      /* may ya tiene número: «vacío» no se ve pero guarda su lugar */
+#det .det-fa{height:30px;min-height:30px;padding:0 10px;font-size:var(--fs-12);gap:6px}
+#det .det-fg .det-fa{height:28px;min-height:28px;border:0;border-radius:0;background:var(--surface)}
+#det .det-fg .det-fa+.det-fa{border-left:1px solid var(--line)}
+#det .det-fg .det-fa:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media (hover:hover){#det .det-fg .det-fa:hover:not([aria-disabled="true"]){background:var(--surface-2)}}
 #det .det-fa svg.gl{width:auto;height:10px;stroke:none}
-#det .det-fa.txt{padding:0 6px}
+#det .det-fa.txt{padding:0 6px;color:var(--ink-3)}
+#det .det-fa.txt.det-fa-on{color:var(--accent)}
+#det .det-fa[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+/* el aviso de lo que se llenó: debajo de la barra, a la derecha (donde no hay pestañas), encima del borde de las pestañas (no empuja nada); se va solo */
+.det-fa-av{position:absolute;right:0;top:calc(100% + 4px);z-index:6;display:flex;align-items:center;gap:8px;max-width:100%;margin:0;padding:3px 10px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);box-shadow:0 4px 14px rgba(20,35,44,.12);font-size:var(--fs-12);line-height:1.4;color:var(--ink-2);white-space:nowrap}
+.det-fa-av[hidden]{display:none}
+.det-fa-av.ok{border-color:#A7D7C2;color:var(--ink)}
+.det-fa-av-i{color:#0B7A5C;font-weight:700}
+.det-fa-av-t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.det-fa-av-d{flex:none;font-size:var(--fs-12)}
+@media (prefers-reduced-motion:no-preference){.det-fa-av:not([hidden]){animation:det-fa-av .2s ease-out both}}
+@keyframes det-fa-av{from{opacity:0;translate:0 -3px}}
+/* vista previa del alcance (al pasar el mouse o enfocar un botón) y destello de lo que cambió, en la fila del producto (casillas de Capturar) */
+#grid.cx .c-m[data-det-pt="sug"],#grid.cx .c-m[data-det-pt="ult"],#grid.cx .c-m[data-det-hecho="sug"],#grid.cx .c-m[data-det-hecho="ult"]{--det-pv:#0B7A5C}
+#grid.cx .c-m[data-det-pt="est"],#grid.cx .c-m[data-det-pt="estu"],#grid.cx .c-m[data-det-hecho="est"],#grid.cx .c-m[data-det-hecho="estu"]{--det-pv:#6656C9}
+#grid.cx .c-m[data-det-pt="der"],#grid.cx .c-m[data-det-hecho="der"]{--det-pv:var(--accent)}
+#grid.cx .c-m[data-det-pt="form"],#grid.cx .c-m[data-det-hecho="form"]{--det-pv:var(--ink-3)}
+#grid.cx .c-m[data-det-prev] .inp,#grid.cx .c-m[data-det-hecho] .inp{outline:2px solid var(--det-pv,var(--accent));outline-offset:1px}
+#grid.cx .c-m[data-det-prev] .inp{color:var(--ink-3)}
+#grid.cx .c-m[data-det-prev]::before{content:attr(data-det-prev);position:absolute;top:10px;left:9px;z-index:2;height:16px;padding:0 5px;border-radius:8px;background:var(--det-pv,var(--accent));color:#fff;font-size:11px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){#grid.cx .c-m[data-det-hecho] .inp{animation:det-hecho .4s ease-out .8s both}}
+@keyframes det-hecho{to{outline-color:transparent}}
 #det .det-unid{position:static;max-width:none;margin-top:var(--sp-8);flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}
 #det .det-unid .unid-av{flex:1 1 420px;min-width:0}
 #det .det-tabla>summary{font-weight:600}
 @media (max-width:760px){
-  .det-fila-acc{margin-top:0}
-  .det-fa-t{flex:1 1 100%}
-  .det-fa-sep{display:none}
-  #det .det-fa{min-height:40px;flex:1 1 calc(50% - 6px);justify-content:center}
+  .det-fa-w{width:auto;margin-top:0}
+  .det-fg{flex:1 1 100%;flex-wrap:wrap}
+  .det-fg-t{flex:1 1 100%;padding:4px 10px;border-right:0;border-bottom:1px solid var(--line-2)}      /* el alcance arriba, los botones debajo */
+  #det .det-fg .det-fa{flex:1 1 0;justify-content:center;height:auto;min-height:40px}
+  #det .det-fila-acc>.det-fa{height:auto;min-height:40px;flex:1 1 calc(50% - 8px);justify-content:center}
+  .det-fa-av{left:0;white-space:normal}
+  #grid.cx .c-m[data-det-prev]::before{top:24px;left:6px}
 }
 
 /* ---------- 0.10.17 · detalle con pestañas (pedido de la usuaria, 10-dic: "más limpio… intuitivo y fácil de usar… cargar rápido") ----------
@@ -1173,6 +1207,20 @@ details.rs.sub>summary{font-size:var(--fs-13)}
 .det-masd>.det-s+.det-s{border-top:1px solid var(--line);padding-top:var(--sp-16)}
 .det-k-ir{display:inline-block;margin-top:2px;font-size:var(--fs-12)}
 @media (min-width:761px){.det-pan .det-kpis{border-top:0}}      /* la raya de las pestañas ya separa */
+/* 0.10.28 (11-dic) · cifras clave más bajas y delgadas: valor de 18 px, UNA línea secundaria (si no cabe, «…» y el texto completo en su globo),
+   «Ver el cálculo» junto al título; lo que salió de las tarjetas (precio de lista, meses sin forecast) va en la línea fina de abajo */
+.det-k-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-8);min-width:0}
+.det-k-h .det-k-l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.det-k-h .det-k-ir{flex:none;margin-top:0;white-space:nowrap}
+.det-kpis-pie{margin:var(--sp-4) 0 0;font-size:var(--fs-12);line-height:1.4;color:var(--ink-3)}
+@media (min-width:761px){
+  .det-k{gap:1px;padding:6px var(--sp-12) 6px 0}
+  .det-k+.det-k{padding-left:var(--sp-12)}
+  .det-k-v{font-size:18px;line-height:1.25}
+  .det-k-inv .ui-inv-d{font-size:18px}
+  .det-k-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+}
+@media (max-width:760px){.det-k-h{flex-wrap:wrap}.det-k-h .det-k-l{white-space:normal;overflow:visible}}      /* celular: «Ver el cálculo» baja de línea en vez de cortar el título */
 #det .det-pan .det-calc{padding:0;border:0;border-radius:0;background:transparent}      /* en su pestaña, sin caja propia: los 4 pasos con su raya de color son el dibujo */
 /* el comentario al pie: una línea; crece con lo que escribes (field-sizing) */
 .det-nota-pie{border-top:1px solid var(--line);padding-top:var(--sp-12)}
@@ -1586,6 +1634,31 @@ details.res-plg[open]>summary{border-bottom:1px solid var(--line);border-radius:
 /* la nota de los días ("sin regla todavía") baja a un segundo renglón también en la fila del distribuidor (antes se cortaba con "…" a 1366 px) */
 .res-arbol>tbody>tr.res-d-r>td.res-dias{white-space:normal}
 .res-arbol>tbody>tr.res-d-r>td.res-dias .ui-inv{flex-wrap:wrap;justify-content:flex-end;row-gap:0;max-width:100%}
+
+/* ---------- 0.10.28 (11-dic) · «Tus países» alineada ----------
+   La usuaria: en TRINIDAD Y TOBAGO el «!» quedaba encima de «143 días» y la fila se veía desalineada; COFACA igual. Antes cada celda se centraba
+   a su altura: con «sin regla todavía» debajo, los días subían; con el «!» la línea no cabía y el ícono quedaba solo arriba.
+   Ahora, en el país, la categoría y el producto, todas las celdas empiezan arriba con un primer renglón de 18 px: el nombre, las cifras, el «!»,
+   la barrita de días, los ▲ de «vs estimado» y la barra de avance quedan en la misma línea; lo secundario (productos, «sin regla todavía»,
+   «70 con pedido», «venta heredada de …») va debajo. El «!» va en la misma línea que la barrita y los días (app_2a › .res-dl). */
+@media (min-width:761px){
+  .res-arbol>tbody>tr:is(.res-d-r,.res-cat-r,.res-p)>:is(th,td){vertical-align:top;padding-top:5px;padding-bottom:5px;line-height:18px}
+  .res-arbol>tbody>tr.res-p>:is(th,td){padding-top:7px}
+  .res-arbol :is(.res-tg,.res-cat-b,.res-p-b){line-height:18px}
+  .res-arbol>tbody>tr>td.res-dias>.ui-inv,.res-arbol>tbody>tr>td>.res-av{display:flex;justify-content:flex-end;align-items:center;min-height:18px}
+  .res-arbol>tbody>tr>td.res-dias .ui-inv-n{flex-basis:100%;text-align:right;line-height:14px}
+  .res-dl{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;column-gap:var(--sp-8);row-gap:0;min-height:18px}
+  .res-tabla td.res-dias .res-dl>.ui-aviso-i{margin:0}
+  .res-dl>.ui-inv{display:contents}
+  .res-arbol th small.res-d-v{display:block;margin:0;padding-left:21px;line-height:1.3}
+  .res-arbol .res-p-n{height:18px}      /* el chip de avisos junto al nombre del producto (24 px) no agranda el renglón ni lo desfasa */
+  .res-arbol .res-p-n .ux-avt{min-height:20px}
+}
+@media (max-width:760px){
+  .res-tabla td.res-dias .res-dl>.ui-aviso-i{display:none}      /* en la tarjeta del celular el aviso va escrito (.res-aviso-m) */
+  .res-tabla td.res-dias .res-dl{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--sp-8);min-width:0}
+  .res-arbol th small.res-d-v{display:block;width:100%;margin:0;padding-left:21px;white-space:normal;line-height:1.3}
+}
 /* estilos_capturar.css · CAPTURAR (dueño: agente de Capturar; especificación §2.2 y §4).
    Rediseño 8-dic: grilla de captura con una retícula única (--cx-cols) y filas de 48 px (--fila-cap), encabezado fijo, tarjeta por producto en el
    celular, tooltip de la casilla, avisos (.ux-avt, .ux-avo), y la barra Guardar/Descartar (.k82-barra).
@@ -2090,6 +2163,97 @@ body.k82-hay .wrap{padding-bottom:76px}
 #grid.cx .cab .ms>.c-m{height:14px;line-height:14px;padding-top:0;padding-bottom:0;align-items:center;justify-content:flex-end}
 #grid.cx .cab .ms>.cx-mt{height:16px;line-height:13px;padding:0 0 1px;font-size:var(--fs-12);border-bottom-width:2px;align-items:flex-start;cursor:help}
 
+/* ---------- 0.10.28 (11-dic) · pedido de la usuaria sobre Capturar ----------
+   1) Leyenda «Tendencia» en tres filas ordenadas («venta real», «venta estimada», «tu forecast»): retícula ícono | texto; los tres íconos miden
+      18 × 8 (app_2b › CX_TNL_GL) y van centrados en su columna; el texto se recorta a la altura de la x (text-box) para que el centro de la línea
+      del ícono caiga en el centro de las letras. Desde 1421 px; más angosto sigue oculta (el título de la columna la explica). */
+@media (min-width:761px){#grid.cx .c-m .inp{scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--cx-hh,56px) + 56px)}}      /* al subir con el teclado la casilla no queda bajo los encabezados fijos */
+@media (min-width:1421px){
+  #grid.cx .pr,#grid.cx .k95-cat{scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--cx-hh,56px) + 72px)}      /* el encabezado de columnas mide ~66 px con la leyenda */
+  #grid.cx .c-m .inp{scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--cx-hh,56px) + 76px)}
+  #grid.cx .cab>.c-tn{padding-bottom:4px}
+  #grid.cx .cab .cx-tnl{display:grid!important;grid-template-columns:18px max-content;grid-auto-rows:10px;column-gap:6px;row-gap:2px;align-items:center;justify-items:start;margin-top:3px;font-size:var(--fs-11)!important;font-weight:500;line-height:10px;color:var(--ink-2);white-space:nowrap}
+  #grid.cx .cab .cx-tnl>.cx-tgl{justify-self:center;margin:0}
+  #grid.cx .cab .cx-tnl>span{text-box:trim-both ex alphabetic}
+}
+/* 2) La cifra de la categoría y del Total se ve entera: Venta 3M de 88 px (app_2b › cxCols; antes 80) y 4 px de relleno izquierdo en Venta 3M y
+      Estimado en todas las filas (las cifras van a la derecha: no se desalinean). 73 px de «US$689 mil» en 76 px útiles. Entre 1241 y 1420 px la
+      tendencia cede esos 8 px (80 px) y el producto no se achica. Más angosto (y como red de seguridad) la cifra baja de renglón en el espacio
+      («US$689» / «mil») en vez de cortarse; «· ene–abr» de Estimado se queda en el título para que quepa. */
+#grid.cx .cr>.c-v3,#grid.cx .cr>.c-es{padding-left:4px}
+#grid.cx :is(.cat-r,.pie)>:is(.c-v3,.c-es)>b,#grid.cx :is(.cat-r,.pie)>.c-di>small,#grid.cx :is(.cat-r,.pie)>.c-sg small{white-space:normal;line-height:1.15}
+@media (max-width:1420px) and (min-width:1241px){
+  #grid.cx{--cx-cols:36px minmax(150px,1fr) 80px 88px 100px 88px repeat(var(--cx-n,5),104px) 96px 48px!important}
+}
+@media (max-width:1240px) and (min-width:761px){
+  #grid.cx{--cx-cols:32px minmax(160px,1fr) 84px 68px 56px 76px repeat(var(--cx-n,5),88px) 84px 40px!important}      /* Venta 3M 68 px (de la tendencia): «US$8 796» no se parte */
+  #grid.cx .cr>.c-v3,#grid.cx .cr>.c-di{padding-left:2px;padding-right:4px}      /* «US$4 492» del inventario de la categoría entra en 50 px */
+  #grid.cx .cr>.c-es{padding-left:2px}
+  #grid.cx :is(.cat-r,.pie)>.c-es .cx-cmp{display:none}
+}
+@media (max-width:1080px) and (min-width:761px){
+  #grid.cx{--cx-cols:32px minmax(160px,1fr) 68px 56px 76px repeat(var(--cx-n,5),88px) 84px 40px!important}
+}
+@media (min-width:761px){      /* días enormes («30 810 d»): la barrita se achica y la cifra se lee entera (el celular tiene su regla) */
+  #grid.cx .fp>.c-di .ui-inv-b{flex:0 1 40px;min-width:12px}
+  #grid.cx .fp>.c-di .ui-inv-d{flex-shrink:0}
+}
+/*    Debajo del nombre de la categoría y del Total: «▭ 0 de 201 listos» y «tu forecast US$1,3 M» en una línea si caben, si no en dos (antes una
+      sola línea cortada con «…» que escondía tu forecast). */
+#grid.cx .c-cat .cx-cm{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:0;line-height:15px}
+#grid.cx .c-cat .cx-cmi{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/*    Debajo del nombre del producto, el país (o distribuidor) se ve entero: si no cabe, se acorta primero el código («PT-12…», completo en el
+      detalle) y solo después el país. */
+#grid.cx .cx-meta .cx-cd{flex-shrink:50;min-width:2.6em}      /* (con un factor < 1 el país casi no cedería: flex solo reparte esa fracción) */
+#grid.cx .cx-meta .cx-cl{flex-shrink:1;min-width:0}
+/* 3) «OC sugerida» (verde) y «Venta estimada» (morado) debajo de las casillas: el rótulo va a la derecha de la columna Estimado y, si no cabe,
+      sigue hacia la izquierda sobre el hueco vacío de la columna Días en esas dos líneas. La fila no cambia de alto. */
+@media (min-width:761px){
+  #grid.cx .cr[class*="cx-l"]>.cx-es3{overflow:visible;grid-template-columns:minmax(0,1fr)}
+  #grid.cx .cr[class*="cx-l"]>.cx-es3>.cx-rl{justify-self:unsafe end}
+}
+/* 4) Dónde se marca un producto como listo y dónde se guarda o se envía el formulario.
+      - Encabezado de Capturar (escritorio), de izquierda a derecha: Deshacer · Siguiente pendiente (secundario) · estado + Guardar (el botón
+        principal; se ve siempre, apagado sin cambios: app_9 › k82Barra modo «ok») · | · «Marcar forecast como listo» (se ve siempre, apagado y con
+        cuántos faltan hasta que todos los productos estén listos; entonces es verde: app_9 › k72PintarListo).
+      - La columna Listo lleva debajo del título el dibujo de la casilla marcada; al pasar el mouse, la casilla de la fila muestra el ✓ en verde.
+      - El «Listo» del detalle es un botón con texto («Marcar listo» / «Listo»).
+      - La fila que se mueve al marcar (app_2b › cxListoRefrescar): va por encima de las demás mientras se desliza; su lugar viejo («fantasma»)
+        se encoge y se va. */
+.k95-cps{position:relative}
+#grid.cx .pr.cx-fantasma{position:absolute;left:0;right:0;z-index:2;pointer-events:none;content-visibility:visible;transform-origin:50% 0;overflow:hidden}
+#grid.cx .pr.cx-fantasma>.cr{background:#E3F4EA}
+#grid.cx .pr.cx-mov{position:relative;z-index:3}
+#grid.cx .pr.cx-resalta>.cr{background:#E3F4EA}
+#grid.cx .cab .cx-ckt{display:flex;justify-content:center;height:14px}
+#grid.cx .cab .cx-ckt svg{display:block}
+@media (hover:hover){
+  .cx-ck:hover:not(:disabled):not([aria-checked="true"]){border-color:var(--good)}
+  .cx-ck:hover:not(:disabled):not([aria-checked="true"]) svg{opacity:.55;stroke:var(--good)}
+}
+@media (min-width:761px){
+  #v-capturar .cap-h>#cx-undo{order:1}
+  #v-capturar .cap-h>#k72-avance{order:2}
+  #v-capturar .cap-h>#cap-guardar{order:3}
+  #v-capturar .cap-h>.k94-der{order:4;margin-left:auto;padding-left:var(--sp-12);border-left:1px solid var(--line)}
+  #v-capturar #b-listo{display:inline-flex}
+  #v-capturar #b-listo[aria-disabled="true"]{background:var(--surface-2);border-color:var(--line-2);color:var(--ink-3);font-weight:500;cursor:not-allowed}
+  #v-capturar #b-listo[aria-disabled="true"] .k72-av{color:var(--ink-3)}
+  #v-capturar #b-listo.pri{background:var(--good);border-color:var(--good);color:#fff;font-weight:600}
+  #v-capturar #b-listo.pri .k72-av{color:#fff}
+  #cap-guardar:has(.k82-barra[data-modo="ok"]) .estado{display:flex}
+  #cap-guardar .k82-barra .k82-g0[aria-disabled="true"]{background:var(--surface-2);border-color:var(--line-2);color:var(--ink-3);font-weight:600;cursor:default}
+}
+@media (min-width:761px){      /* para que todo quepa en una línea: el buscador cede ancho solo cuando hace falta (280 → 160 px) */
+  #v-capturar .cap-h input[type=search]{flex:1 1 160px;max-width:280px}
+}
+@media (min-width:761px){.cx-undo-t{display:none}}      /* lo último que se hizo queda en el título de «Deshacer» (y en voz): el encabezado (máx. ~1390 px) no se parte en dos líneas */
+#det .det-listo.cx-lb{height:36px;padding:0 14px 0 10px;border:1.5px solid var(--good);background:var(--surface);color:var(--good);font-weight:600;gap:8px}
+#det .det-listo.cx-lb input{width:18px;height:18px}
+@media (hover:hover){#det .det-listo.cx-lb:not(.on):not(:has(input:disabled)):hover{background:var(--good-bg)}}
+#det .det-listo.cx-lb.on{background:var(--good);border-color:var(--good);color:#fff}
+#det .det-listo.cx-lb.on input{accent-color:#fff}
+
 
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
    Rediseño 8-dic: la pestaña Órdenes (.ord-*: la orden del país, app_4 › O11.pintar; 0.10.9: .ordr-*, la lista de órdenes con la orden debajo de
@@ -2103,10 +2267,8 @@ body.k82-hay .wrap{padding-bottom:76px}
    Una fila por país (un botón con aria-expanded; tocarla abre o cierra su orden). Columnas alineadas con la cabecera; en el celular (contenedor
    angosto) cada país es una tarjeta de 3 renglones y la abierta muestra todas sus cifras con su nombre. Solo tokens de BASE. */
 .ordr{container:ordr / inline-size;display:flex;flex-direction:column;gap:var(--sp-16);min-width:0}
-.ordr-lh{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
 .ordr-lt{font-size:var(--fs-16);font-weight:600;margin:0}
-.ordr-lh-s{font-size:var(--fs-12);color:var(--ink-3)}
-.ordr-sin{font-size:var(--fs-12);color:var(--ink-3);margin:0}
+.ordr-sin{font-size:var(--fs-12);color:var(--ink-3);margin:0}      /* 0.10.28: dentro de la tarjeta del panel, justo debajo de la tabla (antes al fondo de la página) */
 .ordr-tabla{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:clip}
 .ordr-fb{all:unset;box-sizing:border-box;width:100%;min-height:60px;cursor:pointer;color:var(--ink)}
 .ordr-cols,.ordr-fb{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(104px,.85fr) minmax(112px,.9fr) minmax(112px,.9fr) 112px minmax(160px,1.15fr) 120px 20px;column-gap:var(--sp-16);align-items:center;padding:0 var(--sp-16)}
@@ -2144,10 +2306,8 @@ body.k82-hay .wrap{padding-bottom:76px}
 .ordr-mtr.sobre i{background:#D99A22}
 .ordr-mtr b{position:absolute;top:-3px;bottom:-3px;left:var(--x);width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
 .ordr-mtr b.mn{background:var(--ink-3)}
-/* la orden, debajo de su fila */
-.ordr-det{border-top:1px solid var(--line);padding:var(--sp-16) var(--sp-16) var(--sp-24) calc(var(--sp-16) + 3px);box-shadow:inset 3px 0 0 var(--accent)}
-.ordr-d .ord-h{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
-.ordr-d .ord-tit{font-size:var(--fs-16)}
+/* la orden: desde la 0.10.28 va DEBAJO del panel de países, en sus tarjetas (antes, dentro de la lista, debajo de su fila; ver el bloque 0.10.28) */
+.ordr-det{display:flex;flex-direction:column;gap:var(--sp-16);min-width:0}
 /* avisos de la orden: UNA caja, un renglón por aviso con su ícono */
 .ordr-notas{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
 .ordr-notas:not(:has(.ordr-nota:not([hidden] *))){display:none}
@@ -2157,14 +2317,11 @@ body.k82-hay .wrap{padding-bottom:76px}
 .ordr-nota b{color:var(--ink);font-weight:600}
 .ordr-ico{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;margin-top:1px;border-radius:50%;background:var(--accent);color:#fff;font:600 var(--fs-11)/1 var(--f-ui)}
 .ordr-ico.warn{background:#B87A12}.ordr-ico.bad{background:var(--bad)}
-/* plegados de la orden (cálculo de cada producto, tránsito, ¿Por qué?, otras opciones, de dónde sale cada dato) */
-.ordr-pls{display:flex;flex-direction:column}
-.ordr-pls>details.ui-mas:last-child{border-bottom:1px solid var(--line)}
-.ordr-pls .ui-mas-b>.ord-sec-h{margin-top:0}
 /* "Cómo va cargado": barra de composición arriba, el dibujo y el manifiesto lado a lado (uno debajo del otro si no caben) */
 .ordr-carga{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
 .ordr-carga-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8) var(--sp-16);flex-wrap:wrap}
-.ordr-carga-h h3{margin:0}
+.ordr-carga-h h2{font-size:var(--fs-16);font-weight:600;margin:0}      /* 0.10.28: título de tarjeta, como los demás (antes h3 de 14 px) */
+.ordr-carga-h h2 .muted{font-weight:500}
 .ordr-grid{display:grid;gap:var(--sp-16);grid-template-columns:minmax(0,1fr);grid-template-areas:"nav" "comp" "tres" "man";align-items:start}
 .ordr-nav-w{grid-area:nav;min-width:0}.ordr-nav-w:empty{display:none}      /* 10-dic: el selector de contenedores (varios en la orden) va arriba de la barra que controla */
 .ordr-comp-w{grid-area:comp;min-width:0}.ordr-3d{grid-area:tres;min-width:0}.ordr-man-w{grid-area:man;min-width:0}
@@ -2287,8 +2444,6 @@ body.k82-hay .wrap{padding-bottom:76px}
   .ordr-oc-l{flex:1}
   .ordr-mtr{max-width:none}
   .ordr-c.c-pais>b{font-size:var(--fs-16)}
-  .ordr-det{padding:var(--sp-12) var(--sp-12) var(--sp-16) calc(var(--sp-12) + 3px)}
-  .ordr-d .ord-h .small{flex-basis:100%}
   .ordr-li:not(.abierta) .ordr-fb{grid-template-columns:auto minmax(0,1fr) auto 12px;grid-template-areas:"pais pais est fl" "mes oc oc oc" "cont cj ocu ocu";row-gap:4px;min-height:0}
   .ordr-li:not(.abierta) .ordr-c>.vh,.ordr-li:not(.abierta) .ordr-c.c-pais small,.ordr-li:not(.abierta) .ordr-c.c-mes small,.ordr-li:not(.abierta) .ordr-c.c-cont small,.ordr-li:not(.abierta) .ordr-c.c-cj small,.ordr-li:not(.abierta) .ordr-c.c-ocu small{display:none}
   .ordr-li:not(.abierta) .ordr-c.c-oc{flex-direction:row;align-items:baseline;gap:6px}
@@ -2443,13 +2598,11 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 }
 /* 0.10.4: Órdenes de los próximos meses (a la vista en la orden del país). 0.10.9b: en un marco angosto (celular) cada mes es una tarjeta:
    mes y qué pasa; cajas · contenedor · OC límite (.m-res); y el porqué debajo, completo. Nada cortado y sin desplazamiento a lo ancho. */
-.ordr-mes .ui-tabla-w{container:mes / inline-size}
+.ui-tabla-w.ordr-mes{container:mes / inline-size}      /* 0.10.28: la tabla va en la pestaña «Próximos meses» (el marco es .ordr-mes) */
 .ord-meses .m-res{display:none}
-.ordr-h3-s::before{content:"· "}
-@container ordr (width < 760px){.ordr-h3-s{display:block;font-size:var(--fs-12);font-weight:500}.ordr-h3-s::before{content:none}}      /* 10-dic: en el celular, la pista en su renglón (antes empezaba con "·") */
 @container mes (width < 560px){
   .ui-tabla.ord-meses,.ui-tabla.ord-meses tbody,.ui-tabla.ord-meses tr,.ui-tabla.ord-meses th,.ui-tabla.ord-meses td{display:block}
-  .ui-tabla.ord-meses thead,.ui-tabla.ord-meses colgroup,.ui-tabla.ord-meses .m-cj,.ui-tabla.ord-meses .m-ct,.ui-tabla.ord-meses .m-oc{display:none}
+  .ui-tabla.ord-meses thead,.ui-tabla.ord-meses colgroup,.ui-tabla.ord-meses .m-cj,.ui-tabla.ord-meses .m-ct,.ui-tabla.ord-meses .m-oc,.ui-tabla.ord-meses .m-ll{display:none}
   .ui-tabla.ord-meses th,.ui-tabla.ord-meses td{height:auto;padding:0;border:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4}      /* sin el alto fijo de .ui-tabla.compacta */
   .ui-tabla.ord-meses tr:not(.ord-msub){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 10px;padding:10px 12px 2px}
   .ui-tabla.ord-meses tr:not(.ord-msub)>th{font-weight:600}
@@ -2499,25 +2652,18 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .oc-l>summary>span{white-space:nowrap}
 .oc-l>summary .oc-ped{min-width:100px}
 .oc-l>summary .oc-pq{flex:1 1 200px;white-space:normal}
-/* 0.10.21 · cuánto pedir de cada artículo: una línea por artículo que se abre con su cuenta en una columna (app_3 › cuentaArticuloHtml) */
-.cta-lista{display:flex;flex-direction:column;border-top:1px solid var(--line);max-width:900px}
-.cta-art{border-bottom:1px solid var(--line)}
-.cta-art>summary{display:grid;grid-template-columns:minmax(0,1fr) 96px 120px;gap:12px;align-items:center;min-height:36px;padding:4px 8px 4px 28px;position:relative;cursor:pointer;list-style:none;font-size:var(--fs-13)}
+/* 0.10.21 · cuánto pedir de cada artículo: una línea por artículo que se abre con su cuenta en una columna (app_3 › cuentaArticuloHtml).
+   0.10.28 (11-dic): los artículos van dentro de su categoría (.ocat, más abajo); estas reglas quedan para la línea del artículo y su cuenta. */
+.cta-art>summary{position:relative;cursor:pointer;list-style:none;font-size:var(--fs-13)}
 .cta-art>summary::-webkit-details-marker{display:none}
-.cta-art>summary::before{content:"";position:absolute;left:10px;top:50%;width:5px;height:5px;margin-top:-4px;border-right:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(-45deg);transition:transform .15s}
-.cta-art[open]>summary::before{transform:rotate(45deg)}
 .cta-art>summary:hover{background:var(--surface-2)}
 .cta-art>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cta-art[open]>summary{background:var(--surface-2);font-weight:600}
 .cta-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cta-cj,.cta-dd{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.cta-dd{color:var(--ink-3);font-weight:400}
-.cta-art-b{padding:8px 8px 14px 28px}
-.cp-mas{border-top:1px solid var(--line)}
-@media (prefers-reduced-motion:reduce){.cta-art>summary::before{transition:none}}
-@media (max-width:560px){.cta-art>summary{grid-template-columns:minmax(0,1fr) auto;row-gap:0}.cta-dd{grid-column:1 / -1;text-align:left}}
+.cta-dd{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-3);font-weight:400}
+.cta-art-b{padding:var(--sp-8) var(--sp-12) var(--sp-16) 46px}
 /* 0.10.24 · de qué fecha es cada dato (arriba de «Cómo se calcula esta orden») y el serrucho animado del país (app_4 › cpaPlay) */
-.cp-fechas{display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 0 var(--sp-12);font-size:var(--fs-13)}
+.cp-fechas{display:flex;flex-wrap:wrap;gap:6px 10px;margin:0;font-size:var(--fs-13)}      /* 0.10.28: el espacio lo da la tarjeta (antes margin-bottom 12) */
 .cp-fechas span{padding:4px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
 .cp-fechas b{color:var(--ink);font-weight:600}
 .cpa{display:flex;flex-direction:column;gap:var(--sp-8);max-width:900px}
@@ -2533,6 +2679,120 @@ rect.o11-bsel{stroke:#14232C;stroke-width:2.5}
 .cpa-paso.on{background:#EEF6FB;color:var(--ink)}
 .cpa-pn{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2);font-size:11px;font-weight:700;color:var(--ink-2)}
 .cpa-paso.on .cpa-pn{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---------- 0.10.28 (11-dic) · Órdenes en tarjetas, lo demás en pestañas ----------
+   La usuaria: "Órdenes volvió a ser una pestaña llena de datos y muy larga: deja lo importante nada más, lo demás como pestañas" y "todo está dentro de
+   unos mismos márgenes, en lugar de que cada elemento tenga su margen y su título con sus tablas adentro". Cada parte es una tarjeta .panel (la de
+   Resumen) con su título (h2 de 16 px) y su nota gris: el panel de países, «Próxima orden de <PAÍS>», «Cuánto pedir de cada artículo», «Cómo va
+   cargado» y «Más de <PAÍS>» (pestañas). Entre tarjetas, 16 px (.ordr y .ordr-det). Solo tokens de BASE. */
+.ordr .panel-h{margin-bottom:0}
+.ordr-p{display:flex;flex-direction:column;gap:var(--sp-12)}
+.ord-card{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
+.ord-tit{font-size:var(--fs-16);scroll-margin-top:calc(var(--barra) + var(--pestanas) + var(--sp-16))}
+@media (max-width:760px){.ord-tit{scroll-margin-top:var(--sp-8)}}
+/* selector de orden junto al título (antes la tabla «Órdenes de los próximos meses») */
+.ord-sel{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-8);margin-top:calc(-1 * var(--sp-4))}
+.ord-sel-l{font-size:var(--fs-12);font-weight:600;color:var(--ink-2)}
+.ord-sel-n{font-size:var(--fs-12);color:var(--ink-3)}
+.ord-sel .seg button{font-variant-numeric:tabular-nums}
+/* el gráfico del país y su explicación plegada */
+.cp-g{display:flex;flex-direction:column;gap:var(--sp-8);min-width:0}
+.cp-g>.ui-h3{font-size:var(--fs-13)}
+.cpa-exp{margin-top:var(--sp-4)}
+.cpa-exp>.ui-mas-b{padding-bottom:var(--sp-4)}
+.cpa-sub{margin:var(--sp-4) 0 0;font-size:var(--fs-12);font-weight:600;color:var(--ink-2)}
+/* «Cada cuánto pide» (pestaña): los mismos párrafos de antes */
+.cp-ci{display:flex;flex-direction:column;gap:var(--sp-8);min-width:0}
+.cp-ci>p{font-size:var(--fs-13);line-height:1.5;color:var(--ink-2)}
+
+/* «Cuánto pedir de cada artículo»: una fila por categoría (con sus totales) que se abre con sus artículos; cada artículo se abre con su cuenta.
+   Misma retícula en la cabecera, las categorías, los artículos y el total. En un marco angosto se quitan piezas, m³ y monto (siguen en la cuenta),
+   y en el celular el nombre va en su renglón con las cajas y los días debajo. */
+.ocat-l{container:ocat / inline-size;--oc-cols:minmax(0,1fr) 96px 104px 64px 112px 136px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:clip}
+.ocat-cols,.ocat-h,.ocat-tot,.ocat-a>summary{display:grid;grid-template-columns:var(--oc-cols);column-gap:var(--sp-12);align-items:center}
+.ocat-cols{min-height:36px;padding:var(--sp-4) var(--sp-12) var(--sp-4) 30px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:var(--fs-12);font-weight:600;color:var(--ink-2);line-height:1.25}
+.ocat-l .ocat-cols>.cta-dd{white-space:normal;color:var(--ink-2);font-weight:600}      /* «Días al llegar → con la orden» en dos renglones si no cabe */
+.ocat-l .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ocat-l .oc-u{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}      /* "cajas" y "días": los dice la cabecera; el lector de pantalla sí los lee */
+.ocat{border-bottom:1px solid var(--line)}
+.ocat-h{position:relative;min-height:var(--fila);padding:var(--sp-4) var(--sp-12) var(--sp-4) 30px;cursor:pointer;font-size:var(--fs-13)}
+.ocat-l details.ocat>summary.ocat-h::before,.ocat-l details.ocat-a>summary::before{position:absolute;top:50%;left:12px;margin:-5px 0 0}      /* la flecha azul del portal, fuera de la retícula */
+.ocat-l details.ocat-a>summary::before{left:28px}
+.ocat-h:hover{background:var(--surface-2)}
+.ocat-h:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ocat[open]>.ocat-h{background:var(--surface-2)}
+.ocat-nm{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.ocat-nm>b{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ocat-nm>small{font-size:var(--fs-12);font-weight:400;color:var(--ink-3)}
+.oc-cj b{font-weight:600}
+.ocat-b{display:flex;flex-direction:column}
+.ocat-a{border-top:1px solid var(--line)}
+.ocat-a>summary{min-height:38px;padding:var(--sp-4) var(--sp-12) var(--sp-4) 46px}
+.ocat-a[open]>summary{font-weight:500}
+.ocat-a .cta-nm{color:var(--ink-2)}
+.ocat-a[open] .cta-nm{color:var(--ink);font-weight:600}
+.ocat-tot{min-height:40px;padding:var(--sp-4) var(--sp-12) var(--sp-4) 30px;background:var(--surface-2);font-size:var(--fs-13)}
+.ocat-tot .ocat-nm{flex-direction:row;align-items:baseline;gap:var(--sp-8)}
+.ocat-tot .n{font-weight:600}
+/* las columnas se cambian en los HIJOS de .ocat-l: una consulta de contenedor no aplica al propio contenedor (las filas heredan --oc-cols) */
+@container ocat (width < 680px){
+  .ocat-l>*{--oc-cols:minmax(0,1fr) 84px 120px}
+  .ocat-l .oc-pz,.ocat-l .oc-m3,.ocat-l .oc-mo{display:none}
+}
+@container ocat (width < 440px){
+  .ocat-l>*{--oc-cols:auto minmax(0,1fr)}
+  .ocat-cols{display:none}
+  .ocat-l .ocat-nm,.ocat-l .cta-nm{grid-column:1 / -1;white-space:normal}
+  .ocat-l .ocat-nm>b{white-space:normal}
+  .ocat-l .oc-cj{text-align:left}
+  .ocat-l .cta-dd{text-align:left}
+  .ocat-h .cta-dd,.ocat-tot>.cta-dd{display:none}
+  .ocat-l .oc-u{position:static;clip-path:none;width:auto;height:auto;overflow:visible;color:var(--ink-3);font-weight:400}
+  .cta-art-b{padding-left:var(--sp-12)}
+}
+
+/* «Más de <PAÍS>»: pestañas (patrón de pestañas con role=tablist; la elegida con color y una raya de 3 px, nunca solo color). En el celular la fila de
+   pestañas se desplaza a lo ancho y se desvanece en el borde que tiene más. Los paneles ocultos usan hidden="until-found": comparten la misma celda
+   de la retícula (sin gap entre paneles) y no llevan relleno propio (va en .otabs-b). */
+@property --ot-ini{syntax:"<length>";inherits:false;initial-value:0px}
+@property --ot-fin{syntax:"<length>";inherits:false;initial-value:0px}
+.otabs-l{--ot-tam:32px;display:flex;gap:var(--sp-4);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);scroll-padding-inline:var(--ot-tam);
+  mask:linear-gradient(#000,#000) no-clip subtract,linear-gradient(to right,#000,transparent) 0 0 / var(--ot-ini) 100% no-repeat no-clip,linear-gradient(to right,transparent,#000) 100% 0 / var(--ot-fin) 100% no-repeat no-clip;
+  animation:ot-ini linear both,ot-fin linear both;animation-timeline:scroll(self inline);animation-range:0 var(--ot-tam),calc(100% - var(--ot-tam)) 100%}
+.otabs-l::-webkit-scrollbar{display:none}
+@keyframes ot-ini{to{--ot-ini:var(--ot-tam)}}
+@keyframes ot-fin{from{--ot-fin:var(--ot-tam)}}
+.otabs-l.mas-ini{--ot-ini:var(--ot-tam)}.otabs-l.mas-fin{--ot-fin:var(--ot-tam)}      /* sin animación por desplazamiento: app_4 › sombrasTabs */
+.otabs-l [role="tab"]{all:unset;box-sizing:border-box;position:relative;flex:none;display:inline-flex;align-items:center;min-height:var(--fila);padding:0 var(--sp-12);font-size:var(--fs-13);font-weight:600;color:var(--ink-3);cursor:pointer;white-space:nowrap}
+.otabs-l [role="tab"]:hover{color:var(--ink)}
+.otabs-l [role="tab"][aria-selected="true"]{color:var(--accent-ink)}
+.otabs-l [role="tab"][aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--accent)}
+.otabs-l [role="tab"]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
+.otabs-ps{display:grid;min-width:0}
+.otabs-p{grid-area:1 / 1;min-width:0}
+.otabs-p[hidden="until-found"]{display:block!important}      /* BASE oculta [hidden] con display:none; hidden="until-found" necesita su content-visibility */
+.otabs-p:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.otabs-b{display:flex;flex-direction:column;gap:var(--sp-12);padding-top:var(--sp-12);min-width:0}
+.otabs-b>.ui-aviso{margin:0}
+
+/* despliegue suave (250 ms) de las categorías, los artículos y la explicación; sin animación con «reducir movimiento» (y sin ella donde el navegador
+   no anima a la altura natural: se abre de una vez) */
+.ocat::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
+.ocat:not([open])::details-content{block-size:0}
+.ocat-a::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
+.ocat-a:not([open])::details-content{block-size:0}
+.cpa-exp::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
+.cpa-exp:not([open])::details-content{block-size:0}
+@media (prefers-reduced-motion:no-preference){
+  .ocat::details-content{transition:block-size .25s ease-in-out,content-visibility .25s ease-in-out allow-discrete}
+  .ocat-a::details-content{transition:block-size .25s ease-in-out,content-visibility .25s ease-in-out allow-discrete}
+  .cpa-exp::details-content{transition:block-size .25s ease-in-out,content-visibility .25s ease-in-out allow-discrete}
+}
+@media (prefers-reduced-motion:reduce){.ocat-l details>summary::before{transition:none}}
+/* 0.10.28: los plegables con nota gris («Ver la explicación completa · paso a paso…», «Mi pedido, artículo por artículo · …»): en un ancho angosto la
+   nota baja a su renglón en vez de partir el título en una columna de tres renglones */
+.ordr details.ui-mas>summary{flex-wrap:wrap;row-gap:0}
+@media (max-width:760px){.ordr details.ui-mas>summary>.muted{flex:1 1 100%;padding:0 0 var(--sp-4) 22px;font-weight:500}}
 /* estilos_contenedor.css · CONTENEDOR 2D/3D (dueño: agente de contenedor/órdenes; especificación §5).
    Vista Contenedores (.c3-*) y escena 3D/2D (.k81-*). Va AL FINAL de la cascada, como hoy. */
 /* ---------- 0.5.0 · contenedores 3D ---------- */
@@ -2924,7 +3184,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=3d4b6911"></script>
-<script src="app.js?v=12351b46"></script>
+<script src="app.js?v=6ed71048"></script>
 <script src="portal.js?v=747ad21f"></script>
 </body>
 </html>
