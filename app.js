@@ -9712,7 +9712,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       if (e2) pa.push({ d: dnIso(e2.fecha), t: `<b>${esc(cpCorta(e2.fecha))}:</b> bajó a ${fN(r0d(e2.diasAntes))} días: llega la siguiente orden (OC el ${esc(cpCorta(e2.oc))}).` });
     }
     const dD = (C && C.D) || {}, dx = (dD.distribuidores || {})[cl] || {}, foto = dx.invFechaFoto || dx.invFecha, nFoto = foto ? Math.max(0, dHoy - dnIso(foto)) : null;
-    const fechas = `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${foto ? esc(fF(foto)) : '—'}</span><span><b>Ventas reales:</b> hasta ${esc(ml(dD.corte))}</span>${nFoto ? `<span><b>Del ${esc(cpCorta(foto))} a hoy (${fN(nFoto)} ${nFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}</p>`;
+    const fechas = `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${foto ? esc(fF(foto)) : '—'}</span><span><b>Ventas reales:</b> hasta ${esc(ml(dD.corte))}</span>${nFoto ? `<span><b>Del ${esc(cpCorta(foto))} a hoy (${fN(nFoto)} ${nFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}${(pc.enFoto || []).filter(x => x.cajas > 0).length ? `<span><b>Ya están en la foto:</b> ${pc.enFoto.filter(x => x.cajas > 0).map(x => esc(String(x.pedido).replace(/^PED-0*/, 'pedido ')) + ' (' + fN(x.cajas) + ' cajas)').join(', ')}: no se suman otra vez</span>` : ''}</p>`;      // 0.10.25
     return `<section class="ui-sec cp" aria-labelledby="cp-t"><h3 class="ui-h3" id="cp-t">Cómo se calcula esta orden</h3>
       ${fechas}
       <div class="cp-b"><h4>Días de inventario del país, día a día</h4>${serieSvg(pc, cl, pa)}</div>
