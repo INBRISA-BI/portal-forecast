@@ -6152,16 +6152,19 @@ function lnSerie(r) {      // [{d, pz}] desde hoy hasta el fin del horizonte, co
   for (let d = h0 + 1; d <= fin; d++) { const m = lnIso(d).slice(0, 7); s -= ventaDia[m] != null ? ventaDia[m] : vd; const ls = lleg[d] || []; if (ls.length) out.push({ d, pz: s, antes: true }); ls.forEach(l => { s += l.pz; }); out.push({ d, pz: s, ls }); }
   return { serie: out, lleg, ventaDia, fin };
 }
-function lnSvg(r, ser) {
+function lnSvg(r, ser, op) {
+  op = op || {};      // 0.10.33: op.refs = [[días, clase, rótulo, rótulo angosto]] (Costa Rica: máximo, objetivo y mínimo; sin op, las de exportación) y op.banda = [día, día] del mes elegido
   const vd = r.ventaDiariaPz || 0; if (!(vd > 0)) return '';
   const cw = ((document.querySelector('#det .det-in') || {}).clientWidth || 760) - 40, angosto = cw < 560;      // al ancho real (celular incluido)
   const W = Math.max(300, Math.min(720, cw)), H = angosto ? 170 : 160, L = 22, R = angosto ? 64 : 150, T = 16, B = 22, pts = ser.serie, d0 = pts[0].d, d1 = ser.fin, prom = r.promedioDias != null ? r.promedioDias : r.objetivoDias;
-  const ys = pts.map(q => q.pz / vd).concat([r.valleDias, r.picoDias, prom]), ymax = Math.max(...ys) * 1.1, ymin = Math.min(0, ...ys);
+  const R0 = op.refs ? op.refs.filter(q => q[0] != null && isFinite(q[0])).map(q => [+q[0], q[1], angosto ? (q[3] || q[2]) : q[2]])
+    : [[r.picoDias, 'pico', angosto ? 'llega' : 'al llegar'], [prom, 'obj', angosto ? 'prom.' : Math.abs(prom - r.objetivoDias) > 0.5 ? `promedio (objetivo ${fN(r.objetivoDias)})` : 'promedio = objetivo'], [r.valleDias, 'valle', angosto ? 'valle' : 'antes de cada llegada']];
+  const ys = pts.map(q => q.pz / vd).concat(R0.map(q => q[0])), ymax = Math.max(...ys) * 1.1, ymin = Math.min(0, ...ys);
   const x = d => L + (W - L - R) * (d - d0) / Math.max(1, d1 - d0), y = v => T + (H - T - B) * (ymax - v) / (ymax - ymin);
   const linea = pts.map((q, i) => (i ? 'L' : 'M') + x(q.d).toFixed(1) + ' ' + y(q.pz / vd).toFixed(1)).join('');
   /* las tres líneas de referencia con su rótulo en el margen derecho (fuera de la curva); si dos quedan muy juntas, se separan */
-  const refs = [[r.picoDias, 'pico', angosto ? 'llega' : 'al llegar'], [prom, 'obj', angosto ? 'prom.' : Math.abs(prom - r.objetivoDias) > 0.5 ? `promedio (objetivo ${fN(r.objetivoDias)})` : 'promedio = objetivo'], [r.valleDias, 'valle', angosto ? 'valle' : 'antes de cada llegada']]
-    .map(([v, cls, t]) => ({ v, cls, t, yy: y(v) })).sort((a, b) => a.yy - b.yy);
+  const refs = R0.map(([v, cls, t]) => ({ v, cls, t, yy: y(v) })).sort((a, b) => a.yy - b.yy);
+  const banda = op.banda && op.banda[1] + 1 > d0 ? (() => { const a = Math.max(op.banda[0], d0), b = Math.min(op.banda[1] + 1, d1); return b > a ? `<rect class="ln-sel" x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - B - T}"/>` : ''; })() : '';
   refs.forEach((q, i) => { q.ty = i ? Math.max(q.yy + 3, refs[i - 1].ty + 12) : q.yy + 3; });
   const ref = q => `<line x1="${L}" x2="${W - R}" y1="${q.yy.toFixed(1)}" y2="${q.yy.toFixed(1)}" class="ln-ref ${q.cls}"/><text x="${W - R + 6}" y="${q.ty.toFixed(1)}" class="ln-rt ${q.cls}">${fN(q.v)} d · ${esc(q.t)}</text>`;
   const meses = []; for (let d = d0; d <= d1; d++) { const iso = lnIso(d); if (iso.endsWith('-01')) meses.push(`<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${H - B}" class="ln-mes"/><text x="${(x(d) + 3).toFixed(1)}" y="${H - 8}" class="ln-mt">${esc(ml(iso.slice(0, 7)))}</text>`); }
@@ -6172,9 +6175,10 @@ function lnSvg(r, ser) {
     return { k: l.k, cx: x(q.d), cy: y(q.pz / vd), t: l.k === 'sug' ? `+${cj} cj` : l.k === 'ped' ? `+${cj} cj pedido` : `+${cj} cj en camino` }; })), L, W - R);
   const marcas = vs.map(v => `<g class="ln-m ${v.k}"><circle cx="${v.cx.toFixed(1)}" cy="${v.cy.toFixed(1)}" r="3.5"/><text x="${v.tx.toFixed(1)}" y="${v.ty.toFixed(1)}" text-anchor="middle">${esc(v.t)}</text></g>`).join('');
   const ks = new Set(pts.filter(q => q.ls).flatMap(q => q.ls.map(l => l.k)));
-  const ley = `<p class="cp-ley ln-ley">${ks.has('sug') ? '<span><i class="cp-sw sug"></i>llega la OC sugerida</span>' : ''}${ks.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${ks.has('ped') ? '<span><i class="cp-sw ped"></i>llega un pedido ya hecho, sin facturar</span>' : ''}<span><b>OC</b> = fecha de la orden de compra</span></p>`;
-  const ocs = (r.ordenes || []).map(o => `<g class="ln-oc"><line x1="${x(lnDia(o.oc)).toFixed(1)}" x2="${x(lnDia(o.oc)).toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${x(lnDia(o.oc)).toFixed(1)}" y="${H - B + 0}" dy="-8" text-anchor="middle">OC</text></g>`).join('');
-  return `<svg class="ln-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario día a día desde hoy: baja con la venta y sube con cada llegada')}">${meses.join('')}
+  const ley = `<p class="cp-ley ln-ley">${ks.has('sug') ? '<span><i class="cp-sw sug"></i>llega la OC sugerida</span>' : ''}${ks.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${ks.has('ped') ? '<span><i class="cp-sw ped"></i>llega un pedido ya hecho, sin facturar</span>' : ''}${(r.ordenes || []).length ? '<span><b>OC</b> = fecha de la orden de compra</span>' : ''}</p>`;      // 0.10.33: sin pedidos no hay marcas OC
+  const ocs = (r.ordenes || []).map(o => { const xo = x(lnDia(o.oc)), izq = xo < L + 8;      // 0.10.33: la OC de hoy, en el borde: el rótulo a la derecha de su raya, sin encimarse con el «0»
+    return `<g class="ln-oc"><line x1="${xo.toFixed(1)}" x2="${xo.toFixed(1)}" y1="${H - B}" y2="${H - B - 6}"/><text x="${(izq ? xo - 1 : xo).toFixed(1)}" y="${H - B + 0}" dy="-8" text-anchor="${izq ? 'start' : 'middle'}">OC</text></g>`; }).join('');
+  return `<svg class="ln-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario día a día desde hoy: baja con la venta y sube con cada llegada')}">${banda}${meses.join('')}
     ${refs.map(ref).join('')}
     <path d="${linea}" class="ln-lin"/>${marcas}${ocs}<text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>${ley}`;
 }
@@ -6191,6 +6195,7 @@ function lnSvg(r, ser) {
 const ctaNum = k => `<span class="cta-num" aria-hidden="true">${k}</span>`;
 function cuentaSvg(x) {
   const r = x.r, o = x.orden; if (!r || !o || !r.hoy || !Array.isArray(r.meses) || !o.llega) return '';
+  const tx = x.t || {};      // 0.10.33: rótulos de Costa Rica (hoyEt «empieza feb 27», sigEt «cierre 28 feb», resEt «objetivo 30 d» y resEtAng en el celular, finAria); sin t, los de exportación
   const ser = lnSerie(r), h0 = lnDia(r.hoy), dl = lnDia(o.llega), ds = x.sig ? lnDia(x.sig) : dl + (+x.diasCiclo || 30), pz = +o.pz || 0;
   const conP = ser.serie.filter(q => q.d >= h0 && (q.d < ds || (q.d === ds && q.antes)));      // con el pedido, hasta justo antes de la siguiente orden
   if (conP.length < 2) return '';
@@ -6221,7 +6226,7 @@ function cuentaSvg(x) {
   const ruta = ps => ps.map((q, i) => (i ? 'L' : 'M') + X(q.d).toFixed(1) + ' ' + Y(q.pz).toFixed(1)).join('');
   const marca = (k, cx, cy) => `<g class="cts-n"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8"/><text x="${cx.toFixed(1)}" y="${(cy + (ang ? 4 : 3.5)).toFixed(1)}" text-anchor="middle">${k}</text></g>`;
   /* fechas: cada una en el primer renglón libre de los dos, en orden de importancia (siguiente, llega, hoy, foto); si no cabe en ninguno queda solo su raya */
-  const etq = [[d0 === h0 ? null : d0, 'foto ' + lnCorto(r.fechaFoto || r.hoy)], [h0, 'hoy ' + lnCorto(r.hoy)], [dl, 'llega ' + lnCorto(o.llega)], [ds, 'siguiente ' + lnCorto(lnIso(ds))]].filter(e => e[0] != null);
+  const etq = [[d0 === h0 ? null : d0, 'foto ' + lnCorto(r.fechaFoto || r.hoy)], [h0, tx.hoyEt || 'hoy ' + lnCorto(r.hoy)], [dl, 'llega ' + lnCorto(o.llega)], [ds, tx.sigEt || 'siguiente ' + lnCorto(lnIso(ds))]].filter(e => e[0] != null);
   const ren = [[], []], pos = [];
   etq.map((e, i) => i).reverse().forEach(i => { const xx = X(etq[i][0]), w = anc(etq[i][1], fx); let a = 'middle', tx = xx, x0 = xx - w / 2;
     if (i === etq.length - 1) { a = 'end'; x0 = xx - w; } else if (x0 < 2) { a = 'start'; tx = x0 = 2; }
@@ -6232,7 +6237,7 @@ function cuentaSvg(x) {
   const rsv = +x.reserva > 0 ? `<line x1="${X(dl).toFixed(1)}" x2="${X(ds).toFixed(1)}" y1="${Y(+x.reserva).toFixed(1)}" y2="${Y(+x.reserva).toFixed(1)}" class="cts-res"/>` : '';
   /* margen derecho: «0 pz» en su raya (nunca en la franja de las fechas) y «reserva» en la suya, subida lo justo si quedan a menos de un renglón */
   const yCero = Math.min(Y(0) + 3, H - B - 4), yRes = +x.reserva > 0 ? Math.min(Y(+x.reserva) + 3, yCero - lh) : null, mx = W - R + 10;
-  const margen = `<text x="${mx}" y="${yCero.toFixed(1)}" class="cts-rt">0 pz</text>` + (yRes != null ? `<text x="${mx}" y="${yRes.toFixed(1)}" class="cts-rt">reserva ${fN(x.valleDias)} d</text>` : '');
+  const margen = `<text x="${mx}" y="${yCero.toFixed(1)}" class="cts-rt">0 pz</text>` + (yRes != null ? `<text x="${mx}" y="${yRes.toFixed(1)}" class="cts-rt">${esc((ang && tx.resEtAng) || tx.resEt || 'reserva ' + fN(x.valleDias) + ' d')}</text>` : '');
   /* círculos ① a ④ (radio 8): si dos se tocan se apartan de lado, sin cambiar su altura */
   const xl = X(dl), y2 = Y(antes), y3 = Y(desp), junt = pz > 0 && y2 - y3 < 17, x2 = xl - (junt ? 9 : 0), x3 = xl + (junt ? 9 : 0);
   const y1 = Y(+r.hoyPz), dy1 = Math.abs(y1 - y2), x1 = dy1 < 17 ? Math.min(X(h0), x2 - Math.sqrt(289 - dy1 * dy1)) : X(h0);
@@ -6249,7 +6254,7 @@ function cuentaSvg(x) {
     return `<g class="cts-tr${t.ped ? ' ped' : ''}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/><text x="${Math.min(Math.max(cx, L + w / 2), W - R - w / 2).toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle">${esc(tx)}</text></g>`; }).join('');
   const qm = sinP.find(q => q.pz === sinMin), xm = X(qm.d), tSin = `sin pedir: ${fN(sinMin)} pz`, wSin = anc(tSin, fx, 0.56), izq = xm - wSin >= L;
   const etSin = falta ? `<text x="${(izq ? xm : Math.max(L, Math.min(xm, W - R - wSin))).toFixed(1)}" y="${(Y(sinMin) + fx + 2).toFixed(1)}" text-anchor="${izq ? 'end' : 'start'}" class="cts-ft">${esc(tSin)}</text>` : '';
-  return `<figure class="cts"><svg class="cts-svg${ang ? ' ang' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Inventario de este artículo día a día: hoy ${fN(r.hoyPz)} pz; el ${lnCorto(o.llega)} llega con ${fN(antes)} pz y sube a ${fN(desp)} con el pedido; antes de la siguiente orden queda en ${fN(fin.pz)} pz. Sin el pedido quedaría en ${fN(sinMin)} pz.`)}">
+  return `<figure class="cts"><svg class="cts-svg${ang ? ' ang' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Inventario de este artículo día a día: hoy ${fN(r.hoyPz)} pz; el ${lnCorto(o.llega)} llega con ${fN(antes)} pz y sube a ${fN(desp)} con el pedido; ${tx.finAria || 'antes de la siguiente orden'} queda en ${fN(fin.pz)} pz. Sin el pedido quedaría en ${fN(sinMin)} pz.`)}">
     ${ejes}<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="cts-0"/>${margen}
     ${zona}${rsv}<path d="${ruta(sinP)}" class="cts-sin"/><path d="${ruta(pre.concat(conP))}" class="cts-con"/>${flecha}
     ${pre.length ? `<circle cx="${X(d0).toFixed(1)}" cy="${Y(pre[0].pz).toFixed(1)}" r="3.5" class="cts-f"/>` : ''}
@@ -6259,6 +6264,7 @@ function cuentaSvg(x) {
 }
 function cuentaArticuloHtml(x) {
   const n = v => +v || 0, ppc = n(x.ppc) || 1, vd = n(x.vd), r = x.r || null;
+  const tx = x.t || {};      // 0.10.33 (Costa Rica, r09CuentaX): foto, ini, ciclo, reserva, viene y res cambian el texto de su fila; sin t, los de exportación
   const hoy = n(x.hoyPz), vh = n(x.ventaHasta), la = n(x.llegaAntes), ti = n(x.tiene), vc = n(x.ventaCiclo), rs = n(x.reserva), vi = n(x.viene), pz = n(x.pz);
   const ex = n(x.necesita) - vc - rs >= 0.5 ? n(x.necesita) - vc - rs : 0;      // cuando la venta proyectada es baja, manda el pico
   const v6 = ti - vc - rs - ex + vi, falta = Math.max(0, -v6);      // de la misma cadena que se ve, para que la cuenta cuadre al último número
@@ -6266,30 +6272,34 @@ function cuentaArticuloHtml(x) {
   const F = [], fila = (k, t, s, val, num) => F.push({ k, t, s, val, num });
   const foto = !!(r && r.fechaFoto && n(r.diasDesdeFoto) > 0 && r.fotoPz != null);
   if (foto) {
-    fila('foto', 'Inventario del ' + lnCorto(r.fechaFoto), 'la última foto que mandó el distribuidor', n(r.fotoPz));
-    if (n(r.llegoDesdeFotoPz) >= 0.5) fila('llego', '+ Llegó desde el ' + lnCorto(r.fechaFoto), (r.llegoDesdeFoto || []).map(l => (l.pedido ? 'pedido ' + String(l.pedido).replace(/^PED-0*/, '') : 'factura') + (l.marcadaLlego ? ' (Melissa lo marcó como llegado)' : ', el ' + lnCorto(l.fecha))).join('; ') || 'mercadería que ya llegó', n(r.llegoDesdeFotoPz));
-    fila('vfoto', '− Venta del ' + lnCorto(r.fechaFoto) + ' al ' + lnCorto(x.hoy), dT(r.diasDesdeFoto) + ', proyectada: todavía no hay venta real de esos días', -n(r.ventaDesdeFotoPz));
-    fila('ini', '= Tiene hoy, ' + lnCorto(x.hoy), '', hoy, 1);
-  } else fila('ini', 'Tiene hoy, ' + lnCorto(x.hoy), hoy < 0 ? 'negativo: con la venta proyectada desde el último inventario ya se le habría acabado' : x.corte ? 'inventario del ' + lnCorto(x.corte) + ' menos la venta hasta hoy' : 'último inventario', hoy, 1);
+    fila('foto', 'Inventario del ' + lnCorto(r.fechaFoto), tx.foto || 'la última foto que mandó el distribuidor', n(r.fotoPz));
+    if (n(r.llegoDesdeFotoPz) >= 0.5) fila('llego', '+ Llegó desde el ' + lnCorto(r.fechaFoto), (r.llegoDesdeFoto || []).map(l => l.txt || (l.pedido ? 'pedido ' + String(l.pedido).replace(/^PED-0*/, '') : 'factura') + (l.marcadaLlego ? ' (Melissa lo marcó como llegado)' : ', el ' + lnCorto(l.fecha))).join('; ') || 'mercadería que ya llegó', n(r.llegoDesdeFotoPz));
+    fila('vfoto', '− Venta del ' + lnCorto(r.fechaFoto) + (lnDia(r.fechaFoto) < lnDia(x.hoy) ? ' al ' + lnCorto(x.hoy) : ''), dT(r.diasDesdeFoto) + ', proyectada: todavía no hay venta real de esos días', -n(r.ventaDesdeFotoPz));
+    fila('ini', '= Tiene hoy, ' + lnCorto(x.hoy), hoy < 0 ? 'negativo: con la venta proyectada desde la foto ya se le habría acabado' : '', hoy, 1);
+  } else if (tx.ini) fila('ini', tx.ini[0], tx.ini[1], hoy, 1);
+  else fila('ini', 'Tiene hoy, ' + lnCorto(x.hoy), hoy < 0 ? 'negativo: con la venta proyectada desde el último inventario ya se le habría acabado' : x.corte ? 'inventario del ' + lnCorto(x.corte) + ' menos la venta hasta hoy' : 'último inventario', hoy, 1);
   fila('venta', '− Venta hasta que llega la orden', (dd(x.hoy, x.llega) != null ? dT(dd(x.hoy, x.llega)) + ', ' : '') + 'hasta el ' + lnCorto(x.llega) + ' (proyectada)', -vh);
   /* 11-dic «En camino»: qué documento llega en cada tramo (factura en camino o pedido ya hecho), con su fecha de factura y su llegada */
   const lls = r ? (r.meses || []).flatMap(f => f.llega || []).filter(l => +l.pz > 0) : [];
   const docs = (a, b) => a && b ? lls.filter(l => { const d = lnDia(l.fechaCuenta || l.fecha); return d > lnDia(a) && d <= lnDia(b); })
-    .map(l => (l.ocKam ? 'OC de la KAM ' + String(l.orden || '').replace(/^OC /, '') : String(l.tipo || '').toLowerCase() === 'pedido' ? 'pedido ' + String(l.pedido || l.orden || '').replace(/^PED-0*/, '') : 'factura ' + String(l.orden || '').slice(-4) + (l.fechaFactura ? ' del ' + lnCorto(l.fechaFactura) : ''))
+    .map(l => (l.txt ? l.txt : l.ocKam ? 'OC de la KAM ' + String(l.orden || '').replace(/^OC /, '') : String(l.tipo || '').toLowerCase() === 'pedido' ? 'pedido ' + String(l.pedido || l.orden || '').replace(/^PED-0*/, '') : 'factura ' + String(l.orden || '').slice(-4) + (l.fechaFactura ? ' del ' + lnCorto(l.fechaFactura) : ''))
       + ', llega el ' + lnCorto(l.fechaCuenta || l.fecha) + (l.ocKam ? ` (todavía no en Softland${l.fechaPorConfirmar ? ', fecha por confirmar' : ''}; no es la orden)` : String(l.tipo || '').toLowerCase() === 'pedido' ? ' (ya pedido, sin facturar; no es la orden)' : ' (en camino, no es la orden)')).join('; ') : '';      // 0.10.32: + OC de la KAM
   fila('llega', '+ Llega antes', la >= 0.5 ? (docs(x.hoy, x.llega) || 'facturas y pedidos que ya vienen') : 'no viene nada antes', la);
-  fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? 'le alcanza para ' + dT(ti / vd) : '', ti, 2);
-  fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc);
-  fila('reserva', '− Reserva', dT(x.valleDias) + ' de venta, para no llegar en cero a la siguiente', -rs);
+  fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? (ti <= -0.5 ? 'negativo: se le habría acabado antes de que llegue' : 'le alcanza para ' + dT(ti / vd)) : '', ti, 2);
+  if (tx.ciclo) fila('ciclo', tx.ciclo[0], tx.ciclo[1], -vc); else fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc);
+  if (tx.reserva) fila('reserva', tx.reserva[0], tx.reserva[1], -rs); else fila('reserva', '− Reserva', dT(x.valleDias) + ' de venta, para no llegar en cero a la siguiente', -rs);
   if (ex >= 0.5) fila('extra', '− Para quedar en ' + dT(x.picoDias) + ' al llegar', fN(x.picoDias) + ' días × ' + fN1(vd) + ' pz que vende por día = ' + fN(x.picoPz) + ' pz, más que la venta + la reserva', -ex);
-  fila('viene', '+ Llega después', vi >= 0.5 ? (docs(x.llega, x.sig) || 'ya viene y llega antes de la siguiente orden') : 'no viene nada en ese tiempo', vi);
-  fila('falta', '= Le falta', falta >= 0.5 ? 'lo que no alcanza' : 'no le falta: no se pide', falta);
-  if (pz > 0) fila('pedido', 'Pedido', fN(falta) + ' pz ÷ ' + fN(ppc) + ' por caja, hacia arriba = ' + fN(x.cajas) + (n(x.cajas) === 1 ? ' caja' : ' cajas'), pz, 3);
+  fila('viene', '+ Llega después', vi >= 0.5 ? (tx.viene || docs(x.llega, x.sig) || 'ya viene y llega antes de la siguiente orden') : 'no viene nada en ese tiempo', vi);
+  /* 0.10.33: el motor guarda lo que falta en piezas enteras pero redondea las cajas con sus decimales (venta diaria × días): si lo que falta pasa
+     apenas de cajas justas (2 544,3 pz con cajas de 12), la cuenta lo dice en vez de mostrar «2 544 ÷ 12 = 213» (2 % de los pedidos) */
+  const fracc = pz > 0 && Math.ceil(Math.round(falta) / ppc - 1e-9) < n(x.cajas);
+  fila('falta', '= Le falta', falta >= 0.5 || pz > 0 ? 'lo que no alcanza' : 'no le falta: no se pide', falta);
+  if (pz > 0) fila('pedido', 'Pedido', (fracc && falta < 0.5 ? 'menos de 1 pz' : fN(falta) + ' pz' + (fracc ? ' y una fracción' : '')) + ' ÷ ' + fN(ppc) + ' por caja, hacia arriba = ' + fN(x.cajas) + (n(x.cajas) === 1 ? ' caja' : ' cajas'), pz, 3);
   const sg = q => (q <= -0.5 ? '−' : '') + fN(Math.abs(q));
   const tr = q => `<tr class="cta-${q.k}"><th scope="row">${q.num ? ctaNum(q.num) : ''}${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</th>`
     + `<td class="n">${q.k === 'pedido' ? '<b>' + fN(q.val) + '</b>' : sg(q.val)}</td><td class="n">${q.k === 'pedido' ? '<b>' + fN(x.cajas) + '</b>' : esc(String(k83Cant(Math.abs(q.val) / ppc)).replace(/^(≈?)/, q.val <= -0.5 ? '$1−' : '$1'))}</td></tr>`;
   const q4 = ti + pz - vc + vi, vfd = vc > 0 && n(x.diasCiclo) > 0 ? vc / n(x.diasCiclo) : vd;
-  const res = pz > 0 && vd > 0 ? `<p class="cta-fin">${ctaNum(4)}Con el pedido, el ${esc(lnCorto(x.llega))} queda en <b>${dT((ti + pz) / vd)}</b>${x.sig ? ` y llega a la siguiente orden (${esc(lnCorto(x.sig))}) con <b>${fN(q4)} pz</b>${vfd > 0 ? ' (~' + dT(q4 / vfd) + ')' : ''}` : ''}.</p>` : '';
+  const res = tx.res != null ? tx.res : pz > 0 && vd > 0 ? `<p class="cta-fin">${ctaNum(4)}Con el pedido, el ${esc(lnCorto(x.llega))} queda en <b>${dT((ti + pz) / vd)}</b>${x.sig ? ` y llega a la siguiente orden (${esc(lnCorto(x.sig))}) con <b>${fN(q4)} pz</b>${vfd > 0 ? ' (~' + dT(q4 / vfd) + ')' : ''}` : ''}.</p>` : '';
   return `${cuentaSvg(x)}<table class="cta"><caption class="vh">Cuenta del pedido, de arriba abajo, en piezas y en cajas de ${esc(fN(ppc))} pz</caption>
     <colgroup><col class="cta-cl"><col class="cta-cn"><col class="cta-cn"></colgroup>
     <thead><tr><th scope="col"><span class="vh">Paso</span></th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas</th></tr></thead>
@@ -6347,16 +6357,161 @@ function detLineaHtml(p) {
     ${lnSvg(r, ser)}
     ${o ? `<details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">de dónde salen las ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</span></summary><div class="ui-mas-b">${ventaUsaHtml(p, r)}${detCuentaDe(p, r, o)}${sig}</div></details>` : ''}</section>`;
 }
+/* los botones de los meses con su pedido (dic 26 · 27 cj): la tarjeta de antes y, desde la 0.10.33, Costa Rica */
+const detMesesBtn = (p, ms, m) => `<div class="det-meses" role="group" aria-label="Mes del pedido">${ms.map(x => { const fx = r92Mes(p, x), ex = detEst(p, x), v = fx && fx.sugeridoCajas > 0 ? fN(fx.sugeridoCajas) + ' cj' : ex.k === 'espera' ? 'espera' : ex.k === 'tarde' ? 'tarde' : '0';
+  return `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}"><span>${esc(ml(x))}</span><small class="det-ms-${ex.k}">${esc(v)}</small></button>`; }).join('')}</div>`;
+/* ---------- 0.10.33 (14-dic) · Costa Rica con la misma vista «Cuándo pedir y cuánto» de exportación, sin cambiar sus números ----------
+   Pedido de la usuaria: la pestaña «OC sugerida» de Julio, Martha y Francisco «igual o lo más parecida posible a la de Mónica, que es claramente
+   más útil». Las cifras siguen la regla 0911 (fcst/restriccion.py › simular_producto: objetivo = DOH al cierre de cada mes, OC límite = fin de
+   mes − lead time, lo que Brinova facturó después de la foto llega al día siguiente, la foto real del inventario). La regla es por mes; para
+   dibujarla día a día con las mismas piezas de exportación (lnSerie, lnSvg, cuentaArticuloHtml) solo se derivan fechas del mismo cálculo, y
+   «Ver la cuenta paso a paso» las explica:
+   - venta de cada día = venta del mes ÷ sus días; el mes en curso, desde el día de la foto (la regla cuenta «el N % del mes que falta»);
+   - cada factura en camino entra el día que llega (productos[].enCamino: factura + 1 día); si no cuadra con lo que la regla suma en ese mes,
+     se usa la llegada de la regla;
+   - el pedido de cada mes se pide al empezar el mes (el del mes en curso, hoy) y llega al día siguiente, como toda factura en Costa Rica: es la
+     lectura de la regla (se calcula con lo que hay al empezar el mes y cubre toda la venta del mes). Puede salir hasta el fin de mes y contar en
+     ese mes, pero entonces el inventario baja antes de que llegue: se dice el día en que se quedaría sin inventario.
+   Así el cierre de cada mes del gráfico es exactamente el de la regla (finalPz). Solo entrega local (lead time 0); con lead time, la tarjeta de antes. */
+const r09Local = r => !!r && r.modelo !== 'FECHAS' && !(+r.lt > 0) && !!r.fechaCorte && Array.isArray(r.meses) && r.meses.length > 0;
+const R09 = new WeakMap();      // la vista de cada restricción (no depende de lo que escribe el KAM)
+const r09Hoy = () => { const g = String(D.generado || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return g; const h = new Date(); return new Date(h.getTime() - h.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };      // el día del cálculo
+const r09Ini = m => lnDia(m + '-01'), r09Fin = m => lnDia(m + '-' + lnDiasMes(m));
+/* la restricción de Costa Rica con la forma de la de exportación: hoy, hoyPz, la foto, meses[].llega con su día y ordenes[] con su OC y su llegada */
+function r09Vista(p) {
+  const r = r92(p); if (!r09Local(r)) return null;
+  if (R09.has(r)) return R09.get(r);
+  const fs = r.meses.filter(f => f && /^\d{4}-\d{2}$/.test(f.mes || '')), f0 = fs.find(f => f.enCurso) || fs[0];
+  if (!f0) { R09.set(r, null); return null; }
+  const foto = lnDia(r.fechaCorte), d1 = r09Ini(f0.mes), c0 = foto >= d1 ? foto - 1 : d1 - 1;      // c0: el día antes de la primera venta que cuenta la regla
+  const h0 = Math.min(Math.max(lnDia(r09Hoy()), c0), r09Fin(f0.mes));
+  const win = {}; fs.forEach(f => { const a = f === f0 ? c0 + 1 : r09Ini(f.mes), b = r09Fin(f.mes); win[f.mes] = { a, b, n: Math.max(1, b - a + 1) }; });
+  const vdia = f => (+f.ventaPz || 0) / win[f.mes].n;
+  /* lo facturado después de la foto: factura por factura (enCamino) si suma lo mismo que la regla en ese mes; si no, lo de la regla */
+  const ec = ((p.enCamino && p.enCamino.items) || []).filter(it => +it.pz > 0 && /^\d{4}-\d{2}-\d{2}/.test(it.llegada || ''));
+  const porMes = {}; ec.forEach(it => { let m = String(it.llegada).slice(0, 7); if (m < f0.mes) m = f0.mes; if (win[m]) (porMes[m] = porMes[m] || []).push(it); });
+  const lleg = {};
+  fs.forEach(f => {
+    const w = win[f.mes], cl = d => Math.min(Math.max(d, w.a), w.b), tot = +f.llegaPz || 0, its = porMes[f.mes] || [], suma = its.reduce((s, it) => s + (+it.pz || 0), 0);
+    lleg[f.mes] = its.length && Math.abs(suma - tot) <= Math.max(1, tot * 0.005)
+      ? its.map(it => ({ fechaCuenta: lnIso(cl(lnDia(it.llegada))), pz: +it.pz, tipo: 'facturado', orden: it.factura || it.doc, fechaFactura: it.fechaFactura || null,
+          txt: (it.doc || 'factura') + (it.fechaFactura ? ' del ' + lnCorto(it.fechaFactura) : '') }))
+      : (f.llega || []).filter(l => +l.pz > 0).map(l => ({ fechaCuenta: lnIso(cl(l.fecha ? lnDia(l.fecha) : w.b)), pz: +l.pz, tipo: 'facturado', orden: null, fechaFactura: null,
+          txt: 'lo facturado por Brinova' + (l.mesCompra ? ' en ' + ml(l.mesCompra) : '') }));
+  });
+  const llegoF = (lleg[f0.mes] || []).filter(l => lnDia(l.fechaCuenta) <= h0), llegoPz = llegoF.reduce((s, l) => s + l.pz, 0);
+  const hoyPz = (+f0.inicialPz || 0) + llegoPz - vdia(f0) * (h0 - c0);
+  const ordenes = fs.filter(f => (+f.sugeridoPz || 0) > 0).map(f => { const oc = f === f0 ? h0 : win[f.mes].a; let ll = Math.min(oc + 1, win[f.mes].b); if (ll <= h0) ll = h0 + 1;      // el último día del mes en curso: entra mañana
+    return { mes: f.mes, oc: lnIso(oc), llega: lnIso(ll), pz: +f.sugeridoPz, cajas: +f.sugeridoCajas || 0, hoy: f === f0 }; });
+  /* el día en que, sin el pedido de ese mes (con los de los meses anteriores), se quedaría sin inventario */
+  const sinInv = {};
+  fs.forEach(f => { const w = win[f.mes], ls = lleg[f.mes] || []; let s = +f.inicialPz || 0;
+    for (let d = w.a; d <= w.b; d++) { s -= vdia(f); ls.forEach(l => { if (lnDia(l.fechaCuenta) === d) s += l.pz; }); if (s < -0.5) { sinInv[f.mes] = lnIso(d); break; } } });
+  const inv = p.inv || {}, bruto = ok(inv.pzDistribuidor) ? +inv.pzDistribuidor : ok(inv.pz) ? +inv.pz : null, fotoPz = foto >= d1 ? +f0.inicialPz || 0 : +r.invCortePz || 0;
+  const v = { modelo: '0911', r, f0, c0, h0, win, sinInv, hoy: lnIso(h0), hoyPz, fechaCorte: lnIso(c0), fechaFoto: r.fechaCorte, fotoPz, fotoBrutoPz: bruto,
+    diasDesdeFoto: h0 - (foto >= d1 ? foto - 1 : foto), ventaDesdeFotoPz: fotoPz + llegoPz - hoyPz, llegoDesdeFotoPz: llegoPz,
+    llegoDesdeFoto: llegoF.map(l => ({ fecha: l.fechaCuenta, pz: l.pz, txt: l.txt + ', llegó el ' + lnCorto(l.fechaCuenta) })),
+    ventaDiariaPz: +r.ventaDiariaPz || 0, pzPorCaja: +r.pzPorCaja || 1, objetivoDias: r.objetivoDias, dohMin: r.dohMin, dohMax: r.dohMax,
+    meses: fs.map(f => Object.assign({}, f, { llega: lleg[f.mes] })), ordenes };
+  R09.set(r, v);
+  return v;
+}
+/* la cuenta del pedido del mes m en una columna (cuentaArticuloHtml, la de exportación) con los textos de la regla por mes. El mes en curso empieza
+   en la foto y en hoy; los siguientes, en el cierre del mes anterior con su pedido. Cada fila sale del mismo día a día del gráfico */
+function r09CuentaX(p, v, m) {
+  const f = v.meses.find(x => x.mes === m), o = v.ordenes.find(x => x.mes === m); if (!f || !o) return null;
+  const w = v.win[m], es0 = m === v.f0.mes, vdm = (+f.ventaPz || 0) / w.n, dl = lnDia(o.llega), a = es0 ? v.h0 : w.a - 1, n0 = es0 ? v.hoyPz : +f.inicialPz || 0;
+  const ls = f.llega || [], en = (x0, x1) => ls.filter(l => { const d = lnDia(l.fechaCuenta); return d > x0 && d <= x1; }).reduce((s, l) => s + l.pz, 0);
+  const vh = vdm * Math.max(0, Math.min(dl, w.b) - a), la = en(a, dl), ti = n0 - vh + la, rs = +f.objetivoPz || 0, cam = +f.enCaminoPz || 0, vi = en(dl, w.b) + cam;
+  let vc = vdm * Math.max(0, w.b - dl);
+  const dif = (+f.faltaPz || 0) - (vc + rs - ti - vi); if (Math.abs(dif) <= 2) vc += dif;      // las cifras de la regla van en piezas enteras: la cuenta cierra en su «falta»
+  const vd = v.ventaDiariaPz, obj = +f.objetivoDias || +v.objetivoDias || 0, dT = d => diasTxt(Math.max(0, Math.round(d))), fin = lnIso(w.b), c = detPasos(p, m), st = (c.fin && c.fin.st) || ['', ''];
+  const ant = es0 ? null : v.meses[v.meses.findIndex(x => x.mes === m) - 1];
+  const dv = ls.filter(l => { const d = lnDia(l.fechaCuenta); return d > dl && d <= w.b; }).map(l => l.txt + ', llega el ' + lnCorto(l.fechaCuenta)).join('; ');
+  const r2 = es0 ? v : Object.assign({}, v, { hoy: lnIso(a), hoyPz: n0, fechaFoto: null, diasDesdeFoto: 0, llegoDesdeFoto: [], llegoDesdeFotoPz: 0 });
+  const tie = esTiendas(p.clase), neg = v.fotoBrutoPz != null && v.fotoBrutoPz < -0.5 ? ` (el reporte trae ${fN(v.fotoBrutoPz)} pz; la cuenta lo toma como 0)` : '';
+  return { hoy: r2.hoy, corte: v.fechaFoto, llega: o.llega, sig: lnIso(w.b + 1), hoyPz: n0, ventaHasta: vh, llegaAntes: la, tiene: ti, ventaCiclo: vc, reserva: rs, picoPz: 0, necesita: vc + rs,
+    viene: vi, cajas: o.cajas, pz: o.pz, ppc: v.pzPorCaja, vd, diasCiclo: Math.max(0, w.b - dl), valleDias: obj, picoDias: null, r: r2, orden: o,
+    t: { foto: (tie ? 'la última foto de sus ' + (cediTxt(p.clase) || 'tiendas') : 'la última foto que mandó el distribuidor') + neg,
+      ini: es0 ? null : ['Empieza ' + ml(m) + ' con', ant ? 'el cierre de ' + ml(ant.mes) + (ant.sugeridoPz > 0 ? ', con su pedido' : '') : 'el cierre del mes anterior'],
+      ciclo: ['− Venta hasta el cierre de ' + ml(m), dT(w.b - dl) + (w.b > dl ? ', del ' + lnCorto(lnIso(dl + 1)) + ' al ' + lnCorto(fin) : '')],
+      reserva: ['− Objetivo al cierre', fN(obj) + ' días × ' + fN1(vd) + ' pz que vende por día: lo que tiene que quedar el ' + lnCorto(fin)],
+      viene: dv || cam > 0 ? [dv, cam > 0 ? fN(cam) + ' pz ya facturadas que llegan después de ' + ml(m) + ' (la regla las descuenta)' : ''].filter(Boolean).join('; ') : null,
+      res: o.pz > 0 && vd > 0 ? `<p class="cta-fin">${ctaNum(4)}Con el pedido, el ${esc(lnCorto(o.llega))} queda en <b>${esc(dT((ti + o.pz) / vd))}</b> y cierra ${esc(ml(m))} (${esc(lnCorto(fin))}) con <b>${fN(f.finalPz)} pz = ${esc(dT(f.diasFinal))}</b>${cam > 0 ? ' contando lo que viene en camino' : ''}: <b class="${st[0]}">${esc(st[1] || 'llega a su objetivo')}</b> (objetivo ${fN(obj)}).</p>` : '',
+      hoyEt: es0 ? null : 'empieza ' + ml(m), sigEt: 'cierre ' + lnCorto(fin), resEt: 'objetivo ' + fN(obj) + ' d', resEtAng: 'obj. ' + fN(obj) + ' d', finAria: 'al cierre de ' + ml(m) } };
+}
+/* un mes sin pedido: la misma tabla en una columna, sin pedido (empieza · + llega · − venta · = cierra · objetivo) */
+function r09SinPedidoHtml(p, v, c, m) {
+  const f = v.meses.find(x => x.mes === m); if (!f || !c.f) return '';
+  const w = v.win[m], es0 = m === v.f0.mes, ppc = v.pzPorCaja, vd = v.ventaDiariaPz, a = es0 ? v.h0 : w.a - 1, n0 = es0 ? v.hoyPz : +f.inicialPz || 0;
+  const ls = (f.llega || []).filter(l => lnDia(l.fechaCuenta) > a), la = ls.reduce((s, l) => s + l.pz, 0), fin = +f.proyectadoPz || 0, vm = n0 + la - fin, dT = d => diasTxt(Math.max(0, Math.round(d)));
+  const ant = es0 ? null : v.meses[v.meses.findIndex(x => x.mes === m) - 1], obj = +f.objetivoDias || +v.objetivoDias || 0, mx = v.dohMax;
+  const F = [
+    { k: 'tiene', num: 1, t: es0 ? 'Tiene hoy, ' + lnCorto(v.hoy) : 'Empieza ' + ml(m) + ' con', s: es0 ? (n0 < 0 ? 'negativo: con la venta proyectada desde la foto ya se le habría acabado' : 'foto del ' + lnCorto(v.fechaFoto) + ' − la venta proyectada + lo que llegó') : ant ? 'el cierre de ' + ml(ant.mes) + (ant.sugeridoPz > 0 ? ', con su pedido' : '') : '', val: n0 },
+    { k: 'llega', t: '+ Llega', s: la >= 0.5 ? ls.map(l => l.txt + ', llega el ' + lnCorto(l.fechaCuenta)).join('; ') : 'no viene nada', val: la },
+    { k: 'ciclo', t: '− Venta hasta el cierre de ' + ml(m), s: dT(w.b - a) + ', hasta el ' + lnCorto(lnIso(w.b)) + ' (proyectada)', val: -vm },
+    { k: 'tiene', num: 2, t: '= Cierra ' + ml(m) + ' con', s: vd > 0 ? 'le alcanza para ' + dT(c.f.alcanzaDias != null ? c.f.alcanzaDias : Math.max(0, fin) / vd) : 'sin venta para medir días', val: fin },
+    { k: 'reserva', t: 'Objetivo al cierre', s: fN(obj) + ' días × ' + fN1(vd) + ' pz que vende por día', val: +f.objetivoPz || 0 }];
+  const sg = q => (q <= -0.5 ? '−' : '') + fN(Math.abs(q)), cj = q => esc(String(k83Cant(Math.abs(q) / ppc)).replace(/^(≈?)/, q <= -0.5 ? '$1−' : '$1'));
+  const tr = q => `<tr class="cta-${q.k}"><th scope="row">${q.num ? ctaNum(q.num) : ''}${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</th><td class="n">${sg(q.val)}</td><td class="n">${cj(q.val)}</td></tr>`;
+  const al = c.f.alcanzaDias, fr = !(vd > 0) ? 'No tiene venta reciente: no hace falta pedir.' : mx != null && al != null && al > mx ? `No le falta: cierra con ${dT(al)}, más que el máximo de ${fN(mx)}; no se pide.` : `No le falta: cierra con ${dT(al)} y su objetivo es ${fN(obj)}; no se pide.`;
+  return `<table class="cta"><caption class="vh">Cuenta de ${esc(ml(m))}, sin pedido, en piezas y en cajas de ${esc(fN(ppc))} pz</caption><colgroup><col class="cta-cl"><col class="cta-cn"><col class="cta-cn"></colgroup>
+    <thead><tr><th scope="col"><span class="vh">Paso</span></th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Cajas</th></tr></thead><tbody>${F.map(tr).join('')}</tbody></table><p class="cta-fin">${esc(fr)}</p>`;
+}
+/* la frase de un vistazo, con el día en que se quedaría sin inventario (si pasa dentro del mes) */
+function r09FraseTxt(p, v, c, m) {
+  const f = c.f, e = c.e, x = c.fin; if (!f) return '';
+  if (e.k !== 'va') return detFraseTxt(p, c, m);
+  const si = v.sinInv[m], cierra = x && x.df != null ? `cierra ${ml(m)} con ${diasTxt(Math.max(0, Math.round(x.df)))}${x.st && x.st[0] !== '' ? ', ' + detFinCorto(x.st) : ''}` : `cierra ${ml(m)} en su objetivo`;
+  const sin = si ? (lnDia(si) <= v.h0 ? `con la venta proyectada desde la foto ya se habría quedado sin inventario el ${lnCorto(si)}` : `sin pedir se queda sin inventario el ${lnCorto(si)}`)
+    : f.alcanzaDias != null ? `sin pedir cierra ${ml(m)} con ${diasTxt(Math.max(0, Math.round(f.alcanzaDias)))}` : `sin pedir no le alcanza en ${ml(m)}`;
+  return `${detMayus(sin)}; con ${fN(f.sugeridoCajas)} ${detCjN(f.sugeridoCajas)} ${cierra}.`;
+}
+/* cómo se dibuja día a día (las fechas que la regla por mes no da) */
+function r09ComoHtml(p, v, m) {
+  const f = v.meses.find(x => x.mes === m), o = v.ordenes.find(x => x.mes === m); if (!f || !(v.ventaDiariaPz > 0)) return '';      // sin venta no hay gráfico que explicar
+  const w = v.win[m], es0 = m === v.f0.mes, obj = +f.objetivoDias || +v.objetivoDias || 0, si = v.sinInv[m];
+  const ped = o ? (o.hoy ? `el de ${ml(m)} se pide hoy y llega el ${lnCorto(o.llega)}` : `el de ${ml(m)} se pide el ${lnCorto(o.oc)} y llega el ${lnCorto(o.llega)}`) : '';
+  const t1 = `La cuenta de ${p.clase} es por mes: el pedido de cada mes cubre la venta de ese mes y deja ${diasTxt(obj)} de inventario al cierre. En el gráfico cada pedido se pide al empezar su mes y llega al día siguiente, como toda factura en Costa Rica${ped ? ' (' + ped + ')' : ''}.`;
+  const t2 = `Venta de cada día = venta del mes ÷ sus días: ${ml(m)}, ${fN(f.ventaPz)} pz ÷ ${fN(w.n)} ${w.n === 1 ? 'día' : 'días'}${es0 && w.a === lnDia(v.fechaFoto) ? ' (del ' + lnCorto(lnIso(w.a)) + ', día de la foto, al ' + lnCorto(lnIso(w.b)) + ')' : ''} = ${fN1((+f.ventaPz || 0) / w.n)} pz.`
+    + (o ? ` La factura puede salir hasta el ${lnCorto(lnIso(w.b))} y todavía cuenta en ${ml(m)}, pero el inventario baja antes de que llegue${si && lnDia(si) > v.h0 ? ': sin este pedido se queda sin inventario el ' + lnCorto(si) : ''}.` : '');
+  return `<div class="det-venta-usa det-l09-como"><p><b>Cómo se dibuja día a día:</b> ${esc(t1)}</p><p class="det-mut">${esc(t2)}</p></div>`;
+}
+function detLinea09Html(p) {
+  const v = r09Vista(p); if (!v) return '';
+  const r = v.r, ms = detMesesCalc(p); if (!ms.length) return '';
+  const m = detMesSel(p), c = detPasos(p, m), f = c.f, o = v.ordenes.find(x => x.mes === m), w = v.win[m]; if (!f || !w) return '';
+  const obj = +f.objetivoDias || +r.objetivoDias || 0, foto = invDiaReal(p) || r.fechaCorte, tie = esTiendas(p.clase);
+  const res = o ? `<p class="ln-res">Pedido de ${esc(ml(m))}: <b>${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'}</b> <span class="det-mut">(${fN(o.pz)} pz)</span> · OC ${o.hoy ? '<b>hoy</b>' : 'el <b>' + esc(lnCorto(o.oc)) + '</b>'} → llega el <b>${esc(lnCorto(o.llega))}</b></p>`
+    : `<p class="ln-res">${esc(detFraseTxt(p, c, m))}${v.ordenes.length ? '' : ' Tampoco hace falta en los otros meses, hasta ' + esc(ml(ms[ms.length - 1])) + '.'}</p>`;
+  const chips = `<p class="cp-fechas"><span><b>Inventario:</b> foto del ${esc(fFecha(foto))}${tie ? ' · ' + esc(cediTxt(p.clase) || 'tiendas') : ''}</span><span><b>Ventas reales:</b> hasta ${esc(ml(D.corte))}</span>${v.diasDesdeFoto > 0 ? `<span><b>${lnDia(r.fechaCorte) >= v.h0 ? 'Hoy' : `Del ${esc(lnCorto(r.fechaCorte))} a hoy`} (${fN(v.diasDesdeFoto)} ${v.diasDesdeFoto === 1 ? 'día' : 'días'}):</b> se descuenta la venta proyectada</span>` : ''}${ecHtml(p)}</p>`;
+  const svg = lnSvg(v, lnSerie(v), { refs: [[r.dohMax, 'pico', 'máximo', 'máx.'], [obj, 'obj', 'objetivo al cierre del mes', 'obj.'], [r.dohMin, 'valle', 'mínimo', 'mín.']], banda: [w.a, w.b] });
+  const frase = o ? r09FraseTxt(p, v, c, m) : '', tu = detTuFcTxt(p, c, m);
+  return `<section class="det-linea det-l09" aria-labelledby="det-ln-t" data-m="${m}"><div class="det-sh"><h4 id="det-ln-t">Cuándo pedir y cuánto</h4><span class="det-mut">un pedido por mes · la factura llega al día siguiente</span></div>
+    ${detMesesBtn(p, ms, m)}
+    ${res}
+    ${chips}
+    ${svg || '<p class="det-mut">Sin venta reciente no se pueden medir los días de inventario: no hay gráfico.</p>'}
+    ${frase ? `<p class="det-frase">${esc(frase)}</p>` : ''}
+    ${tu ? `<p class="det-tufc">${esc(tu)}</p>` : ''}
+    <details class="ui-mas det-cuenta" data-det-sec="cuenta"${DET.sec.cuenta ? ' open' : ''}><summary>Ver la cuenta paso a paso <span class="det-mut">${o ? `de dónde salen las ${fN(o.cajas)} ${o.cajas === 1 ? 'caja' : 'cajas'} de ${esc(ml(m))}` : `por qué no hace falta pedir en ${esc(ml(m))}`}</span></summary><div class="ui-mas-b">
+      ${ventaUsaHtml(p, r)}
+      ${r09ComoHtml(p, v, m)}
+      ${o ? cuentaArticuloHtml(r09CuentaX(p, v, m)) : r09SinPedidoHtml(p, v, c, m)}
+      ${detReglas(p, c)}
+      <details class="ui-mas det-pal" data-det-sec="pal"${DET.sec.pal ? ' open' : ''}><summary>Explicación en palabras <span class="det-mut">mes por mes</span></summary><div class="ui-mas-b" id="det-pal">${detPalabrasHtml(p)}</div></details>
+    </div></details></section>`;
+}
 function detCalcHtml(p) {
   if (!r92(p)) return '';
   const ln = detLineaHtml(p);      // 0.10.18: arriba, cuándo pedir y cuánto (modelo por fechas)
   if (ln) return ln;      // 0.10.21: con el modelo por fechas, solo esto (la tarjeta mes a mes contaba otra historia y recargaba la pestaña)
+  const l9 = detLinea09Html(p); if (l9) return l9;      // 0.10.33: Costa Rica, la misma vista con la regla por mes
   const ms = detMesesCalc(p);
   if (!ms.length) return ln + `<p class="det-sin"><b>OC sugerida</b> <span>Todavía no hay cálculo de la OC para estos meses.</span></p>`;
   const m = detMesSel(p), c = detPasos(p, m);
   const cab = `<div class="det-sh"><h4 id="det-calc-t">Cálculo del pedido de <span class="det-mes-t">${esc(ml(m))}</span></h4><span class="det-mut">toca un mes</span></div>
-    <div class="det-meses" role="group" aria-label="Mes del cálculo">${ms.map(x => { const fx = r92Mes(p, x), ex = detEst(p, x), v = fx && fx.sugeridoCajas > 0 ? fN(fx.sugeridoCajas) + ' cj' : ex.k === 'espera' ? 'espera' : ex.k === 'tarde' ? 'tarde' : '0';
-      return `<button type="button" data-det-mes="${x}" aria-pressed="${x === m}"><span>${esc(ml(x))}</span><small class="det-ms-${ex.k}">${esc(v)}</small></button>`; }).join('')}</div>`;
+    ${detMesesBtn(p, ms, m)}`;
   const ecF = p.enCamino ? `<p class="cp-fechas det-ec-f"><span><b>Inventario:</b> foto del ${esc(fFecha(p.enCamino.foto))}</span>${ecHtml(p)}</p>` : '';      // 11-dic «En camino»
   if (c.sin) return ln + `<section class="det-calc" id="det-calc" aria-labelledby="det-calc-t" data-m="${m}">${cab}${ecF}<div class="det-rsd"><div class="det-rsd-n">${detEtiq(c.e)}</div><p class="det-rsd-p">${esc(detMayus(c.e.por))}.</p></div></section>`;
   const f = c.f, tu = detTuFcTxt(p, c, m);
@@ -6499,6 +6654,7 @@ function detPanHtml(p, k) {
 }
 function detPanDespues(p, k) {      // lo que se dibuja después de poner la pestaña en la página (mide anchos)
   if (k === 'res') graficoProducto(p);
+  else if (k === 'ped') detPintarCalc(p);      // 0.10.33: los gráficos día a día miden el ancho real (al abrir el detalle ya en esta pestaña, todavía no estaba en la página: en el celular salían a la mitad)
   else if (k === 'mm') detIrFin();
   else if (k === 'mas') $$('#det-pan .det-mm-w').forEach(detAjustar);
 }

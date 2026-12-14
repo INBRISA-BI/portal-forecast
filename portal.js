@@ -421,6 +421,41 @@
     if (expo) pe.parentNode.insertBefore(boton('b-ordenes', 'Órdenes de exportación', () => { if (!salirOk()) return; PARAMS.set('ordenes', '1'); location.search = PARAMS.toString(); }), pe);
     if (pca) pe.parentNode.appendChild(boton('b-salir', 'Salir', () => { if (salirOk()) salir(); }));
     if (lectura || jefe) soloLectura(jefe ? 'Solo lectura · vista de jefatura' : null);
+    if (!DEMO || PARAMS.has('probarVersion')) vigilarVersion(salirOk);      // 0.10.33
+  }
+
+  /* 0.10.33 (14-dic) · versión nueva. La página se carga una sola vez: una pestaña abierta (o dormida por el navegador) desde antes de una
+     publicación sigue corriendo el código viejo. Así un KAM con la pestaña del 10-dic seguía sin el sell in que la 0.10.31 (11-dic) ya le mostraba.
+     Al volver a la pestaña (máximo una vez cada 5 minutos) y cada 30 minutos se lee el index.html publicado, sin caché, y se comparan los ?v= de
+     app.js, portal.js y config.js con los de esta página. Si cambiaron, un aviso abajo ofrece «Recargar» (con la misma confirmación de cambios sin
+     guardar que «Salir»). En la demostración solo con &probarVersion. */
+  function vigilarVersion(salirOk) {
+    const firma = srcs => srcs.filter(s => /^(app|portal|config)\.js\?v=/.test(s)).sort().join('|');
+    const actual = firma([...document.scripts].map(s => s.getAttribute('src') || ''));
+    if (!actual) return;
+    let ultima = Date.now(), avisada = false;
+    const revisar = async () => {
+      if (avisada || document.visibilityState !== 'visible' || Date.now() - ultima < 5 * 60 * 1000) return;
+      ultima = Date.now();
+      try {
+        const r = await fetch(location.pathname, { cache: 'no-store' }); if (!r.ok) return;
+        const nueva = firma([...(await r.text()).matchAll(/<script src="([^"]+)"/g)].map(m => m[1]));
+        if (nueva && nueva !== actual) avisar();
+      } catch (e) { }
+    };
+    const avisar = () => {
+      avisada = true;
+      const d = document.createElement('div'); d.className = 'toast'; d.id = 'aviso-version'; d.setAttribute('role', 'status');
+      d.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 24px)';
+      const t = document.createElement('span'); t.textContent = 'Hay una versión nueva del portal.';
+      const b = (txt, css, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; x.style.cssText = 'font:inherit;font-weight:600;border-radius:6px;padding:4px 12px;min-height:32px;cursor:pointer;' + css; x.onclick = fn; return x; };
+      d.append(t, b('Recargar', 'background:#fff;color:#14232C;border:0', () => { if (salirOk()) location.reload(); }),
+        b('Después', 'background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)', () => d.remove()));
+      document.body.appendChild(d);
+    };
+    document.addEventListener('visibilitychange', revisar);
+    setInterval(() => { ultima = 0; revisar(); }, 30 * 60 * 1000);
+    if (PARAMS.has('probarVersion')) window.portalRevisarVersion = () => { ultima = 0; return revisar(); };      // solo pruebas (demostración)
   }
   const salir = () => pca.logoutRedirect({ account: cuenta, postLogoutRedirectUri: location.origin + location.pathname });
 
