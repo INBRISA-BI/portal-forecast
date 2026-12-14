@@ -2607,7 +2607,7 @@ function r92Dist() {
     const foto = os.map(o => o.fechaCorte).filter(Boolean).sort().pop(), pend = os.filter(o => o.tipo === 'PEDIDO'), fac = os.filter(o => o.tipo !== 'PEDIDO');
     const nr = ps.filter(r92).length, cm = pc && pc.contenedorMes;
     const tab = !os.length ? (pc && pc.tipo === 'EXPORTACION' && TV92 ? '<p class="small muted">Sin facturas ni pedidos de exportación en el libro de validación.</p>' : '') : `<div class="tw" role="region" tabindex="0" aria-label="Órdenes de ${esc(cl)}"><table class="tbl r92-ot"><thead><tr><th class="l">Orden</th><th class="l">Fecha</th><th>Cajas</th><th class="l">Llegada estimada</th><th class="l">Estado</th><th class="l">Respuesta</th><th>Piezas que suman</th></tr></thead><tbody>
-      ${fac.concat(pend).map(o => `<tr><td class="l" title="${esc(o.orden)}">${esc(r92Num(o))}</td><td class="l">${esc(fFecha(o.tipo === 'PEDIDO' ? o.fechaPedido : o.fechaFactura))}</td><td>${fN(o.cajas)}</td><td class="l">~${esc(fFecha(o.fechaLlegada))}</td><td class="l">${o.tipo === 'PEDIDO' ? 'pedido sin factura' : esc(r92Est(o))}${o.aviso ? `<small class="warn" style="display:block">${esc(o.aviso)}</small>` : ''}</td><td class="l">${o.tipo === 'PEDIDO' ? '—' : r92Origen(o)}</td><td>${o.tipo === 'PEDIDO' ? '<small class="muted">no suman días</small>' : o.pzTransito > 0 ? '<b>' + fN(o.pzTransito) + '</b>' : '0 · ya llegó'}</td></tr>`).join('')}</tbody></table></div>`;
+      ${fac.concat(pend).map(o => `<tr><td class="l" title="${esc(o.orden)}">${esc(r92Num(o))}</td><td class="l">${esc(fFecha(o.tipo === 'PEDIDO' ? o.fechaPedido : o.fechaFactura))}</td><td>${fN(o.cajas)}</td><td class="l">~${esc(fFecha(o.fechaLlegada))}</td><td class="l">${o.ocKam ? 'OC de la KAM, todavía no en Softland' + (o.fechaPorConfirmar ? ' (fecha por confirmar)' : '') : o.tipo === 'PEDIDO' ? 'pedido sin factura' : esc(r92Est(o))}${o.aviso ? `<small class="warn" style="display:block">${esc(o.aviso)}</small>` : ''}</td><td class="l">${o.tipo === 'PEDIDO' ? '—' : r92Origen(o)}</td><td>${o.tipo === 'PEDIDO' ? '<small class="muted">no suman días</small>' : o.pzTransito > 0 ? '<b>' + fN(o.pzTransito) + '</b>' : '0 · ya llegó'}</td></tr>`).join('')}</tbody></table></div>`;
     const sv = usd && usd.sellInUsd[cl] ? tri.reduce((a, m) => a + (+usd.sellInUsd[cl][m] || 0), 0) : null;
     return `<details class="r92-d"${S.dist === cl || cls.length === 1 ? ' open' : ''}><summary><b>${esc(cl)}</b><span class="muted">${esc((d.fuente || []).filter(x => x !== cl).join('/') || '')}</span>
       <span>${d.invFecha ? (!ocExpo(cl) && cediSuma(cl) ? `tiendas + CEDI <b>${fN(rep)} pz</b>` : `${!ocExpo(cl) && esTiendas(cl) ? 'en tiendas' : 'reportado'} <b>${fN(rep)} pz</b>`) : `<span class="muted">${tipoDe(cl) === 'sell in directo' ? 'venta directa: sin inventario de distribuidor' : 'sin reporte de inventario'}</span>`}${trz ? ` + tránsito <b>${fN(trz)} pz</b>` : ''}${pend.length ? ` · ${pend.length} ${pend.length === 1 ? 'pedido' : 'pedidos'} sin factura` : ''}</span>${sv != null ? `<span>facturado 3M <b>US$${fCx(sv)}</b></span>` : ''}</summary>
@@ -5012,7 +5012,7 @@ const FUENTES3_TXT = {
   mipedido: ['Mi pedido (simulación)', 'Lo que armaste en "Armar mi pedido": tus contenedores y su carga. Se guarda solo en este navegador.'],
   kam: ['Tu forecast (lo que capturaste)', 'Lo que capturaste en "Capturar forecast" para los meses elegidos, pasado a cajas. No es una orden: sirve para ver cuánto espacio ocupa tu forecast.'],
   alg: ['Pronóstico del algoritmo', 'Lo que el modelo estadístico proyecta con la venta de 3, 6 y 12 meses y la temporada, sin el ajuste del KAM. Sirve para comparar con tu forecast.'],
-  programados: ['Pedidos ya hechos, sin facturar', 'Pedidos abiertos que todavía no se facturan (Softland y el libro de validación de órdenes).'],
+  programados: ['Pedidos ya hechos, sin facturar', 'Pedidos abiertos que todavía no se facturan (Softland y el libro de validación de órdenes) y OC de la KAM que todavía no están en Softland (su archivo de OC, líneas «No»).'],      // 0.10.32
   transito: ['Facturado, en camino', 'Facturas que ya salieron y todavía no llegan al distribuidor.'] };
 function fuentes3() {      // [valor, deshabilitada, motivo]
   const o = P3D(), cl = C3.clase, prop = o && o.tienePropuesta(cl), ord = o ? o.meses3D(cl, 'orden') : [], mio = o ? o.meses3D(cl, 'mipedido') : [];
@@ -5890,7 +5890,7 @@ function detTablaHtml(p) {
 }
 function detLlegaTxt(l) {
   return l.tipo === 'facturado' ? 'Facturado por Brinova en ' + ml(l.mesCompra || '') + ' (después del corte): ' + fN(l.pz) + ' pz'
-    : (l.tipo === 'pedido' ? 'Pedido ' : 'Factura ') + r92Corto(l.orden) + ': ' + fN(l.pz) + ' pz, llega ~' + fFecha(l.fecha);
+    : (l.ocKam ? 'OC de la KAM (todavía no en Softland) ' + String(l.orden || '').replace(/^OC /, '') : (l.tipo === 'pedido' ? 'Pedido ' : 'Factura ') + r92Corto(l.orden)) + ': ' + fN(l.pz) + ' pz, llega ~' + fFecha(l.fecha) + (l.fechaPorConfirmar ? ' (por confirmar)' : '');      // 0.10.32: OC de la KAM
 }
 /* tablas con desplazamiento lateral: el ancho de los meses se ajusta para que entren columnas ENTERAS (ni la primera ni la última quedan cortadas);
    la tabla mes a mes arranca en los meses de captura */
@@ -6275,8 +6275,8 @@ function cuentaArticuloHtml(x) {
   /* 11-dic «En camino»: qué documento llega en cada tramo (factura en camino o pedido ya hecho), con su fecha de factura y su llegada */
   const lls = r ? (r.meses || []).flatMap(f => f.llega || []).filter(l => +l.pz > 0) : [];
   const docs = (a, b) => a && b ? lls.filter(l => { const d = lnDia(l.fechaCuenta || l.fecha); return d > lnDia(a) && d <= lnDia(b); })
-    .map(l => (String(l.tipo || '').toLowerCase() === 'pedido' ? 'pedido ' + String(l.pedido || l.orden || '').replace(/^PED-0*/, '') : 'factura ' + String(l.orden || '').slice(-4) + (l.fechaFactura ? ' del ' + lnCorto(l.fechaFactura) : ''))
-      + ', llega el ' + lnCorto(l.fechaCuenta || l.fecha) + (String(l.tipo || '').toLowerCase() === 'pedido' ? ' (ya pedido, sin facturar; no es la orden)' : ' (en camino, no es la orden)')).join('; ') : '';
+    .map(l => (l.ocKam ? 'OC de la KAM ' + String(l.orden || '').replace(/^OC /, '') : String(l.tipo || '').toLowerCase() === 'pedido' ? 'pedido ' + String(l.pedido || l.orden || '').replace(/^PED-0*/, '') : 'factura ' + String(l.orden || '').slice(-4) + (l.fechaFactura ? ' del ' + lnCorto(l.fechaFactura) : ''))
+      + ', llega el ' + lnCorto(l.fechaCuenta || l.fecha) + (l.ocKam ? ` (todavía no en Softland${l.fechaPorConfirmar ? ', fecha por confirmar' : ''}; no es la orden)` : String(l.tipo || '').toLowerCase() === 'pedido' ? ' (ya pedido, sin facturar; no es la orden)' : ' (en camino, no es la orden)')).join('; ') : '';      // 0.10.32: + OC de la KAM
   fila('llega', '+ Llega antes', la >= 0.5 ? (docs(x.hoy, x.llega) || 'facturas y pedidos que ya vienen') : 'no viene nada antes', la);
   fila('tiene', '= Tendrá al llegar, ' + lnCorto(x.llega), vd > 0 ? 'le alcanza para ' + dT(ti / vd) : '', ti, 2);
   fila('ciclo', '− Venta hasta la siguiente orden', dT(x.diasCiclo) + (x.sig ? ', hasta el ' + lnCorto(x.sig) : ''), -vc);
@@ -7092,7 +7092,7 @@ function r92Refrescar(p) {
 const r92Est = o => o.recibida === 'NO' ? 'no recibida' : o.recibida === 'PARCIAL' ? `recibida en parte (${fN(o.cajasRecibidas || 0)} cajas)` : o.recibida === 'SI' ? 'recibida' : 'sin validar';
 const r92Origen = o => o.origen === 'MELISSA' ? pill('good', 'Melissa') : pill('warn', 'por confirmar');      // 9-dic: sin "simulado": factura real de Softland que Melissa todavía no marca (llegada estimada por fechas)
 const r92Corto = n => { const t = String(n || ''); return /^\d{9,}$/.test(t) ? t.slice(-4) : t; };      // factura de Softland 00100001090000000994 → 0994 (la completa va en el title)
-const r92Num = o => (o.tipo === 'PEDIDO' ? 'Pedido ' : 'Factura ') + r92Corto(o.orden);
+const r92Num = o => o.ocKam ? 'OC de la KAM ' + String(o.orden || '').replace(/^OC /, '') : (o.tipo === 'PEDIDO' ? 'Pedido ' : 'Factura ') + r92Corto(o.orden);      // 0.10.32: + OC de la KAM
 function r92Transito(p) {
   const tr = (p.transito && p.transito.ordenes) || [], pg = (progDe(p) || {}).ordenes || [], rc = p.ordenesRecibidas || [];
   if (!tr.length && !pg.length && !rc.length) return '';
@@ -7103,7 +7103,7 @@ function r92Transito(p) {
   return `<div class="r92-tr">
     <p class="prosa"><b>Inventario que cuenta: ${fN(ip.dist)} pz reportadas</b> al ${esc(fotoInv(p.clase) ? fInv(p.clase, p.inv && p.inv.fecha) : fFecha(corte && p.inv && corte !== p.inv.fecha ? corte : p.inv && p.inv.fecha))}${ip.tr ? ` <b>+ ${fN(ip.tr)} pz en tránsito = ${fN(ip.tot)} pz</b>` : ''}.${pg.length ? ` Los pedidos sin factura (${fN(pg.reduce((a, o) => a + (+o.pz || 0), 0))} pz) no suman días: la OC sugerida los cuenta en el mes en que llegan.` : ''}</p>
     ${tr.length ? `<div class="tw" role="region" tabindex="0" aria-label="Órdenes en tránsito"><table class="tbl r92-ot"><caption>En tránsito: facturadas que no habían llegado cuando ${esc(quienLlama(p.clase))} tomó la foto del inventario (suman)</caption>${cab('Orden', 'Estado y quién lo dice')}<tbody>${tr.map(o => fila(o, o.cajas, `${esc(r92Est(o))} ${r92Origen(o)}${o.recibida === 'PARCIAL' ? '<small class="muted" style="display:block">cuentan las cajas pendientes</small>' : ''}`)).join('')}</tbody></table></div>` : ''}
-    ${pg.length ? `<div class="tw" role="region" tabindex="0" aria-label="Pedidos sin factura"><table class="tbl r92-ot"><caption>Pedidos ya hechos, todavía sin factura (no suman días)</caption>${cab('Pedido', 'Estado')}<tbody>${pg.map(o => fila(o, cu(o), 'pedido hecho, sin factura')).join('')}</tbody></table></div>` : ''}
+    ${pg.length ? `<div class="tw" role="region" tabindex="0" aria-label="Pedidos sin factura"><table class="tbl r92-ot"><caption>Pedidos ya hechos, todavía sin factura (no suman días)</caption>${cab('Pedido', 'Estado')}<tbody>${pg.map(o => fila(o, cu(o), o.ocKam ? 'OC de la KAM, todavía no en Softland' + (o.fechaPorConfirmar ? ' (fecha por confirmar)' : '') : 'pedido hecho, sin factura')).join('')}</tbody></table></div>` : ''}
     ${rc.length ? `<details class="mas-info"><summary>${rc.length} ${rc.length === 1 ? 'factura ya llegó' : 'facturas ya llegaron'} antes del corte: ya están en el inventario reportado, no se suman</summary><div class="tw" role="region" tabindex="0" aria-label="Órdenes ya recibidas"><table class="tbl r92-ot">${cab('Orden', 'Estado y quién lo dice')}<tbody>${rc.map(o => fila(o, cu(o), `${esc(r92Est(o))}${o.fechaRecepcion ? ' el ' + esc(fFecha(o.fechaRecepcion)) : ''} ${r92Origen(o)}`)).join('')}</tbody></table></div></details>` : ''}
     ${BI_DET(`<p class="tec">${esc((TV92 && TV92.regla) || '')} Archivo: ${esc((TV92 && TV92.archivo) || '')} (${esc((TV92 && TV92.modificado) || '')})${TV92 && TV92.enConstruccion ? ' · el libro dice "en construcción"' : ''}.</p>`)}
   </div>`;
@@ -7138,7 +7138,7 @@ function r92Html(p) {
   /* 7-dic (QA): negativos con el signo menos tipográfico y entre paréntesis cuando se restan (antes «44 − -7 = 52» y «-7 ÷ 1,8 por día = 0 días») */
   const cjx = v => r92Cj(v || 0, r).replace(/^-/, '−'), cjp = v => (v || 0) < -0.5 * (r.pzPorCaja || 1) ? '(' + cjx(v) + ')' : cjx(v), vdc = (r.ventaDiariaPz || 0) / (r.pzPorCaja || 1);
   const llegaL = l => l.tipo === 'facturado' ? 'Facturado por Brinova en ' + ml(l.mesCompra || '') + ' (después del corte): ' + fN(l.pz) + ' pz'      // 0.9.16: Costa Rica
-    : (l.tipo === 'pedido' ? 'Pedido ' : 'Factura ') + r92Corto(l.orden) + ': ' + fN(l.pz) + ' pz, llega ~' + fFecha(l.fecha) + (l.mesCompra && l.mesCompra === MC ? ' (comprado en ' + ml(MC) + ')' : '');
+    : (l.ocKam ? 'OC de la KAM (todavía no en Softland) ' + String(l.orden || '').replace(/^OC /, '') : (l.tipo === 'pedido' ? 'Pedido ' : 'Factura ') + r92Corto(l.orden)) + ': ' + fN(l.pz) + ' pz, llega ~' + fFecha(l.fecha) + (l.fechaPorConfirmar ? ' (por confirmar)' : '') + (l.mesCompra && l.mesCompra === MC ? ' (comprado en ' + ml(MC) + ')' : '');
   const llegaT = f => f.llegaPz > 0 ? `<span title="${esc(f.llega.map(llegaL).join(' · '))}">+${r92Cj(f.llegaPz, r)}</span>` : '0';
   const ya = ms.some(f => f.enCurso && f.yaCompradoPz > 0);
   const est = f => { const e = r92EstadoVis(p, f.mes); return e ? pill(R92E[e][0], R92E[e][1]) : r92Expo(p) ? '<small class="muted">ver el total</small>' : '—'; };      // UX-1130: en exportación, el estado va en el total
@@ -9476,8 +9476,11 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     (C.D.productos || []).filter(p => p.clase === cl).forEach(p => [['transito', 'En camino (facturado)'], ['pedidosProgramados', 'Pedido sin facturar']].forEach(([k, tipo]) => {
       ((p[k] && p[k].ordenes) || []).forEach(o => {
         if (/^S[IÍ]$/i.test(String(o.recibida || ''))) return;
-        const id = String(o.orden || o.pedido || o.factura || '?'), x = g.get(id) || { orden: id, pedido: o.pedido || null, tipo, fecha: o.fechaFactura || o.fechaPedido || null, fechaPedido: o.fechaPedido || null,
-          llega: o.fechaLlegada || o.eta || null, llegaFuente: o.fechaLlegadaFuente || '', pz: 0, productos: 0, origen: o.origen || '', items: [] };
+        const kam = !!o.ocKam;      // 0.10.32 (14-dic): OC de la KAM que todavía no está en Softland (archivo OCs Exportaciones, línea «No»)
+        const id = String(o.orden || o.pedido || o.factura || '?') + (kam ? ' · ' + (o.clienteKam || '') : ''), x = g.get(id) || { orden: kam ? 'OC ' + (o.ocCliente || String(o.orden || '').replace(/^OC /, '')) : String(o.orden || o.pedido || o.factura || '?'),
+          pedido: kam ? null : o.pedido || null, tipo: kam ? 'OC de la KAM, todavía no en Softland' : tipo, kam, cliente: o.clienteKam || '', porConfirmar: kam && !!o.fechaPorConfirmar,
+          fecha: o.fechaFactura || o.fechaPedido || null, fechaPedido: o.fechaPedido || null,
+          llega: o.fechaLlegada || o.eta || null, llegaFuente: kam ? (o.fechaPorConfirmar ? 'llegada por confirmar: la OC no trae fecha; se usó el día del cálculo + los días de camino del cliente' : 'fecha de la OC + los días de camino del cliente') : o.fechaLlegadaFuente || '', pz: 0, productos: 0, origen: o.origen || '', items: [] };
         const pzL = ok(o.pz) ? +o.pz : (+o.cajasProducto || +o.cajas || 0) * (+o.pzPorCaja || 0);
         x.pz += pzL; x.productos += 1; g.set(id, x);
         if (pzL > 0) x.items.push({ id: p.id, cod: o.cod || '', cajas: +o.cajas || 0, pz: pzL });      // 2-dic (D): qué productos trae la orden
@@ -9746,10 +9749,10 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     return `<div class="ui-tabla-w" role="region" tabindex="0" aria-label="${esc('Tránsito de ' + cl)}"><table class="ui-tabla ord-yt">
       <colgroup><col class="w-160"><col><col class="w-96"><col class="w-96"><col class="w-96"><col class="w-112"></colgroup>
       <thead><tr><th scope="col">Factura o pedido</th><th scope="col">Qué es</th><th scope="col" class="n">Fecha</th><th scope="col" class="n">Llega</th><th scope="col" class="n">Productos</th><th scope="col" class="n">Piezas</th></tr></thead>
-      <tbody>${xs.map(x => `<tr><th scope="row" title="${esc(x.orden + (x.pedido && x.pedido !== x.orden ? ' · pedido ' + x.pedido : ''))}">${esc(corto(x.orden))}${x.pedido && x.pedido !== x.orden ? ` <small class="muted">${esc(corto(x.pedido))}</small>` : ''}</th><td>${esc(x.tipo)}${/simul/i.test(x.origen) ? ' <small class="muted">· fechas simuladas</small>' : ''}</td><td class="n">${fF(x.fecha)}</td><td class="n" title="${esc(x.llegaFuente)}">${fF(x.llega)}</td><td class="n">${fN(x.productos)}</td><td class="n">${fN(x.pz)}</td></tr>`).join('')}</tbody>
+      <tbody>${xs.map(x => `<tr><th scope="row" title="${esc(x.orden + (x.pedido && x.pedido !== x.orden ? ' · pedido ' + x.pedido : ''))}">${esc(corto(x.orden))}${x.pedido && x.pedido !== x.orden ? ` <small class="muted">${esc(corto(x.pedido))}</small>` : ''}</th><td>${esc(x.tipo)}${x.kam && x.cliente ? ` <small class="muted">· ${esc(x.cliente)}</small>` : ''}${/simul/i.test(x.origen) ? ' <small class="muted">· fechas simuladas</small>' : ''}</td><td class="n"${x.porConfirmar ? ' title="La OC no trae fecha: se usa el día del cálculo"' : ''}>${fF(x.fecha)}${x.porConfirmar ? '<small class="muted" style="display:block">sin fecha</small>' : ''}</td><td class="n" title="${esc(x.llegaFuente)}">${fF(x.llega)}${x.porConfirmar ? '<small class="muted" style="display:block">por confirmar</small>' : ''}</td><td class="n">${fN(x.productos)}</td><td class="n">${fN(x.pz)}</td></tr>`).join('')}</tbody>
       ${xs.length > 1 ? `<tfoot><tr><th scope="row">Total</th><td></td><td></td><td></td><td></td><td class="n">${fN(tot)}</td></tr></tfoot>` : ''}</table></div>
       ${yaPedidoProductos(cl, xs)}
-      <p class="small muted">Ya cuentan en el cálculo: suman como "en camino" o llegan en su mes. La orden nueva es aparte.</p>`;
+      <p class="small muted">Ya cuentan en el cálculo: suman como "en camino" o llegan en su mes. La orden nueva es aparte.${xs.some(x => x.kam) ? ' Las <b>OC de la KAM</b> todavía no están en Softland: salen de su archivo de OC (líneas marcadas «No» en «¿Ya está en Softland?») y cuentan como pedido desde la fecha de la OC; sin esa fecha, desde hoy y con la llegada «por confirmar».' : ''}</p>`;
   }
   /* 2-dic-2026 (agente D, pedido del usuario: "saber qué productos en específico tenemos en tránsito"): producto por producto de cada orden
      ya hecha (factura en camino o pedido sin facturar), con sus piezas y la llegada estimada. Mismos datos que la tabla de arriba. */
@@ -9759,7 +9762,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     return `<details class="ui-mas"><summary>Qué productos trae cada una (${fN(fs.length)})</summary><div class="ui-mas-b"><div class="ui-tabla-w" role="region" tabindex="0" aria-label="${esc('Productos en camino de ' + cl)}"><table class="ui-tabla compacta ord-yt">
       <colgroup><col class="w-160"><col><col class="w-80"><col class="w-96"><col class="w-96"></colgroup>
       <thead><tr><th scope="col">Factura o pedido</th><th scope="col">Producto</th><th scope="col" class="n">Cajas</th><th scope="col" class="n">Piezas</th><th scope="col" class="n">Llega</th></tr></thead>
-      <tbody>${fs.map(({ x, it }) => `<tr><th scope="row" title="${esc(x.orden)}">${esc(corto(x.orden))} <small class="muted">${esc(x.tipo === 'Pedido sin facturar' ? 'pedido' : 'factura')}</small></th><td title="${esc(nomP(it.id) + ' · ' + it.cod)}">${esc(nomP(it.id))} <small class="muted">${esc(it.cod)}</small></td><td class="n">${fN(it.cajas)}</td><td class="n">${fN(it.pz)}</td><td class="n">${fF(x.llega)}</td></tr>`).join('')}</tbody></table></div></div></details>`;
+      <tbody>${fs.map(({ x, it }) => `<tr><th scope="row" title="${esc(x.orden)}">${esc(corto(x.orden))} <small class="muted">${esc(x.kam ? 'OC de la KAM' : x.tipo === 'Pedido sin facturar' ? 'pedido' : 'factura')}</small></th><td title="${esc(nomP(it.id) + ' · ' + it.cod)}">${esc(nomP(it.id))} <small class="muted">${esc(it.cod)}</small></td><td class="n">${fN(it.cajas)}</td><td class="n">${fN(it.pz)}</td><td class="n">${fF(x.llega)}</td></tr>`).join('')}</tbody></table></div></div></details>`;
   }
 
   /* ---------- O11-ARMAR (0.9.12, 1-dic-2026) · "Armar mi pedido": el KAM elige sus contenedores; la sugerencia no es obligatoria ----------
@@ -9931,6 +9934,16 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
   const nota = (html, k) => `<p class="ordr-nota"><span class="ordr-ico ${k || 'info'}" aria-hidden="true">${k === 'warn' || k === 'bad' ? '!' : 'i'}</span><span>${html}</span></p>`;
   /* el "!" rojo de antes, en palabras: el mes en curso (y los meses siguientes) cuya OC límite ya pasó quedan sin orden y lo que les falta pasa a la
      próxima orden. Solo en la próxima orden. Los meses y sus piezas siguen en "Órdenes de los próximos meses" y en ¿Por qué? */
+  /* 0.10.32 (14-dic-2026, aprobado por la usuaria) · OC de la KAM que todavía no están en Softland (datos.transitoValidado.ocKam): qué OC ya
+     cuentan en este cálculo como pedido (con su llegada; «por confirmar» si la OC no trae fecha) y los avisos de su archivo (una línea «No» que ya
+     parece estar en Softland, una «Sí» que no aparece, líneas sin marcar). Van con los demás avisos de la orden. */
+  function ocKamNotas(cl) {
+    const k = (C && C.D && C.D.transitoValidado && C.D.transitoValidado.ocKam) || null; if (!k) return '';
+    const os = (k.ordenes || []).filter(o => o.clase === cl), av = (k.avisos || []).filter(a => !a.clase || a.clase === cl);
+    const una = o => `OC ${esc(o.oc)} de ${esc(o.cliente)}: ${fN(Math.round(o.cajas))} cajas, llega ~${esc(fF(o.llegada))}${o.porConfirmar ? ' (por confirmar con la KAM)' : ''}`;
+    return (os.length ? nota(`<b>OC de la KAM, todavía no en Softland.</b> ${os.map(una).join('; ')}. Ya cuenta${os.length === 1 ? '' : 'n'} en este cálculo como pedido; las que ya están en Softland las cuenta el Excel de Melissa.`, 'info') : '')
+      + av.map(a => nota(`<b>OC de la KAM.</b> ${esc(a.texto)}`, a.nivel === 'bad' ? 'bad' : 'warn')).join('');
+  }
   function atrasoHtml(pc, o) {
     const o0 = (pc.ordenes || [])[0]; if (!o0 || o !== o0) return '';
     const xs = (pc.esperas || []).filter(e => e.regla === 'tarde' && e.mes < o0.mes).map(e => ({ mes: e.mes, oc: e.ocLimite, pz: ok(e.faltaTardePz) && e.faltaTardePz > 0 ? e.faltaTardePz : e.faltaPz, curso: !!e.enCurso }));
@@ -10064,7 +10077,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     /* 11-dic «En camino»: la factura que ya viene, en azul y con «+N cj en camino»; el pedido de Melissa sin facturar, en gris («+N cj pedido»); la OC
        sugerida, verde como siempre. Si el mismo día llega también la sugerida, el rótulo de lo que ya viene sube un renglón. */
     const evK = e => e.tipo === 'sugerido' ? 'sug' : e.tipo === 'pedido' ? 'ped' : 'tr';
-    const evR = (pc.eventos || []).map(e => { const k = evK(e); return { k, cx: x(dn(e.fecha)), cy: y(e.diasDespues), t: e.cajas ? `+${fN(e.cajas)} cj${k === 'ped' ? ' pedido' : k === 'tr' ? ' en camino' : ''}` : '' }; });
+    const evR = (pc.eventos || []).map(e => { const k = evK(e); return { k, cx: x(dn(e.fecha)), cy: y(e.diasDespues), t: e.cajas ? `+${fN(e.cajas)} cj${e.ocKam ? ' OC KAM' : k === 'ped' ? ' pedido' : k === 'tr' ? ' en camino' : ''}` : '' }; });
     const rotular = typeof window.rotulosSinEncimar === 'function' ? window.rotulosSinEncimar : vs => vs.map(v => Object.assign(v, { tx: v.cx, ty: v.cy - 7 }));      // app_1 la expone (app_4 corre fuera de iniciarPortal en la web)
     const ev = rotular(evR, L, W - R).map(v => `<g class="ln-m ${v.k}"><circle cx="${v.cx.toFixed(1)}" cy="${v.cy.toFixed(1)}" r="3.5"/>${v.t ? `<text x="${v.tx.toFixed(1)}" y="${v.ty.toFixed(1)}" text-anchor="middle">${esc(v.t)}</text>` : ''}</g>`).join('');
     const evKs = new Set((pc.eventos || []).map(evK));
@@ -10076,7 +10089,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       <svg class="ln-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Días de inventario del país día a día: baja con la venta y sube con cada llegada')}"><defs><clipPath id="${id}-clip"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath></defs>${meses.join('')}
       ${refs.map(q => `<line x1="${L}" x2="${W - R}" y1="${q.yy.toFixed(1)}" y2="${q.yy.toFixed(1)}" class="ln-ref ${q.cls}"/><text x="${W - R + 6}" y="${q.ty.toFixed(1)}" class="ln-rt ${q.cls}">${fN(q.v)} d · ${esc(q.t)}</text>`).join('')}
       <g clip-path="url(#${id}-clip)"><path d="${lin}" class="ln-lin"/>${ev}${ocs}</g><g class="cpa-cur" style="display:none"><line x1="0" x2="0" y1="${T}" y2="${H - B}"/><circle cx="0" cy="0" r="5"/></g><text x="${L - 4}" y="${(y(0) + 4).toFixed(1)}" text-anchor="end" class="ln-mt">0</text></svg>
-      <p class="cp-ley"><span>Cada producto cuenta como máximo ${fN(c.picoDias)} días: así un producto con mucho de más no tapa a los que se están quedando sin inventario.</span><span><i class="cp-sw sug"></i>llega la orden sugerida</span>${evKs.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${evKs.has('ped') ? '<span><i class="cp-sw ped"></i>llega un pedido de Melissa, sin facturar</span>' : ''}<span><b>OC</b> = fecha de la orden de compra</span></p>
+      <p class="cp-ley"><span>Cada producto cuenta como máximo ${fN(c.picoDias)} días: así un producto con mucho de más no tapa a los que se están quedando sin inventario.</span><span><i class="cp-sw sug"></i>llega la orden sugerida</span>${evKs.has('tr') ? '<span><i class="cp-sw tr"></i>llega lo que ya viene en camino (factura)</span>' : ''}${evKs.has('ped') ? `<span><i class="cp-sw ped"></i>llega un pedido de Melissa, sin facturar${(pc.eventos || []).some(e => e.ocKam) ? ', o una OC de la KAM que todavía no está en Softland' : ''}</span>` : ''}<span><b>OC</b> = fecha de la orden de compra</span></p>
       ${ps.length || explic ? `<details class="ui-mas cpa-exp"><summary>Ver la explicación completa <span class="muted">paso a paso: por qué hoy, cuánto baja y cuánto sube</span></summary><div class="ui-mas-b">
         ${ps.length ? `<ol class="cpa-pasos" aria-label="Pasos del gráfico: toca uno para verlo en el gráfico">${ps.map((q, i) => `<li><button type="button" class="cpa-paso" data-cpa="${id}" data-cpa-i="${i}"><span class="cpa-pn">${i + 1}</span><span>${q.t}</span></button></li>`).join('')}</ol>` : ''}
         ${explic ? `<p class="cpa-sub">La cuenta con todos los números</p><ol class="ln-pasos">${explic}</ol>` : ''}</div></details>` : ''}</div>`;
@@ -10140,7 +10153,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     if (e1) {
       const trs = ev.filter(e => e.tipo !== 'sugerido' && e.fecha < e1.fecha), trD = trs.reduce((a, e) => a + (e.diasDespues - e.diasAntes), 0);
       const hD = r0d(hoyD), aD = r0d(e1.diasAntes), tD = r0d(trD), vD = hD + tD - aD, pD = r0d(e1.diasDespues);
-      trs.forEach(e => { pasos += `<li>El ${esc(cpCorta(e.fecha))} llega ${e.tipo === 'pedido' ? 'el pedido que Melissa ya hizo' : 'una factura que ya viene en camino'} (${fN(e.cajas)} cajas): <b>+${fN(r0d(e.diasDespues - e.diasAntes))} días</b>.</li>`; });
+      trs.forEach(e => { pasos += `<li>El ${esc(cpCorta(e.fecha))} llega ${e.ocKam ? 'una OC de la KAM que todavía no está en Softland' : e.tipo === 'pedido' ? 'el pedido que Melissa ya hizo' : 'una factura que ya viene en camino'} (${fN(e.cajas)} cajas): <b>+${fN(r0d(e.diasDespues - e.diasAntes))} días</b>.</li>`; });      // 0.10.32: + OC de la KAM
       const porQue = e1.motivoFecha === 'parte' ? `aunque el país llega con ${fN(aD)} días, ese día <b>${fN(e1.productosBajo)} de sus ${fN(e1.productosTotal)} productos</b> (${fN(Math.round((e1.parteBajo || 0) * 100))} % de lo que vende, en m³) ya estarán en ${fN(c.valleDias)} días o menos`
         : `ese día el país llega a su valle (${fN(c.valleDias)} días)`;
       pasos += e1.urgente && e1.ocIdeal
@@ -10164,7 +10177,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
     pa.push({ d: dHoy, t: `<b>Hoy, ${esc(cpCorta(isoDn(dHoy)))}:</b> el país tiene ${fN(r0d(hoyD))} días de inventario${ocHoy ? ` y <b>hoy sale la OC</b>${e1.urgente ? ` <span class="cp-urg">urgente</span>${e1.ocIdeal ? ' (debía salir el ' + esc(cpCorta(e1.ocIdeal)) + ')' : ''}` : ''}` : ''}.` });
     if (e1 && e1.oc && !ocHoy) pa.push({ d: dnIso(e1.oc), t: `<b>${esc(cpCorta(e1.oc))}:</b> sale la OC (${fN(e1.lt)} días de camino).` });
     if (e1) {
-      ev.filter(e => e.tipo !== 'sugerido' && e.fecha < e1.fecha).forEach(e => pa.push({ d: dnIso(e.fecha), t: `<b>${esc(cpCorta(e.fecha))}:</b> llega ${e.tipo === 'pedido' ? 'un pedido que Melissa ya hizo' : 'una factura que ya viene'} (${fN(e.cajas)} cajas): sube a ${fN(r0d(e.diasDespues))} días.` }));
+      ev.filter(e => e.tipo !== 'sugerido' && e.fecha < e1.fecha).forEach(e => pa.push({ d: dnIso(e.fecha), t: `<b>${esc(cpCorta(e.fecha))}:</b> llega ${e.ocKam ? 'una OC de la KAM que todavía no está en Softland' : e.tipo === 'pedido' ? 'un pedido que Melissa ya hizo' : 'una factura que ya viene'} (${fN(e.cajas)} cajas): sube a ${fN(r0d(e.diasDespues))} días.` }));
       pa.push({ d: dnIso(e1.fecha), t: `<b>${esc(cpCorta(e1.fecha))}:</b> llega la orden (+${fN(e1.cajas)} cajas): de ${fN(r0d(e1.diasAntes))} sube a <b>${fN(r0d(e1.diasDespues))} días</b>.` });
       if (e2) pa.push({ d: dnIso(e2.fecha), t: `<b>${esc(cpCorta(e2.fecha))}:</b> bajó a ${fN(r0d(e2.diasAntes))} días: llega la siguiente orden (OC el ${esc(cpCorta(e2.oc))}).` });
     }
@@ -10224,7 +10237,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
       const e = estadoPais(cl);
       return { o: null, A: null, html: `<section class="panel ord-card" aria-labelledby="ord-t">
           <div class="panel-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${esc(cl)}</h2><span class="nota">${esc(cadTxt(pc))}</span></div>
-          <div class="ordr-notas">${nota(`<b>Sin orden en estos meses.</b> ${esc(e.tit)}.`, 'info')}</div>
+          <div class="ordr-notas">${nota(`<b>Sin orden en estos meses.</b> ${esc(e.tit)}.`, 'info')}${ocKamNotas(cl)}</div>
           <div class="ord-dib">${svgTiempo(cl, pc, null)}</div></section>
         ${tabsHtml(cl, [['tr', 'En camino', yaPedidoHtml(cl)], ['me', 'Próximos meses', mesesHtml(cl, pc, null)], ['oc', 'OC de Melissa', ocListaHtml(cl, pc)]])}` };
     }
@@ -10237,7 +10250,7 @@ body.modo-ordenes>header.top:not(#ord-top),body.modo-ordenes>section.filtros:not
         <div class="panel-h"><h2 class="ord-tit" id="ord-t" tabindex="-1">${prox ? 'Próxima orden' : 'Orden de ' + ml(o.mes)} de ${esc(cl)}</h2>
           <span class="nota">${esc(cadTxt(pc))} · ${fN(fs.length)} productos<span class="solo-bi"> · propuesta de compra, sin validar</span></span></div>
         ${selOrdenHtml(cl, pc, o)}
-        <div class="ordr-notas" id="ord-notas">${atrasoHtml(pc, o)}${al.map(a => nota(`<b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}`, a[0] === 'bad' ? 'bad' : 'warn')).join('')}<div id="ord-carga-av"${ed ? ' hidden' : ''}>${avisosCont(o, pc)}</div></div>
+        <div class="ordr-notas" id="ord-notas">${atrasoHtml(pc, o)}${ocKamNotas(cl)}${al.map(a => nota(`<b>${esc(a[1])}.</b> ${esc(fechasTxt(a[2]))}`, a[0] === 'bad' ? 'bad' : 'warn')).join('')}<div id="ord-carga-av"${ed ? ' hidden' : ''}>${avisosCont(o, pc)}</div></div>
         ${cp ? cp.fechas + cp.graf : ''}
       </section>
       <section class="panel ord-card" aria-labelledby="ord-art-t">
