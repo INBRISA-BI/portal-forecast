@@ -1522,13 +1522,16 @@ function dibujar(el) {
       g += s.tipo === 'sug' ? `<path class="g-sug" data-m="${m}" data-k="sug" d="${d}" fill="${s.color}"/>`      // 0.10.8: data-k = la serie (resaltarla desde la tabla del detalle)
         : `<path class="g-esp" data-m="${m}" data-k="esp" d="${d}" fill="#fff" fill-opacity=".6" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${x(i).toFixed(1)}" y="${(y0 - 4).toFixed(1)}" text-anchor="middle" class="g-esp-t" style="fill:${s.color};font-weight:600">⏸</text>`; });
   });
-  /* 098: orden del país (propuesta 097) en el gráfico principal: barra verde; la próxima, llena y con etiqueta; las siguientes, más suaves; espera = ⏸ */
+  /* 098: orden del país (propuesta 097) en el gráfico principal: barra verde; la próxima, llena y con etiqueta; las siguientes, más suaves; espera = ⏸.
+     0.10.34: también el pedido sugerido de Costa Rica y «Todos» (app_2a › ordLocal, ordPaises): s.proxTxt cambia la etiqueta y s.sinClic quita la mano */
+  let gOrdT = '';      // 0.10.34: la etiqueta del próximo pedido va encima de todo (con halo blanco); antes la cruzaban las líneas
   o.series.filter(s => s.tipo === 'ord').forEach(s => {
     const w = Math.max(4, Math.min(bw * 0.6, 16)), r = Math.min(3, w / 2);
     ms.forEach((m, i) => { const v = valS(s, m); if (!v || v <= 0) return; const x0 = x(i) - w / 2, y0 = y(v), yb = y(0), rr = Math.min(r, yb - y0), prox = m === s.prox;
-      g += `<path class="g-ord${prox ? ' prox' : ''}" data-m="${m}" d="M${x0.toFixed(1)} ${yb.toFixed(1)}V${(y0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${y0.toFixed(1)} ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}H${(x0 + w - rr).toFixed(1)}Q${(x0 + w).toFixed(1)} ${y0.toFixed(1)} ${(x0 + w).toFixed(1)} ${(y0 + rr).toFixed(1)}V${yb.toFixed(1)}Z" fill="${s.color}" fill-opacity="${prox ? 1 : 0.45}"/>`;
-      if (prox) { const lab = '▼ Próxima orden', tw = anchoTxt(lab, 11), xm = x(i), an = xm + tw / 2 > W - R ? 'end' : xm - tw / 2 < L ? 'start' : 'middle', xt = an === 'end' ? xm + w / 2 : an === 'start' ? xm - w / 2 : xm;
-        g += `<text x="${xt.toFixed(1)}" y="${Math.max(T - 2, y0 - 6).toFixed(1)}" text-anchor="${an}" class="g-ord-t">${lab}</text>`; } });
+      g += `<path class="g-ord${prox ? ' prox' : ''}${s.sinClic ? ' g-ord-nc' : ''}" data-m="${m}" d="M${x0.toFixed(1)} ${yb.toFixed(1)}V${(y0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${y0.toFixed(1)} ${(x0 + rr).toFixed(1)} ${y0.toFixed(1)}H${(x0 + w - rr).toFixed(1)}Q${(x0 + w).toFixed(1)} ${y0.toFixed(1)} ${(x0 + w).toFixed(1)} ${(y0 + rr).toFixed(1)}V${yb.toFixed(1)}Z" fill="${s.color}" fill-opacity="${prox ? 1 : 0.45}"/>`;
+      if (prox) { const lab = s.proxTxt || '▼ Próxima orden', tw = anchoTxt(lab, 11), xm = x(i), izq = i > 0 && o.series.some(t => t.tipo === 'col' && (valS(t, ms[i - 1]) || 0) > 0);      // 0.10.34: con sell in en el mes anterior (Costa Rica: el próximo pedido es el del mes en curso), el texto se abre hacia los meses que vienen
+        const an = xm + tw / 2 > W - R ? 'end' : (xm - tw / 2 < L || izq) ? 'start' : 'middle', xt = an === 'end' ? xm + w / 2 : an === 'start' ? xm - w / 2 : xm;
+        gOrdT += `<text x="${xt.toFixed(1)}" y="${Math.max(T - 2, y0 - 6).toFixed(1)}" text-anchor="${an}" class="g-ord-t">${lab}</text>`; } });
     (s.esperas || []).forEach(m => { const i = ms.indexOf(m); if (i >= 0) g += `<text x="${x(i).toFixed(1)}" y="${(y(0) - 5).toFixed(1)}" text-anchor="middle" class="g-esp-t g-ord-esp" style="fill:${s.color};font-weight:600">⏸</text>`; });
   });
   o.series.filter(s => s.tipo === 'line' || s.tipo === 'dash' || s.tipo === 'lm').forEach(s => {
@@ -1538,6 +1541,7 @@ function dibujar(el) {
     if (s.tipo === 'lm') ms.forEach((m, i) => { const v = valS(s, m); if (v != null) g += `<circle${s.key ? ` data-k="${esc(s.key)}"` : ''} cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`; });
   });
   o.series.filter(s => s.tipo === 'ring').forEach(s => ms.forEach((m, i) => { const v = valS(s, m); if (v != null && v > 0) g += `<circle${s.key ? ` data-k="${esc(s.key)}"` : ''} cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#fff" stroke="${s.color}" stroke-width="2"/>`; }));
+  g += gOrdT;
   g += `<line class="cruz" x1="0" x2="0" y1="${T - 16}" y2="${H - B}" stroke="#14232C" stroke-width="1" visibility="hidden"/>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc((o.titulo || 'Gráfico mensual') + '. Usa las flechas para recorrer los meses; el botón Ver tabla muestra los mismos datos.')}">${g}</svg><div class="tip" hidden></div>`;
   const svg = el.firstChild, tip = el.lastChild, cruz = svg.querySelector('.cruz');
@@ -2088,7 +2092,9 @@ function pintarKpis() {
    contenedor, OC límite y por qué ese mes; al tocar la barra se abre esa orden en Órdenes (O11.abrir). No es otro camino a la orden: es la
    información de cuándo llega, junto a la venta y al forecast. */
 function ordSerie(cls) {
-  if (cls.length !== 1 || typeof p097De !== 'function') return null;
+  if (cls.length !== 1) return cls.some(ocExpo) ? ordPaises(cls) : ordLocal(cls);      // 0.10.34: «Todos»
+  if (!ocExpo(cls[0])) return ordLocal(cls);      // 0.10.34: Costa Rica, el pedido sugerido de cada mes
+  if (typeof p097De !== 'function') return null;
   const pc = p097De(cls[0]); if (!pc || (!(pc.ordenes || []).length && !(pc.esperas || []).length)) return null;
   const om = {}, em = {}, data = {};
   (pc.ordenes || []).forEach(x => { om[x.mes] = x; data[x.mes] = x.crc || 0; });
@@ -2099,9 +2105,51 @@ function ordSerie(cls) {
       if (x) return [`Orden: ${fN(x.cajas)} cajas${x.combinacion ? ' · ' + x.combinacion : ''}${x.ocLimite ? ' · OC a más tardar el ' + fFecha(x.ocLimite) : ''}`, x.razonMes || x.motivo || ''].filter(Boolean);
       return e ? ['Sin orden este mes: ' + (e.motivo || 'junta carga para el mes siguiente')] : []; } };
 }
+/* 0.10.34 (14-dic, la usuaria: «No veo la OC sugerida por mes en el caso de Martha… no lo veo en el gráfico principal») · la misma barra de la orden
+   del país para Costa Rica y para «Todos» (mismo tipo 'ord', color, casilla y marca del próximo pedido; con un país elegido, Mónica no cambia).
+   - Costa Rica no tiene orden del país: su regla es por mes y producto por producto. La barra de cada mes es la suma de la OC sugerida de sus
+     productos (restriccion.meses › sugeridoPz × precio de lista, como el monto de la orden del país); las cajas del globo son las de la tarjeta
+     «Pedido sugerido», las de los botones del detalle y las de cada producto, y la marca «▼ Próximo pedido» va en el mes de esa tarjeta (ocMes).
+   - «Todos»: cada distribuidor o país en su mes; en exportación, la orden del país en el mes en que llega (el mismo mes que con un país elegido y
+     que la barra del producto) y la marca en el mes de la tarjeta «Próxima orden».
+   Sin orden de un país que abrir (Costa Rica o «Todos»), tocar la barra no hace nada: el globo trae las cajas. */
+function ordLocal(cls) {
+  const ps = P.filter(p => cls.includes(p.clase) && !ocExpo(p.clase) && ocR(p)); if (!ps.length) return null;
+  const om = {}, data = {};
+  ocMeses().forEach(m => {
+    const x = { cajas: 0, pz: 0, crc: 0, n: 0, sinPrecio: 0, cls: {} };
+    ps.forEach(p => { const f = ocF(p, m); if (!f || !(f.sugeridoPz > 0)) return;
+      const cj = f.sugeridoCajas || 0, v = pv(p, f.sugeridoPz), c = x.cls[p.clase] = x.cls[p.clase] || { cajas: 0, n: 0 };
+      x.cajas += cj; x.pz += f.sugeridoPz; x.crc += v; x.n++; c.cajas += cj; c.n++; if (p.precioPz == null) x.sinPrecio++; });
+    if (x.n) { om[m] = x; data[m] = x.crc; }
+  });
+  if (!Object.keys(om).length) return null;
+  const t = tipoClases(cls), uno = cls.length === 1, m0 = ocMes(), h = String(D.generado || '').slice(0, 10);
+  const nombre = uno ? (t === 'cadena' ? 'Pedido de la cadena' : 'Pedido del distribuidor') : (t === 'cadena' ? 'Pedidos de las cadenas' : 'Pedidos de los distribuidores');
+  return { serie: { nombre, desc: 'Pedido sugerido de cada mes: la suma de la OC sugerida de sus productos, a precio de lista (las mismas cajas de la tarjeta «Pedido sugerido» y del detalle de cada producto)',
+      tipo: 'ord', color: COL.sug, data, key: 'ord', prox: om[m0] ? m0 : Object.keys(om).sort()[0], proxTxt: '▼ Próximo pedido', esperas: [], sinClic: true },
+    tip: m => { const x = om[m]; if (!x) return [];
+      const L = [`Pedido sugerido: ${ocCj(x.cajas)} · ${fN(x.pz)} pz · ${fN(x.n)} ${x.n === 1 ? 'producto' : 'productos'}`];
+      if (!uno) L.push(Object.keys(x.cls).sort().map(c => `${c}: ${ocCj(x.cls[c].cajas)}`).join(' · '));
+      L.push(m === MC ? `OC hoy${/^\d{4}-\d{2}-\d{2}$/.test(h) ? ' (' + fFecha(h) + ')' : ''}; la factura llega al día siguiente` : `OC al empezar ${ml(m)}; la factura llega al día siguiente`);
+      if (x.sinPrecio) L.push(`${fN(x.sinPrecio)} ${x.sinPrecio === 1 ? 'producto sin precio de lista: sus cajas no suman' : 'productos sin precio de lista: sus cajas no suman'} al monto`);
+      return L; } };
+}
+function ordPaises(cls) {
+  if (typeof p097De !== 'function') return null;
+  const pcs = cls.map(c => [c, p097De(c)]).filter(x => x[1] && (x[1].ordenes || []).length); if (!pcs.length) return null;
+  const om = {}, data = {}, ocDe = o => o.ocLimite || (o.fechas || {}).oc;
+  pcs.forEach(([c, pc]) => pc.ordenes.forEach(o => { (om[o.mes] = om[o.mes] || []).push([c, o]); data[o.mes] = (data[o.mes] || 0) + (o.crc || 0); }));
+  const prox = pcs.map(([, pc]) => pc.proximaOrden && pc.proximaOrden.mes).filter(Boolean).sort()[0];      // = el mes de la tarjeta «Próxima orden»
+  return { serie: { nombre: 'Órdenes de los países', desc: 'Propuesta de compra de cada país: lo que se pide para que llegue ese mes, sumado entre países', tipo: 'ord',
+      color: COL.sug, data, key: 'ord', prox, esperas: [], sinClic: true },
+    tip: m => { const xs = om[m] || []; if (!xs.length) return [];
+      const cj = xs.reduce((a, [, o]) => a + (+o.cajas || 0), 0);
+      return [`Órdenes que llegan en ${ml(m)}: ${ocCj(cj)}`].concat(xs.map(([c, o]) => `${c}: ${ocCj(+o.cajas || 0)}${ocDe(o) ? ' · OC a más tardar el ' + fFecha(ocDe(o)) : ''}`)); } };
+}
 document.addEventListener('click', ev => {      // 0.10.4: tocar la barra de la orden abre esa orden en Órdenes
   const g = ev.target.closest && ev.target.closest('#ch-total .g-ord');
-  if (g && S.dist !== 'TODOS' && window.O11 && window.O11.abrir) window.O11.abrir(S.dist, g.dataset.m);
+  if (g && S.dist !== 'TODOS' && ocExpo(S.dist) && window.O11 && window.O11.abrir) window.O11.abrir(S.dist, g.dataset.m);      // 0.10.34: Costa Rica no tiene orden del país que abrir
 });
 function pintarTotal() {
   const sel = P.filter(enDist);

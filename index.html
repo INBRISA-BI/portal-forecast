@@ -367,7 +367,7 @@ details.mas-info>summary{cursor:pointer;font-weight:600;font-size:var(--fs-13);m
 .g-esp-t{font-size:var(--fs-11)}
 /* 0.9.10 · marca de la orden en el gráfico (.g-ord, app_1 › grafico). El diálogo "Ver la orden" (o10Pintar) se fue con el rediseño 8-dic. */
 .g-ord{cursor:pointer}
-.g-ord-t{font-size:var(--fs-11);font-weight:600;fill:#0B7A5D}
+.g-ord-t{font-size:var(--fs-11);font-weight:600;fill:#0B7A5D;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}      /* 0.10.34: halo blanco para leerse sobre barras y líneas */
 /* 096-UNIDADES: un recuadro por producto, una línea por número de forecast */
 .unid-av .unid-ms{margin:3px 0 1px;padding-left:18px;list-style:disc}
 .unid-av .unid-ms li{margin:1px 0}
@@ -1551,6 +1551,7 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
 .res-cat-t tr.res-det-tr>td{height:auto;padding:0;white-space:normal;overflow:visible;text-overflow:clip;background:var(--surface-2);border-bottom:1px solid var(--line-2)}
 /* 0.10.4: la barra de la orden del país en el gráfico principal se puede tocar (abre la orden en Órdenes) */
 #ch-total .g-ord{cursor:pointer}
+#ch-total .g-ord.g-ord-nc{cursor:default}      /* 0.10.34: Costa Rica y «Todos» no tienen una orden del país que abrir; el globo trae las cajas */
 /* ---------- 10-dic · auditoría UX área 1 (Resumen) ----------
    - "Por categoría": la nota de los días ("sin regla todavía") se cortaba con "…" en la columna angosta; ahora baja a un segundo renglón.
    - Inventario, tránsito y pedidos (BI): el título de cada país pegaba las palabras ("SALVADORDISZASA", "pzfacturado"); ahora cada dato
@@ -3222,7 +3223,7 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=77c2fbe2"></script>
-<script src="app.js?v=faa5fe6e"></script>
+<script src="app.js?v=1113c511"></script>
 <script src="portal.js?v=a18cd52e"></script>
 </body>
 </html>
