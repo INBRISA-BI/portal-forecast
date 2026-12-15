@@ -235,6 +235,140 @@
     };
   }
 
+  /* ---------- 0.10.37 (15-dic) · Observados por BI ----------
+     Pedido de la usuaria (15-dic): BI marca los productos cuyo forecast está claramente mal hecho, con un comentario opcional, y el KAM los ve
+     (bandera en la fila, «Mostrar › Observados» y una línea arriba del detalle: app_1_base.js › OBS, obsCargar, obsGuardar). Sin hojas ni pantallas nuevas.
+     <carpeta del KAM>/observaciones.json, contrato observaciones-v1: { version: 'observaciones-v1', kam, actualizado, actualizadoPor, observaciones:
+     [{ producto (p.id), ciclo ('AAAA-MM'), clase, cod, nombre, estado: 'abierta' | 'quitada', texto (≤ 500, '' = sin comentario), en, por, porNombre,
+     editadaEn, editadaPor, quitadaEn, quitadaPor, historial: [{ accion: 'observar' | 'editar' | 'quitar', en, por, porNombre, texto }] (≤ 50) }] }.
+     Clave única (producto, ciclo): volver a observar uno quitado reabre el MISMO registro; quitar no borra (queda en el historial); en el ciclo
+     siguiente nada se arrastra. Va aparte de captura_<ciclo>.json para no chocar nunca con el guardado del KAM, y sobrevive a cada carga de datos
+     (generar_detalle_kam.py solo limpia detalle/). Solo BI escribe (la cuenta con varias carpetas, no jefatura: el mismo criterio de las notas); el
+     KAM y jefatura solo leen y cambiar() les responde 403 sin tocar la red. Se escribe con If-Match: a diferencia de notasCambiar (que relee siempre),
+     el primer intento usa el eTag de la última lectura o escritura (portalObs › ultimo), así se ahorra una lectura; si otra persona guardó entre
+     medio (412, o 409 si lo creó primero) se vuelve a leer, se aplica la MISMA operación (cada una toca un solo registro, así que lo de la otra
+     pestaña se conserva) y se reintenta: 3 intentos. Un archivo de una versión más nueva del portal se lee pero no se pisa (422). Lectura tolerante:
+     sin archivo o vacío = lista vacía; registros sin producto o sin ciclo válido se ignoran; los campos desconocidos se conservan al reescribir.
+     En demostración (?demo), el servidor de pruebas (pruebas/observaciones_demo o --observaciones; nunca 13 PORTAL WEB DATOS). */
+  const OBSA = 'observaciones.json', OBS_V = 'observaciones-v1', OBS_TXT_MAX = 500, OBS_HIST_MAX = 50;
+  const OBS_CICLO = /^\d{4}-\d{2}$/;
+  const obsError = (msg, status) => Object.assign(new Error(msg), { status });
+  function obsNorm(d, kam) {
+    const x = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+    const obs = (Array.isArray(x.observaciones) ? x.observaciones : [])
+      .filter(o => o && typeof o === 'object' && typeof o.producto === 'string' && o.producto && typeof o.ciclo === 'string' && OBS_CICLO.test(o.ciclo))
+      .map(o => (o.estado === 'abierta' || o.estado === 'quitada') ? o : Object.assign({}, o, { estado: 'quitada' }));      // estado desconocido = quitada (no se muestra)
+    return Object.assign({}, x, {
+      version: typeof x.version === 'string' && x.version ? x.version : OBS_V,      // sin versión (archivo hecho a mano) = v1; otra versión se respeta para no pisarla (obsAplicar)
+      kam: String(kam || x.kam || '').toUpperCase() || null,
+      actualizado: x.actualizado || null, actualizadoPor: x.actualizadoPor || null, observaciones: obs,
+    });
+  }
+  async function obsLeer(c) {
+    if (DEMO) {
+      const r = await fetch('/_local/' + encodeURIComponent(c.kam) + '/' + OBSA, { cache: 'no-store' });
+      if (!r.ok) throw obsError('HTTP ' + r.status, r.status);
+      const txt = await r.text();
+      let d = null;
+      try { d = txt.trim() ? JSON.parse(txt) : null; } catch (e) { throw Object.assign(e, { danado: true }); }      // 0.10.37 (revisión): JSON roto = archivo dañado (app_1 › obsErrTxt lo dice), no «revisa la conexión»
+      return { doc: obsNorm(d, c.kam), etag: r.headers.get('ETag') || null };
+    }
+    const j = await gj(`/drives/${c.driveId}/items/${c.itemId}/children?$select=name&$top=500`);      // el que todavía no existe se busca en la lista: no se pide un 404
+    if (!(j.value || []).some(x => x.name === OBSA)) return { doc: obsNorm(null, c.kam), etag: null };
+    let x;
+    try { x = await leerJson(c, OBSA); }
+    catch (e) {      // archivo vacío (0 bytes): se toma como lista vacía con su eTag; un JSON roto con contenido no se pisa (error)
+      if (!(e instanceof SyntaxError)) throw e;
+      const m = await gj(item(c, OBSA) + '?$select=eTag,size');
+      if (+m.size) throw Object.assign(e, { danado: true });      // 0.10.37 (revisión): app_1 › obsErrTxt avisa a BI que el archivo está dañado
+      return { doc: obsNorm(null, c.kam), etag: m.eTag || null };
+    }
+    return x ? { doc: obsNorm(x.datos, c.kam), etag: x.etag } : { doc: obsNorm(null, c.kam), etag: null };
+  }
+  async function obsEscribir(c, doc, etag) {
+    const cuerpo = JSON.stringify(doc, null, 1);
+    if (DEMO) {
+      const r = await fetch('/_local/' + encodeURIComponent(c.kam) + '/' + OBSA, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, etag ? { 'If-Match': etag } : { 'If-None-Match': '*' }), body: cuerpo });
+      if (!r.ok) throw obsError('HTTP ' + r.status, r.status);
+      return (await r.json()).eTag || r.headers.get('ETag');
+    }
+    const r = await graph('PUT', item(c, OBSA) + ':/content' + (etag ? '' : '?@microsoft.graph.conflictBehavior=fail'), cuerpo, etag ? { 'If-Match': etag } : null);
+    return (await r.json()).eTag;
+  }
+  /* función pura: aplica op = { op: 'observar' | 'editar' | 'quitar', producto, ciclo, clase, cod, nombre, texto } sobre doc (sin mutarlo) y devuelve
+     { doc, cambio, motivo, accion }. motivo (solo sin cambio): 'igual' (mismo texto), 'quitada' (editar una que otra persona de BI quitó: no se
+     reabre sola), 'ya-quitada'. accion (solo con cambio): 'observar' | 'reabrir' | 'editar' | 'quitar', para el aviso de la página. */
+  function obsAplicar(doc, op, persona) {
+    doc = doc || obsNorm(null, '');
+    if (doc.version !== OBS_V) throw obsError('El archivo de observaciones es de una versión más nueva del portal: recarga la página', 422);
+    const tipo = op && op.op, producto = String((op && op.producto) || ''), ciclo = String((op && op.ciclo) || '');
+    if (!['observar', 'editar', 'quitar'].includes(tipo) || !producto || !OBS_CICLO.test(ciclo)) throw obsError('Operación de observación no válida', 400);
+    const ahora = new Date().toISOString(), por = String((persona && persona.correo) || ''), porNombre = String((persona && (persona.nombre || persona.correo)) || '');
+    const texto = String(op.texto == null ? '' : op.texto).trim().slice(0, OBS_TXT_MAX);
+    const lista = doc.observaciones.slice(), i = lista.findIndex(o => o.producto === producto && o.ciclo === ciclo), r = i >= 0 ? lista[i] : null;
+    const abierta = !!r && r.estado === 'abierta';
+    const hist = (x, accion, t) => {      // nunca se borra; si pasa de 50 se quita la más vieja salvo la primera
+      const h = (Array.isArray(x && x.historial) ? x.historial : []).concat([{ accion, en: ahora, por, porNombre, texto: t }]);
+      while (h.length > OBS_HIST_MAX) h.splice(1, 1);
+      return h;
+    };
+    const sin = motivo => ({ doc, cambio: false, motivo, accion: null });
+    const con = (nuevo, accion) => {
+      if (i >= 0) lista[i] = nuevo; else lista.push(nuevo);
+      return { doc: Object.assign({}, doc, { version: OBS_V, actualizado: ahora, actualizadoPor: por, observaciones: lista }), cambio: true, motivo: null, accion };
+    };
+    const dato = (k, def) => op[k] != null && op[k] !== '' ? String(op[k]) : (r && r[k] != null ? r[k] : def);
+    if (tipo === 'quitar') {
+      if (!abierta) return sin('ya-quitada');
+      return con(Object.assign({}, r, { estado: 'quitada', quitadaEn: ahora, quitadaPor: por, historial: hist(r, 'quitar', String(r.texto || '')) }), 'quitar');
+    }
+    if (tipo === 'editar' || abierta) {      // observar una abierta = editar
+      if (!abierta) return sin('quitada');
+      if (texto === String(r.texto || '')) return sin('igual');
+      return con(Object.assign({}, r, { texto, editadaEn: ahora, editadaPor: por, historial: hist(r, 'editar', texto) }), 'editar');
+    }
+    return con(Object.assign({}, r || {}, {      // observar: nuevo, o reabre el mismo registro (clase, código y nombre al día)
+      producto, ciclo, clase: dato('clase', null), cod: dato('cod', null), nombre: dato('nombre', null), estado: 'abierta', texto,
+      en: ahora, por, porNombre, editadaEn: null, editadaPor: null, quitadaEn: null, quitadaPor: null, historial: hist(r, 'observar', texto),
+    }), r ? 'reabrir' : 'observar');
+  }
+  /* previo = { doc, etag } de la última lectura o escritura (null: se lee primero). Devuelve { doc, etag, cambio, motivo, accion }; sin cambio no escribe.
+     0.10.37 (15-dic, revisión): un «sin cambio» («Sin cambios», «ya estaba quitada», «otra persona la quitó») calculado sobre previo no se cree sin
+     preguntar: previo puede ser viejo (una lectura que terminó después de un guardado) y entonces BI veía «La observación ya estaba quitada» sin que
+     nada se escribiera, mientras el KAM la seguía viendo. Se relee una vez (no cuenta como intento) y solo se responde «sin cambio» con lo recién
+     leído. Cuesta un GET solo en esos casos; el camino normal (observar, editar o quitar con cambio) sigue con una sola escritura. */
+  async function obsCambiar(c, op, persona, previo) {
+    let x = previo && previo.doc ? previo : null, fresco = !x;
+    for (let intento = 0; ; ) {
+      if (!x) { x = await obsLeer(c); fresco = true; }
+      const r = obsAplicar(x.doc, op, persona);
+      if (!r.cambio) {
+        if (!fresco) { x = null; continue; }      // calculado sobre previo: se confirma con una lectura nueva
+        return { doc: x.doc, etag: x.etag, cambio: false, motivo: r.motivo, accion: null };
+      }
+      try { return { doc: r.doc, etag: await obsEscribir(c, r.doc, x.etag), cambio: true, motivo: null, accion: r.accion }; }
+      catch (e) { if (![409, 412].includes(e.status) || intento >= 2) throw e; x = null; intento++; }      // otra persona guardó entre medio: releer y reaplicar
+    }
+  }
+  function portalObs(kam, c, persona, puede) {
+    /* { doc, etag } de la última lectura o escritura de esta pestaña. 0.10.37 (revisión): n cuenta los cambios; una lectura que empezó antes de un
+       cambio y termina después no pisa «ultimo» (si no, el siguiente cambio partía del archivo de antes del guardado; app_1 ya la descartaba con OBS._n) */
+    let ultimo = null, n = 0;
+    const cv = c || { kam };
+    return {
+      puede: !!puede, kam,
+      async leer() { const n0 = n, x = await obsLeer(cv); if (n === n0) ultimo = x; return x.doc; },
+      /* op = { op, producto, ciclo, clase, cod, nombre, texto } → { doc, cambio, motivo, accion }. Sin permiso: 403 sin tocar la red. */
+      async cambiar(op) {
+        if (!puede) throw obsError('Solo BI marca productos observados', 403);
+        n++;      // antes del await: una lectura en curso ya no pisa lo que quede de este cambio
+        const r = await obsCambiar(cv, op, persona, ultimo);
+        ultimo = { doc: r.doc, etag: r.etag };
+        return { doc: r.doc, cambio: r.cambio, motivo: r.motivo, accion: r.accion };
+      },
+    };
+  }
+
   /* Pantalla de órdenes de exportación (app.js › window.Ordenes, módulo app_4_ordenes.js). */
   function abrirOrdenes(expo, persona, kams) {
     if (!window.Ordenes) { acceso('Esta versión de la página no trae el módulo de órdenes.', 'Intentar de nuevo', () => location.reload()); return; }
@@ -360,6 +494,7 @@
        compartieron, ve el mismo tránsito en vivo que BI y la KAM de exportación, sin el botón ni el editor de órdenes. */
     window.portalOrdenes = (expo || expoLee) ? lectorOrdenes(expo || expoLee) : null;
     window.portalNotas = portalNotas(actual, DEMO ? { kam: actual } : c, lista, persona, lista.length > 1 && !jefe);      // 0.10.6: Novedades (app_2a); escribe solo BI
+    window.portalObs = portalObs(actual, DEMO ? { kam: actual } : c, persona, lista.length > 1 && !jefe);      // 0.10.37: Observados por BI (app_1); escribe solo BI
     /* Lectura a demanda de otros archivos de la carpeta del KAM (detalle/ del rastreo, linaje.json…), con el mismo leerJson.
        Una vez por archivo y por sesión; null = el archivo no existe (404). En demostración se lee del servidor local.
        Los nombres que terminan en .gz se descomprimen (textoDe); window.portalGzip dice si este navegador puede hacerlo. */
@@ -462,7 +597,7 @@
   /* BI entra a ver, no a capturar: las casillas no se pueden cambiar hasta que elige "Editar". */
   function soloLectura(texto) {
     document.body.classList.add('solo-lectura');
-    const campo = t => t && t.matches && t.matches('.inp,textarea:not([data-nota-bi])');      // 0.10.6: la nota de BI (Novedades) se escribe aunque la captura sea de solo lectura
+    const campo = t => t && t.matches && t.matches('.inp,textarea:not([data-nota-bi])');      // 0.10.6: la nota de BI (Novedades) y 0.10.37: la observación de BI (su campo también lleva data-nota-bi) se escriben aunque la captura sea de solo lectura
     document.addEventListener('focusin', ev => { if (campo(ev.target)) ev.target.readOnly = true; }, true);
     document.addEventListener('beforeinput', ev => { if (campo(ev.target)) ev.preventDefault(); }, true);
     document.addEventListener('click', ev => {

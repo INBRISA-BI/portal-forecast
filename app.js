@@ -307,6 +307,110 @@ const BI = h => h ? `<span class="solo-bi">${h}</span>` : '';
 const BI_DET = (h, t = 'Ver detalle técnico') => h ? `<details class="solo-bi tecbox"><summary>${t} <span class="pill">BI</span></summary><div>${h}</div></details>` : '';
 try { if (new URLSearchParams(location.search).has('comoKam')) document.body.classList.add('como-kam'); } catch (e) { }
 
+/* ---------- 0.10.37 (15-dic) · Observados por BI ----------
+   Pedido de la usuaria (15-dic): «yo y los admin debemos poder marcar algo como pendiente o en revisión… hay forecast para productos que están
+   claramente mal hechos; quisiera catalogarlos y que ellos luego puedan verlos, con una observación o comentario; sin hojas extra». Se llama
+   «Observado» («Pendientes» ya es un estado de «Listo» y «revisado» ya existe). Sin pantallas nuevas: un botón en el detalle (app_3), la
+   clasificación «Observados» en «Mostrar ▾» (aquí: pintarChips2 y pasaChip), una bandera en la fila (app_2b) y una línea arriba del detalle (app_3).
+   Aquí: el estado en memoria (OBS), los ayudantes que usan las demás áreas, la lectura (obsCargar, desde app_9) y el diálogo de BI (obsAbrir,
+   obsGuardar). Los datos los lee y escribe web/portal.js › window.portalObs (<KAM>/observaciones.json, contrato observaciones-v1, aparte de la
+   captura): solo BI escribe; el KAM, jefatura y «Ver como KAM» solo ven. «Listo» no cambia: un producto puede estar listo y observado.
+   Repintado: evento fcst:obs { id (p.id, o null = todo), op ('carga' | 'observar' | 'editar' | 'quitar'), cambio }; cada área repinta lo suyo.
+   Va antes del modo cálculo (las funciones existen en cualquier modo); los oyentes de documento, después de él (la vista de avance no los acumula).
+   Sin window.portalObs (portal de revisión, portal.js viejo) no hay marcas ni controles y nada falla. */
+ICO.obs = '<svg class="ico-obs" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 1.5v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.8 2.2h8l-2 3.1 2 3.1h-8z" fill="currentColor"/></svg>';      // clase ico-obs, NO "ico" (svg.ico fuerza fill:none)
+const OBS = { doc: null, cargada: false, error: '', ocupado: false, leidoEn: 0 };
+const OBS_SIN_TXT = 'revisa el forecast de este producto';
+const OBS_CICLO_OK = /^\d{4}-\d{2}$/.test(String(D.ciclo || ''));      // sin un ciclo AAAA-MM la función queda apagada: nadie escribe (contrato 1.3)
+/* índice de los registros de D.ciclo, rehecho solo cuando cambia OBS.doc (obsDe y pasaChip se llaman por cada producto en cada conteo) */
+function obsCache() {
+  if (OBS._doc !== OBS.doc || !OBS._idx) {
+    const xs = OBS.doc && Array.isArray(OBS.doc.observaciones) ? OBS.doc.observaciones.filter(o => o && o.producto && o.ciclo === D.ciclo) : [];
+    OBS._doc = OBS.doc; OBS._lista = xs; OBS._idx = new Map(xs.map(o => [o.producto, o]));
+  }
+  return OBS;
+}
+function obsLista() { return obsCache()._lista.slice(); }                                       // registros de D.ciclo (cualquier estado)
+function obsRegistro(id) { return obsCache()._idx.get(id) || null; }                             // abierto o quitado (historial)
+function obsDe(id) { const o = obsRegistro(id); return o && o.estado === 'abierta' ? o : null; }  // solo abierto: lo que se ve
+function obsAbiertas() { return obsCache()._lista.filter(o => o.estado === 'abierta' && PID[o.producto]); }
+const obsBI = () => OBS_CICLO_OK && !!(window.portalObs && window.portalObs.puede) && !document.body.classList.contains('jefatura');      // cuenta de BI: se PINTAN los controles (con clase solo-bi)
+const obsPuede = () => obsBI() && document.body.classList.contains('admin') && !document.body.classList.contains('como-kam');      // y no está en «Ver como KAM»: los manejadores solo actúan con esto
+const obsComentario = o => String((o && o.texto) || '').trim() || OBS_SIN_TXT;
+/* texto plano (title, aria-label, aria-description, asistente); sin el nombre de quien observó. 0.10.37 (revisión): las mismas fechas que la línea del
+   detalle (app_3 › detObsHtml): antes la bandera decía solo la fecha de la edición y el detalle la de la observación, «editado el …» aparte */
+const obsTxt = o => o ? `Observado por BI · ${fFecha(o.en)}${o.editadaEn ? ' · editado el ' + fFecha(o.editadaEn) : ''}: ${obsComentario(o)}` : '';
+const obsQuien = h => { const x = String((h && (h.porNombre || h.por)) || '').trim(); return x ? x.split('@')[0] : 'BI'; };      // solo para lo «solo BI»
+const obsUlt = (o, accion) => ((o && Array.isArray(o.historial)) ? o.historial : []).filter(h => h && h.accion === accion).pop() || null;
+const obsAvisar = (id, op, cambio) => document.dispatchEvent(new CustomEvent('fcst:obs', { detail: { id: id || null, op, cambio: !!cambio } }));
+/* ¿el doc nuevo trae cambios de OTROS registros además de id? (conflicto resuelto con lo de otra pestaña: entonces se repinta todo, id = null) */
+function obsOtrosCambios(antes, despues, id) {
+  const mapa = d => new Map(((d && d.observaciones) || []).filter(o => !(o.producto === id && o.ciclo === D.ciclo)).map(o => [o.producto + '|' + o.ciclo, JSON.stringify(o)]));
+  const a = mapa(antes), b = mapa(despues);
+  return a.size !== b.size || [...b].some(([k, v]) => a.get(k) !== v);
+}
+/* lectura (una vez al abrir la página, desde app_9; al volver a la pestaña, el oyente de visibilitychange). OBS._n cuenta los guardados: una lectura
+   que termina después de un guardado no pisa lo guardado. */
+function obsCargar() {
+  const po = window.portalObs;
+  if (!po || typeof po.leer !== 'function') { OBS.cargada = true; return Promise.resolve(); }
+  const n0 = OBS._n || 0; OBS.leyendo = true;
+  return po.leer().then(doc => { if ((OBS._n || 0) === n0) OBS.doc = doc || null; OBS.error = ''; OBS.leidoEn = Date.now(); }, e => {      // con error, leidoEn no cambia: al volver a la pestaña se reintenta
+    OBS.error = 'no se pudieron leer los productos observados'; console.warn('Observados:', (e && e.message) || e);
+    if (obsPuede()) toast(e && e.danado ? obsDanadoTxt('No se pudieron leer los productos observados') : 'No se pudieron leer los productos observados: revisa la conexión y recarga la página');
+  }).finally(() => { OBS.cargada = true; OBS.leyendo = false; obsAvisar(null, 'carga', true); });
+}
+/* el diálogo de BI (modal de BASE, 480 px): observar con un comentario opcional, editarlo o quitar la observación */
+function obsAbrir(id) {
+  const p = PID[id]; if (!p || !obsPuede()) return;
+  const o = obsDe(id), ed = o && o.editadaEn ? obsUlt(o, 'editar') || { por: o.editadaPor } : null, sid0 = esc(id);
+  abrirModal('obs-dlg', { titulo: o ? 'Editar observación' : 'Observar producto',
+    /* 0.10.37 (revisión): el foco va directo al comentario, así que el campo anuncia también el producto, quién lo observó y la nota (aria-describedby) */
+    html: `<form class="obs-f" id="obs-f" novalidate><p class="obs-prod" id="obs-prod"><b>${esc(nombreProducto(p))}</b> · ${esc(p.clase)}</p>`
+      + (o ? `<p class="obs-mut" id="obs-ya">Observado el ${esc(fFecha(o.en))} por ${esc(obsQuien(o))}${ed ? ` · editado el ${esc(fFecha(o.editadaEn))} por ${esc(obsQuien(ed))}` : ''}.</p>` : '')
+      + `<label class="obs-fl" for="obs-tx">Comentario para el KAM <span class="obs-mut">(opcional)</span></label>`
+      + `<textarea id="obs-tx" data-nota-bi rows="3" maxlength="500" aria-describedby="obs-prod${o ? ' obs-ya' : ''} obs-ay" placeholder="Qué está mal y qué debería revisar. Ej.: ene–may es 10 veces lo que compra: ¿cajas o piezas?">${esc(o ? o.texto : '')}</textarea>`
+      + `<p class="obs-mut" id="obs-ay">El KAM lo ve con una bandera en la fila, en «Mostrar › Observados» y arriba del detalle del producto. No cambia ningún número.</p>`
+      + `<p class="obs-err" id="obs-err" role="alert" hidden></p></form>`,
+    pie: o ? `<button type="button" class="ui-btn pri" data-obs-guardar="${sid0}">Guardar</button><button type="button" class="ui-btn sec" data-obs-quitar="${sid0}">Quitar observación</button><button type="button" class="ui-btn txt" data-ui-cerrar>Cancelar</button>`
+      : `<button type="button" class="ui-btn pri" data-obs-guardar="${sid0}">Observar</button><button type="button" class="ui-btn sec" data-ui-cerrar>Cancelar</button>` });
+  setTimeout(() => { const t = $('#obs-tx'); if (t) { t.focus(); const n = t.value.length; try { t.setSelectionRange(n, n); } catch (e) { } } }, 0);      // como novForm: el foco al campo (uiAbrir lo deja en el título)
+}
+const OBS_ERR = { 401: 'permiso', 403: 'permiso', 409: 'choque', 412: 'choque', 422: 'version' };
+/* 0.10.37 (revisión): JSON roto en <KAM>/observaciones.json (e.danado, de portal.js › obsLeer). Antes salía «revisa la conexión» y BI reintentaba sin
+   fin. Solo lo ve BI (el aviso de obsCargar y el diálogo salen solo con obsPuede()), por eso nombra el archivo. No se pisa: se recupera en OneDrive */
+const obsDanadoTxt = ini => `${ini}: el archivo de observaciones de ${D.kam || 'este KAM'} (observaciones.json) está dañado. Recupera una versión anterior en OneDrive (Historial de versiones) y recarga la página.`;
+function obsErrTxt(e) {
+  if (e && e.danado) return obsDanadoTxt('No se pudo guardar');
+  const k = OBS_ERR[e && e.status];
+  return k === 'permiso' ? `No se pudo guardar: esta cuenta no puede escribir en la carpeta de ${D.kam || 'este KAM'}. Pide permiso de edición.`
+    : k === 'choque' ? 'No se pudo guardar: otra persona de BI estaba guardando al mismo tiempo. Intenta de nuevo.'
+    : k === 'version' ? 'No se pudo guardar: el archivo de observaciones es de una versión más nueva del portal. Recarga la página.'
+    : 'No se pudo guardar: revisa la conexión e intenta de nuevo.';
+}
+const OBS_TOAST = { observar: 'Observado: el KAM lo ve con la bandera', reabrir: 'Observado: el KAM lo ve con la bandera', editar: 'Observación actualizada', quitar: 'Observación quitada (queda en el historial)',
+  igual: 'Sin cambios', quitada: 'Otra persona de BI quitó esta observación mientras tanto', 'ya-quitada': 'La observación ya estaba quitada' };
+/* op = { op: 'observar' | 'editar' | 'quitar', producto, clase, cod, nombre, texto } (el ciclo lo pone aquí). Los errores quedan en el diálogo (#obs-err),
+   que no se cierra; lo demás cierra el diálogo, avisa y dispara fcst:obs. */
+async function obsGuardar(op, btn) {
+  const po = window.portalObs; if (!po || typeof po.cambiar !== 'function' || !obsPuede() || OBS.ocupado) return;
+  OBS.ocupado = true;
+  const bs = $$('#obs-dlg [data-obs-guardar],#obs-dlg [data-obs-quitar]').concat(btn ? [btn] : []); bs.forEach(b => { b.disabled = true; });
+  const er = $('#obs-err'); if (er) { er.hidden = true; er.textContent = ''; }
+  const antes = OBS.doc;
+  try {
+    const r = await po.cambiar(Object.assign({ ciclo: D.ciclo }, op));
+    OBS._n = (OBS._n || 0) + 1; OBS.doc = r.doc || OBS.doc; OBS.error = ''; OBS.cargada = true; OBS.leidoEn = Date.now();
+    cerrarModal('obs-dlg');
+    toast(OBS_TOAST[r.cambio ? (r.accion || op.op) : r.motivo] || (r.cambio ? 'Observación guardada' : 'Sin cambios'));
+    obsAvisar(obsOtrosCambios(antes, OBS.doc, op.producto) ? null : op.producto, op.op, r.cambio);
+  } catch (e) {
+    console.warn('Observados:', (e && e.message) || e);
+    const d = document.getElementById('obs-dlg'), x = $('#obs-err');
+    if (d && d.open && x) { x.hidden = false; x.textContent = obsErrTxt(e); } else toast(obsErrTxt(e));
+  } finally { OBS.ocupado = false; bs.forEach(b => { if (b.isConnected) b.disabled = false; }); }
+}
+
 /* ---------- 100-LANZ (30-nov, ESPEC_UI_INNOVACION.md): productos nuevos y de innovación ----------
    Campos opcionales de datos.json: productos[].esNuevo, esInnovacion, mesesHistoria, primerMesVenta, primerMesSellIn, fuenteEstimado
    ('algoritmo' | 'analogo' | 'kam' | 'sin_dato'), porQueEstimado, estimadoAlgoritmo, lanzamiento {vigente, tipo, mes, analogo, volumenMesPz,
@@ -1119,6 +1223,41 @@ if (CALCULO) {
     sinFcst: r.sinFcst.slice(), sinFcstTxt: r.sinFcst.length ? fMeses(r.sinFcst) : '', tc: MON.tc, usdPorDefecto: usdDef, crc, usd,
     listos: n.cerrado, progreso: n.progreso, pendientes: n.pendiente, productos: n.total };
 }
+/* ---------- 0.10.37 (15-dic) · Observados por BI: oyentes (después del modo cálculo, para que la vista de avance no los acumule) ----------
+   El botón del detalle (app_3: [data-obs-abrir]) abre el diálogo; «Observar» / «Guardar» / «Quitar observación» guardan; Ctrl+Enter en el
+   comentario guarda. fcst:obs repinta los filtros de «Mostrar» (este oyente va primero: app_1 se registra antes que app_2b, que llena los conteos).
+   Al volver a la pestaña (cada 5 minutos como mínimo) se releen los observados, así el KAM ve lo nuevo sin recargar. */
+document.addEventListener('click', ev => {
+  const t = ev.target; if (!t || !t.closest) return;
+  const ab = t.closest('[data-obs-abrir]'); if (ab) { obsAbrir(ab.dataset.obsAbrir); return; }
+  const g = t.closest('[data-obs-guardar]');
+  if (g) {
+    const p = PID[g.dataset.obsGuardar]; if (!p) return;
+    const tx = ($('#obs-tx') || {}).value || '';
+    obsGuardar({ op: obsDe(p.id) ? 'editar' : 'observar', producto: p.id, clase: p.clase, cod: p.principal || '', nombre: nombreProducto(p), texto: tx }, g);
+    return;
+  }
+  const q = t.closest('[data-obs-quitar]'); if (q && PID[q.dataset.obsQuitar]) obsGuardar({ op: 'quitar', producto: q.dataset.obsQuitar }, q);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || !(ev.ctrlKey || ev.metaKey) || !ev.target || ev.target.id !== 'obs-tx') return;
+  ev.preventDefault();
+  const b = document.querySelector('#obs-dlg [data-obs-guardar]'); if (b && !b.disabled) b.click();
+});
+document.addEventListener('fcst:obs', () => pintarChips2());
+document.addEventListener('visibilitychange', () => {
+  const po = window.portalObs;
+  if (document.visibilityState !== 'visible' || !po || typeof po.leer !== 'function' || !OBS.cargada || OBS.ocupado || OBS.leyendo) return;
+  const dl = document.getElementById('obs-dlg'); if (dl && dl.open) return;
+  if (Date.now() - OBS.leidoEn < 5 * 60 * 1000) return;
+  const n0 = OBS._n || 0; OBS.leyendo = true; OBS.leidoEn = Date.now();
+  po.leer().then(doc => {
+    if ((OBS._n || 0) !== n0 || OBS.ocupado) return;      // se guardó mientras tanto: manda lo guardado
+    const antes = OBS.doc && OBS.doc.actualizado, ahora = doc && doc.actualizado;
+    OBS.error = '';
+    if (antes !== ahora) { OBS.doc = doc || null; obsAvisar(null, 'carga', true); }
+  }, e => { OBS.leidoEn = 0; console.warn('Observados:', (e && e.message) || e); }).finally(() => { OBS.leyendo = false; });
+});
 document.addEventListener('change', ev => {
   const id = ev.target && ev.target.id;
   if (AP && id === 'f-cat') { setTimeout(() => { if (S.vista === 'tendencia') pintarKpis(); }, 0); return; }      // la tarjeta sigue la categoría (S.cat lo pone app_3 › change)
@@ -1735,11 +1874,7 @@ function pintarEncabezado() {
   const todosCorto = !!(window.matchMedia && matchMedia('(max-width: 760px)').matches);
   { const s = $('#ux-dist-sel'); if (s) { s.innerHTML = ['TODOS'].concat(D.clases).map(c => `<option value="${esc(c)}"${S.dist === c ? ' selected' : ''}>${c === 'TODOS' ? esc(todosCorto ? (tipoClases() === 'cadena' ? 'Todas' : 'Todos') : todosTxt()) : esc(c)} (${n(c)})${claseInactiva(c) ? ' · ' + esc(claseEstTxt(c)) : ''}</option>`).join(''); s.setAttribute('aria-label', palabraClase()); } }
   { const g = $('#f-dist'); if (g) g.setAttribute('aria-label', palabraClase()); }
-  /* 0.10.6: un solo menú de filtros de productos (Capturar › Mostrar): los de Capturar y los que tenía la lista del Resumen ("Productos del mix") */
-  const ch2 = [['todos', 'Todos', ''], ['editados', 'Que cambiaste', 'Productos en los que cambiaste algún número en este portal'], ['dif', 'Lejos del estimado', 'Tu forecast queda más de 50 % arriba o abajo del pronóstico estimado'], ['aviso', 'Con aviso', 'Productos con un aviso que pide revisión (⚠, ! o ?)'],
-    ['alerta', 'Con alerta', 'Alerta de inventario, precio o dato a revisar'], ['invbajo', 'Riesgo de quiebre', 'Días de inventario bajo el mínimo del ' + palabraClase({ min: true })], ['invalto', 'Sobrestock o exceso', 'Días de inventario sobre el máximo del ' + palabraClase({ min: true })], ['cae', 'Venta cayendo', 'Venta de los 3 últimos meses 10 % o más abajo que el año anterior']]
-    .concat(P.some(p => p.esNuevo) ? [['nuevos', 'Nuevos', 'Productos nuevos o de lanzamiento']] : []);      // 094: textos cortos para que los filtros quepan en una fila
-  { const c2 = $('#chips2'); if (c2) c2.innerHTML = ch2.map(([k, t, ti]) => `<button type="button" class="chip" data-chip2="${k}" aria-pressed="${S.chip2 === k}"${ti ? ` title="${ti}"` : ''}>${t}<span class="c" data-c2="${k}"></span></button>`).join(''); }      // UX-1201: conteo dentro del menú "Mostrar"
+  pintarChips2();      // 0.10.37: los filtros de «Mostrar ▾ › Revisar» se arman aparte (también los repinta fcst:obs y «Ver como KAM»)
   document.querySelectorAll('#f-unidad button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === S.unidad));
   const fm = $('#f-mon'); if (fm) { fm.hidden = !MON.tc; fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mon === 'USD') === MON.usd)); }      // 092-USD: solo si datos.usd (exportación)
   { const vt = $('#ux-ver-t'); if (vt) { vt.textContent = S.unidad === 'pz' ? 'piezas' : 'del formulario'; vt.parentNode.title = 'Cantidades en ' + (S.unidad === 'pz' ? 'piezas (unidad estándar)' : 'la unidad de tu formulario'); } }
@@ -1748,8 +1883,25 @@ function pintarEncabezado() {
   const bk = $('#b-comokam'); if (bk) { const on = document.body.classList.contains('como-kam'); bk.setAttribute('aria-pressed', on); }
   requestAnimationFrame(uiDistAjustar);
 }
+/* 0.10.6: un solo menú de filtros de productos (Capturar › Mostrar): los de Capturar y los que tenía la lista del Resumen ("Productos del mix").
+   0.10.37 (15-dic): sale de pintarEncabezado para repintarse sola cuando cambian los observados (fcst:obs) o «Ver como KAM». «Observados» va
+   segundo, con la bandera: se ve si hay alguno abierto, si la cuenta es de BI (puede marcar) o si el filtro está puesto; el KAM sin observados
+   no lo ve. El conteo [data-c2] lo llena app_2b › uxCapConteos. Si el foco estaba en un filtro, vuelve al mismo después de repintar. */
+function pintarChips2() {
+  const c2 = $('#chips2'); if (!c2) return;
+  const obs = obsAbiertas().length > 0 || obsPuede() || S.chip2 === 'obs';
+  const ch2 = [['todos', 'Todos', '']]
+    .concat(obs ? [['obs', `${ICO.obs}Observados`, 'Productos que BI marcó para revisar: su forecast parece mal hecho. El comentario de BI está en la bandera de la fila y arriba del detalle']] : [])
+    .concat([['editados', 'Que cambiaste', 'Productos en los que cambiaste algún número en este portal'], ['dif', 'Lejos del estimado', 'Tu forecast queda más de 50 % arriba o abajo del pronóstico estimado'], ['aviso', 'Con aviso', 'Productos con un aviso que pide revisión (⚠, ! o ?)'],
+      ['alerta', 'Con alerta', 'Alerta de inventario, precio o dato a revisar'], ['invbajo', 'Riesgo de quiebre', 'Días de inventario bajo el mínimo del ' + palabraClase({ min: true })], ['invalto', 'Sobrestock o exceso', 'Días de inventario sobre el máximo del ' + palabraClase({ min: true })], ['cae', 'Venta cayendo', 'Venta de los 3 últimos meses 10 % o más abajo que el año anterior']])
+    .concat(P.some(p => p.esNuevo) ? [['nuevos', 'Nuevos', 'Productos nuevos o de lanzamiento']] : []);      // 094: textos cortos para que los filtros quepan en una fila
+  const f = document.activeElement, fk = f && c2.contains(f) && f.dataset ? f.dataset.chip2 : null;
+  c2.innerHTML = ch2.map(([k, t, ti]) => `<button type="button" class="chip" data-chip2="${k}" aria-pressed="${S.chip2 === k}"${ti ? ` title="${esc(ti)}"` : ''}>${t}<span class="c" data-c2="${k}"></span></button>`).join('');      // UX-1201: conteo dentro del menú "Mostrar"
+  if (fk) { const b = c2.querySelector(`[data-chip2="${fk}"]`); if (b) b.focus({ preventScroll: true }); }
+}
 const enDist = p => S.dist === 'TODOS' || p.clase === S.dist;
 function pasaChip(p, k) {
+  if (k === 'obs') return !!obsDe(p.id);      // 0.10.37: observado por BI (abierto, de este ciclo)
   if (k === 'alerta') return alertas(p).length > 0;
   if (k === 'invbajo') { const e = estInvP(p); return !!e && e[0] === 'bad'; }
   if (k === 'invalto') { const u = umbral(p.clase); return !p.esNuevo && !u.sinRegla && dias(p) != null && dias(p) > u.sobrestock; }      // rediseño 8-dic (§3.4): una clase sin regla no cuenta
@@ -1944,7 +2096,22 @@ function novSistema() {
     const v = /^Traspaso de clase/i.test(a) ? Object.values(D.distribuidores || {}).map(d => d && d.vigente).find(x => x && a.includes(x.claseDestino || '')) : null;
     xs.push({ id: novHash(a), tipo: 'sistema', bi, en: (v && v.fecha) || gen, texto: novTexto(a), tec: a });
   });
+  const ob = novObsReg(); if (ob) xs.push(ob);      // 0.10.37 (15-dic)
   return xs;
+}
+/* 0.10.37 (15-dic) · Observados por BI en Novedades: el KAM entra por el Resumen y sin esto no se entera de que BI observó algo hasta ir a Capturar.
+   Un renglón CALCULADO (no se guarda en ningún lado) con los productos observados abiertos de este ciclo (obsAbiertas, app_1). Su id sale de los
+   productos y de sus fechas: cuando BI observa o edita uno, el id cambia y vuelve a salir como «nueva» (punto azul). Sin nombres de quién observó.
+   «Verlos en Capturar» ([data-obs-ir]) abre Capturar con Mostrar › Observados. */
+function novObsReg() {
+  const os = obsAbiertas().filter(o => PID[o.producto]); if (!os.length) return null;
+  const fe = o => String(o.editadaEn || o.en || ''), n = os.length, p = PID[os[0].producto];
+  const en = os.map(fe).filter(Boolean).sort().pop() || null;
+  const id = 'obs-' + novHash(os.map(o => o.producto + '|' + fe(o)).sort().join(',')).replace(/^sis-/, '');
+  const nom = nombreProducto(p) + (D.clases.length > 1 ? ' (' + p.clase + ')' : '');      // el mismo producto puede estar en varios distribuidores o países
+  const texto = n === 1 ? `BI observó 1 producto de este ciclo: ${nom}. Revisa su forecast; el comentario de BI está arriba de su detalle.`
+    : `BI observó ${fN(n)} productos de este ciclo. Revisa su forecast: están marcados con una bandera en Capturar (Mostrar › Observados) y el comentario de BI está arriba del detalle de cada uno.`;
+  return { id, tipo: 'obs', en, texto, n };
 }
 function novTodas() {
   const ns = (NOV.notas || []).map(n => Object.assign({ tipo: 'nota' }, n));
@@ -1952,11 +2119,13 @@ function novTodas() {
 }
 const novPuede = () => !!(window.portalNotas && window.portalNotas.puede) && resBI() && !document.body.classList.contains('jefatura');
 const novQuien = n => n.tipo === 'nota' ? (n.porNombre || n.por || 'BI') : '';
-const novTag = n => `<span class="nov-tag ${n.tipo === 'nota' ? 'nota' : 'sis'}">${n.tipo === 'nota' ? 'Nota de BI' : 'Actualización'}</span>`;
+const novTag = n => n.tipo === 'obs' ? `<span class="nov-tag obs">${ICO.obs}Observados</span>`      // 0.10.37 (15-dic): la bandera de Capturar
+  : `<span class="nov-tag ${n.tipo === 'nota' ? 'nota' : 'sis'}">${n.tipo === 'nota' ? 'Nota de BI' : 'Actualización'}</span>`;
 function novItem(n, leidas) {
   const nuevo = !leidas.has(n.id), bi = novPuede() && n.tipo === 'nota';
   return `<li class="nov-i${n.bi ? ' solo-bi' : ''}${n.fijada ? ' fijada' : ''}" data-nov="${esc(n.id)}"><p class="nov-im">${novTag(n)}<time${n.en ? ` datetime="${esc(String(n.en).slice(0, 10))}"` : ''}>${esc(n.en ? fFecha(n.en) : '—')}</time>${novQuien(n) ? `<span>${esc(novQuien(n))}</span>` : ''}${n.fijada ? '<span class="nov-fij">Fijada</span>' : ''}${n.destino === 'todos' ? '<span>para todos los KAM</span>' : ''}${n.editadaEn ? `<span>editada el ${esc(fFecha(n.editadaEn))}</span>` : ''}${nuevo ? '<span class="nov-nueva">nueva</span>' : ''}</p>`
     + `<p class="nov-tx">${esc(n.texto)}</p>${n.tec ? BI_DET(`<p class="tec">${esc(n.tec)}</p>`, 'Detalle técnico') : ''}`
+    + (n.tipo === 'obs' ? `<p class="nov-acc"><button type="button" class="ui-btn txt" data-obs-ir>${n.n === 1 ? 'Verlo' : 'Verlos'} en Capturar</button></p>` : '')      // 0.10.37 (15-dic)
     + (bi ? `<p class="nov-acc"><button type="button" class="ui-btn txt" data-nov-editar="${esc(n.id)}">Editar</button><button type="button" class="ui-btn txt" data-nov-borrar="${esc(n.id)}">Borrar</button></p>` : '') + '</li>';
 }
 function pintarNovedades() {
@@ -2028,6 +2197,40 @@ document.addEventListener('click', ev => {
     if (id) { const n = NOV.notas.find(x => x.id === id); if (n) novGuardar({ op: 'editar', id, texto: tx.trim(), fijada: fij, todos: n.destino === 'todos' }, g); }
     else { const d = document.querySelector('input[name="nov-dest"]:checked'); novGuardar({ op: 'agregar', texto: tx.trim(), fijada: fij, todos: !!d && d.value === 'todos' }, g); }
   }
+});
+/* 0.10.37 (15-dic) · «Verlos en Capturar» (Novedades): Capturar con Mostrar › Observados y sin búsqueda, categoría ni estado que los escondan. Si
+   alguno es de otro distribuidor que el elegido arriba, pasa a Todos (el renglón dice cuántos son: tienen que verse todos). Con uno solo, abre su
+   detalle (el comentario de BI queda arriba, a la vista); con varios, el foco va al primero */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-obs-ir]'); if (!b) return;
+  ev.preventDefault();
+  const ps = obsAbiertas().map(o => PID[o.producto]).filter(p => p && p.cap.length);
+  S.q2 = ''; const q = $('#q2'); if (q) q.value = '';
+  S.capCat = ''; K72.filtro = 'todos'; S.ocFil = 'todos'; S.chip2 = 'obs'; S.capLim = CAP_LIM;
+  if (ps.some(p => !enDist(p))) { S.dist = 'TODOS'; S.lim = 60; }
+  pintarEncabezado();
+  if (ps.length === 1) { abrir(ps[0].id); return; }      // abrir → vista('capturar'), su categoría abierta y el foco en el título del detalle
+  vista('capturar');
+  ps.forEach(k95Mostrar);      // sus categorías, abiertas
+  const x = document.querySelector('#grid .pr [data-cap-det]'); if (x) { x.closest('.pr').scrollIntoView({ block: 'center' }); x.focus({ preventScroll: true }); }
+});
+/* al cambiar las observaciones (fcst:obs, app_1): en el Resumen, la bandera de las filas de consulta en su lugar (sin repintar el árbol ni cerrar el
+   detalle de consulta) y Novedades. Lo que observa BI no le sale como «nuevo» a BI (como sus notas) */
+document.addEventListener('fcst:obs', ev => {
+  const d = ev.detail || {};
+  if (d.op && d.op !== 'carga' && obsBI()) { const r = novObsReg(); if (r) novMarcar([r.id]); }
+  if (S.vista !== 'tendencia') return;      // el Resumen se pinta completo al entrar
+  $$(d.id ? `#tab-dist tr[data-res-p="${CSS.escape(d.id)}"]` : '#tab-dist tr[data-res-p]').forEach(tr => {
+    const p = PID[tr.dataset.resP], n = tr.querySelector('.res-p-n'); if (!p || !n) return;
+    const v = n.querySelector('.res-p-obs'), o = obsDe(p.id), b = n.querySelector('.res-p-b');
+    if (b) { if (o) b.setAttribute('aria-description', obsTxt(o)); else b.removeAttribute('aria-description'); }      // 0.10.37 (revisión): lo que anuncia el nombre, al día
+    if (v && o && v.getAttribute('title') === obsTxt(o)) return;
+    if (v) v.remove();
+    if (o) n.insertAdjacentHTML('beforeend', resObsHtml(p));
+  });
+  const box = $('#nov'), enNov = !!box && box.contains(document.activeElement);
+  pintarNovedades();
+  if (enNov) { const s = $('#nov-d > summary'); if (s) s.focus({ preventScroll: true }); }
 });
 
 /* ---------- tarjetas ---------- */
@@ -2343,12 +2546,19 @@ function resAvisoLec(p) {      // el ícono de avisos de Capturar (UXT), sin acc
   const t = UXT[a[0][0]], todo = a.map(([, c, x]) => c === x ? c : c + ': ' + x).join(' · ');
   return `<span class="av ux-avt ${t[0]} res-p-av" title="${esc(t[2] + ' · ' + todo)}"><span class="ux-avi" aria-hidden="true">${t[1]}</span><b>${a.length}</b><span class="vh"> ${a.length === 1 ? 'aviso' : 'avisos'}: ${esc(todo)}</span></span>`;
 }
+/* 0.10.37 (15-dic) · Observados por BI en la vista de consulta: la misma bandera de Capturar junto al nombre (sin acción; el comentario en el globo
+   y en el detalle de consulta, que trae la línea «Observado por BI»). Sin bloques nuevos en el Resumen */
+function resObsHtml(p) {
+  const o = obsDe(p.id); if (!o) return '';
+  const t = obsTxt(o);
+  return `<span class="res-p-obs" role="img" aria-label="${esc(t)}" title="${esc(t)}">${ICO.obs}</span>`;
+}
 function resFilaProd(p, mm) {      // mm: el mes del pedido sugerido, calculado una vez para toda la lista (10-dic)
   const u = cxU(p), nm = nombreProducto(p), ab = S.abierto === p.id && DET.lectura, c0 = p.cap[0], e = k72Estado(p), m = mm || ocMes();
   const [v3h, v3t] = cxV3In(p, u), [dih, dit] = cxDiIn(p), [esh, est] = cxEsIn(p, u), sg = cxSug(p, u, p.cap.length > 1 ? p.princ : c0, m);
   const meta = p.cap.length > 1 ? `<span class="upill ${u > 1 ? 'emp' : 'pz'}">${esc(uNom(p))}</span><span>${p.cap.length} códigos</span>` : `${k94UPill(c0)}<span>${esc(c0.cod)}</span>`;
-  const tt = t => t ? ` title="${esc(t)}"` : '';
-  return `<tr class="res-p${ab ? ' det-on' : ''}" data-res-p="${esc(p.id)}"><th scope="row"><span class="res-p-n"><button type="button" class="res-p-b" data-res-det="${esc(p.id)}" aria-expanded="${ab}" aria-controls="det" title="${esc(nm + ' · ' + p.clase + (ab ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle debajo de la fila (solo consulta)'))}">${esc(nm)}</button>${resAvisoLec(p)}</span>`
+  const tt = t => t ? ` title="${esc(t)}"` : '', ob = obsDe(p.id);      // 0.10.37 (revisión): con el teclado el nombre anuncia la observación (la bandera es una imagen sin foco), como en Capturar
+  return `<tr class="res-p${ab ? ' det-on' : ''}" data-res-p="${esc(p.id)}"><th scope="row"><span class="res-p-n"><button type="button" class="res-p-b" data-res-det="${esc(p.id)}" aria-expanded="${ab}" aria-controls="det"${ob ? ` aria-description="${esc(obsTxt(ob))}"` : ''} title="${esc(nm + ' · ' + p.clase + (ab ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle debajo de la fila (solo consulta)'))}">${esc(nm)}</button>${resAvisoLec(p)}${resObsHtml(p)}</span>`
     + `<span class="res-p-m">${meta}${S.dist === 'TODOS' && D.clases.length > 1 ? `<span>· ${esc(p.clase)}</span>` : ''}${pillNuevo(p)}</span></th>`
     + `<td class="n" data-l="Venta 3 meses"${tt(v3t)}>${v3h}</td><td class="n res-dias" data-l="Días de inventario"${tt(dit)}>${dih}</td>`
     + `<td class="n" data-l="Estimado"${tt(est)}>${esh}</td><td class="n" data-l="Tu forecast" title="${esc('Tu forecast de ' + fMeses(MK) + ', en ' + uNom(p))}"><b>${fN1(kamPz6(p) / u)}</b></td>`
@@ -2719,7 +2929,10 @@ function r93Resumen() {
    (cxLectura, cxEnterExcel); «Listo» repinta solo el bloque del producto (cxListoRefrescar); refresco liviano al escribir; la barra del celular
    con el estado real del guardado, el avance y el cierre; solo lectura sin botones apagados en la franja ni «Llenar…».
    INTEGRACION 8-dic: se fueron los meses bloqueados de k82 (K82_ANT/K82_SIG, k82Boton, k82Tira, k82MesesDet, k82Inicio, k82Det, celdaInput; el
-   detalle tiene su propia copia, detK82), selCap y pintarCapGraf (sin efecto desde el rediseño). */
+   detalle tiene su propia copia, detK82), selCap y pintarCapGraf (sin efecto desde el rediseño).
+   0.10.37 (15-dic) · Observados por BI: la bandera debajo de la casilla Listo (cxObsHtml, .cx-obs[data-obs-ver]), la clase .obs del bloque, el
+   filtro «Observados» (UX_C2L.obs) y el refresco en su lugar con el evento fcst:obs (cxObsPoner, cxObsRefrescar). Los datos y el diálogo son de
+   app_1 (obsDe, obsTxt, ICO.obs); la línea del detalle, de app_3 (#det-obs). */
 
 /* 082-MESES: forecast registrado de un mes pasado (o el vigente): lo lee cxInfoCelda (datos de la casilla en la franja) */
 const k82Valor = (c, m) => m < MC ? ((c.kamPasado && c.kamPasado[m] != null) ? c.kamPasado[m] : null) : vig(c, m);
@@ -2837,11 +3050,15 @@ function uxAvLista(p) {      // [tipo, texto corto, texto completo]
 const uxAvIco = (k, n) => { const t = UXT[k]; return `<span class="av ux-avt ${t[0]}" title="${esc(t[2] + ': ' + t[3])}"><span class="ux-avi" aria-hidden="true">${t[1]}</span>${n != null ? '<b>' + n + '</b>' : ''}</span>`; };
 const uxLeyItems = () => `<ul class="cx-ley">${Object.keys(UXT).map(k => `<li>${uxAvIco(k)}<span><b>${esc(UXT[k][2])}.</b> ${esc(UXT[k][3])}</span></li>`).join('')}</ul><p class="small muted">El número junto al ícono es cuántos avisos tiene el producto; toca el ícono para abrir el detalle del producto con sus avisos. Los avisos de unidades se resuelven ahí mismo con "Es correcto" o "Corregir".</p>`;
 ayudaAgregar('numeros', 'Íconos de la columna Aviso (Capturar)', uxLeyItems);
+/* 0.10.37 (15-dic) · la bandera de observado en «Qué significa cada ícono» (con la misma lista .cx-ley de los avisos) y una viñeta en «La fila de
+   cada producto», después de la de «Listo». Palabras del KAM: sin nombres de archivos (lo de BI va en la ayuda del detalle, app_3) */
+ayudaAgregar('numeros', 'Bandera de observado (columna Listo de Capturar)', () => `<ul class="cx-ley"><li>${ICO.obs || ''}<span><b>Observado por BI.</b> BI marcó el producto porque su forecast parece mal hecho. La bandera va debajo de la casilla Listo; pasa el mouse para leer el comentario de BI o tócala para abrir el detalle. No cambia tus números ni bloquea tu captura, y no depende de «Listo»: un producto puede estar listo y observado. La quita BI cuando lo revisa.</span></li></ul>`);
 ayudaAgregar('capturar', 'La fila de cada producto', () => `<ul class="ayuda-l">
   <li>Cada producto ocupa una fila con las mismas columnas: <b>Listo</b> · <b>Producto</b> · <b>Tendencia</b> (venta real de 12 meses, venta estimada y tu forecast, en piezas) · <b>Venta 3M</b> (los 3 últimos meses completos) · <b>Días</b> de inventario · <b>Venta estimada</b> de ${esc(rango(MK))} · <b>Tu forecast</b> mes a mes · <b>OC sugerida</b> · <b>Aviso</b>. Una raya (—) quiere decir que ese dato no aplica.</li>
   <li>Las cantidades de la fila van en la unidad que dice debajo del nombre (la de tu formulario). Si el producto tiene varios códigos en unidades distintas, su fila lleva las casillas del código principal y los otros códigos van debajo, cada uno en su unidad, sin sumar.</li>
   <li>Cada categoría tiene su fila de subtotal en ${esc(monTxt())} a precio de lista; la última fila es el total de lo que muestra la lista.</li>
   <li>Marca la casilla <b>Listo</b> (a la izquierda de cada producto, o «Marcar listo» arriba a la derecha de su detalle) cuando termines un producto: se guarda enseguida, sus casillas quedan bloqueadas y pasa abajo, con los listos. Desmárcala para cambiarlo.</li>
+  <li>${ICO.obs || ''} <b>Bandera de observado</b> (debajo de la casilla Listo): BI revisó tu forecast de ese producto y algo no cuadra. Lee su comentario arriba del detalle, corrige tus números y toca Guardar; si el producto ya estaba listo, desmárcalo primero. En <b>Mostrar ▾ › Observados</b> ves solo esos productos.</li>
   <li><b>Guardar</b> (arriba a la derecha) guarda lo que escribes; sin cambios queda apagado. <b>Marcar forecast como listo</b>, al final de esa barra, avisa a BI que terminaste: se activa cuando todos los productos están listos.</li>
   <li>Debajo de las casillas van dos líneas con nombre: <b>OC sugerida</b> (el pedido sugerido de cada mes) y <b>Venta estimada</b> (el pronóstico estimado de cada mes). El nombre está a la izquierda de los meses y el número de cada mes, debajo de su casilla. Toca un número para ponerlo en esa casilla (Ctrl+Z lo deshace). Una raya (—) = ese mes no tiene el dato; un producto sin pedido sugerido no lleva la línea «OC sugerida». En el celular cada número lleva su nombre corto: «OC» o «Est.».</li>
   <li>Al entrar a una casilla no se abre nada. Pasa el mouse por una casilla para ver sus datos (el aviso del pedido de ese mes, tu forecast anterior, el año pasado, el sell in de 12 meses, el valor); Alt+Enter: ¿de dónde sale?</li>
@@ -2955,8 +3172,22 @@ function cxTendDe(ps) {      // uno o varios productos (la categoría, el Total)
   return cxTendSvg(real, hayA ? alg : null, kam, [...new Set(ps.flatMap(p => MH.filter(m => mesInc(p.clase, m))))]);
 }
 const cxTn = (ps, attr) => `<div class="c-tn" role="cell" ${attr} title="${esc(CX_TEND_T())}">${cxTendDe(ps)}</div>`;
+/* 0.10.37 (15-dic) · Observados por BI (la usuaria: "hay forecast para productos que están claramente mal hechos: quisiera catalogarlos y que ellos
+   luego puedan verlos… algún ícono especial sobre la fila como lo hacemos ahora para los que ya están listos"). Sin columna nueva: la bandera
+   (ICO.obs, app_1) va DEBAJO de la casilla Listo, en la misma celda .c-ck; el comentario de BI va en su globo (title) y en su aria-label (obsTxt:
+   fecha y comentario, sin nombres). Tocarla abre el detalle con el foco en la línea «Observado por BI» (#det-obs, app_3); nunca marca «Listo».
+   tabindex=-1: no suma una parada de Tab por fila; con el teclado la observación llega por el nombre (aria-description) y por el detalle.
+   El bloque del producto lleva la clase .obs (franja ámbar, estilos_capturar.css). «Listo» y «Observado» son independientes: se ven los dos.
+   Solo BI marca y quita (app_1 › obsAbrir y el botón del detalle); aquí solo se muestra. cxObsDe: el portal sin app_1 nuevo no se rompe. */
+const cxObsDe = id => typeof obsDe === 'function' ? obsDe(id) : null;
+const cxPunto = s => /[.!?…:;»")]$/.test(s) ? s : s + '.';      // «¿cajas o piezas?» no lleva otro punto
+function cxObsHtml(p) {
+  const o = cxObsDe(p.id); if (!o) return '';
+  const t = obsTxt(o);
+  return `<button type="button" class="cx-obs" data-obs-ver="${esc(p.id)}" tabindex="-1" aria-controls="det" title="${esc(cxPunto(t) + ' Toca para ver el detalle.')}" aria-label="${esc(t)}">${ICO.obs || '<span aria-hidden="true">⚑</span>'}</button>`;
+}
 const cxCk = (p, est) => { const on = est === 'cerrado', nm = nombreProducto(p) + ' (' + p.clase + ')';
-  return `<div class="c-ck" role="cell"><button type="button" role="checkbox" class="cx-ck${est === 'progreso' ? ' prog' : ''}" data-k72="${esc(p.id)}" aria-checked="${on}" aria-label="${esc('Listo: ' + nm)}" title="${esc(on ? k72CerradoTxt(p) + '. Desmárcalo para cambiar sus números: vuelve con los pendientes.' : 'Márcalo cuando termines: se guarda, sus casillas quedan bloqueadas y pasa abajo, con los listos' + (est === 'progreso' ? ' (en progreso)' : ''))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg></button></div>`; };      // 0.10.28 (11-dic): el título dice que pasa abajo
+  return `<div class="c-ck" role="cell"><button type="button" role="checkbox" class="cx-ck${est === 'progreso' ? ' prog' : ''}" data-k72="${esc(p.id)}" aria-checked="${on}" aria-label="${esc('Listo: ' + nm)}" title="${esc(on ? k72CerradoTxt(p) + '. Desmárcalo para cambiar sus números: vuelve con los pendientes.' : 'Márcalo cuando termines: se guarda, sus casillas quedan bloqueadas y pasa abajo, con los listos' + (est === 'progreso' ? ' (en progreso)' : ''))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg></button>${cxObsHtml(p)}</div>`; };      // 0.10.28 (11-dic): el título dice que pasa abajo · 0.10.37: la bandera de observado, debajo
 /* 0.10.8 · la casilla: celda de hoja de cálculo; 0.10.17: debajo, sus valores de las líneas «Sugerido» y «Estimado» (cxPista) */
 /* 0.10.13: el mes sin formulario y sin forecast tuyo (sinFcst, hoy may 27) va vacío con «vacío» (antes mostraba un 0 que no era tuyo); el aviso
    de la casilla (cxAvisoCelda) va en data-av y, en palabras, en aria-description junto con su estado */
@@ -2997,9 +3228,9 @@ function cxFilaProd(p) {
   const multi = p.cap.length > 1, c0 = cxPrinc(p), u = (c0 && c0.pzPorU) || 1, est = k72Estado(p), nm = nombreProducto(p), otros = p.cap.length - 1;
   const mas = multi ? `<span class="cx-mas" title="${esc(`${p.cap.length} códigos en unidades distintas. Esta fila lleva las casillas del código principal (${c0.cod}, ${uCod(c0)}); ${otros === 1 ? 'el otro va' : 'los otros van'} debajo, cada uno en su unidad, sin sumar. Venta, días, estimado y pedido de esta fila son del producto completo, en ${uCod(c0)}.`)}">+${otros} ${otros === 1 ? 'código' : 'códigos'} <span aria-hidden="true">↓</span></span>` : '';
   const meta = `${k94UPill(c0)}<span class="cx-cd">${esc(c0.cod)}</span>${mas}`, R = cxRefs(p, c0);
-  const ms = MK.map(m => cxCasilla(p, c0, m, R)).join(''), sg = cxSug(p, u, c0);
+  const ms = MK.map(m => cxCasilla(p, c0, m, R)).join(''), sg = cxSug(p, u, c0), ob = cxObsDe(p.id);      // 0.10.37: ob = observado por BI (el nombre lo anuncia)
   return `<div class="cr fp cx-l${cxLineas3(R)}${multi ? ' multi' : ''}" role="row" data-gp="${esc(p.id)}">${cxCk(p, est)}`
-    + `<div class="c-p" role="rowheader"><button type="button" class="cx-nm" data-cap-det="${esc(p.id)}" aria-expanded="${S.abierto === p.id}" aria-controls="det" title="${esc(nm + ' · ' + p.clase + (S.abierto === p.id ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle completo debajo de la fila'))}">${esc(nm)}</button><span class="cx-meta">${meta}${S.dist === 'TODOS' && D.clases.length > 1 ? `<span class="cx-cl">${esc(p.clase)}</span>` : ''}${pillNuevo(p)}</span></div>`
+    + `<div class="c-p" role="rowheader"><button type="button" class="cx-nm" data-cap-det="${esc(p.id)}" aria-expanded="${S.abierto === p.id}" aria-controls="det" title="${esc(nm + ' · ' + p.clase + (S.abierto === p.id ? '. Toca para cerrar el detalle' : '. Toca para ver el detalle completo debajo de la fila'))}"${ob ? ` aria-description="${esc(obsTxt(ob))}"` : ''}>${esc(nm)}</button><span class="cx-meta">${meta}${S.dist === 'TODOS' && D.clases.length > 1 ? `<span class="cx-cl">${esc(p.clase)}</span>` : ''}${pillNuevo(p)}</span></div>`
     + cxTn([p], `data-gt="${esc(p.id)}"`) + cxV3(p, u) + cxDi(p) + cxEsR(p, u, R) + `<div class="ms">${ms}</div>`
     + `<div class="c-sg n" role="cell" data-l="Pedido ${esc(ml(cxSugMes()))}" data-lc="Pedido ${esc(ml(cxSugMes()).replace(/ \d+$/, ''))}">${sg.h}</div><div class="c-av" role="cell" data-ga="${esc(p.id)}">${k95Avisos(p) || cxNa}</div></div>`;      // 0.10.14: data-lc, el rótulo corto del celular angosto («Pedido dic»)
 }
@@ -3015,7 +3246,7 @@ function cxFilaCod(p, c) {
 function cxProd(p) {
   const c0 = cxPrinc(p), otros = p.cap.filter(c => c !== c0);
   filasGrid.push(c0.id); otros.forEach(c => filasGrid.push(c.id));
-  let h = `<div class="pr${k72Cerrado(p) ? ' listo' : ''}${otros.length ? ' multi' : ''}${S.abierto === p.id ? ' det-on' : ''}" data-g="${esc(p.id)}" role="rowgroup">` + cxFilaProd(p);
+  let h = `<div class="pr${k72Cerrado(p) ? ' listo' : ''}${otros.length ? ' multi' : ''}${S.abierto === p.id ? ' det-on' : ''}${cxObsDe(p.id) ? ' obs' : ''}" data-g="${esc(p.id)}" role="rowgroup">` + cxFilaProd(p);      // 0.10.37: .obs = observado por BI (franja ámbar); cxListoRefrescar la conserva (usa cxProd)
   otros.forEach(c => { h += cxFilaCod(p, c); });
   return h + '</div>';
 }
@@ -3048,8 +3279,9 @@ function cxSuma(k, ps, cls, tit) {
 }
 function cxCab(L) {
   const v = venta3m(L), m = cxSugMes();
-  /* 0.10.28 (11-dic): debajo de «Listo», el dibujo de la casilla marcada (verde, como la de la fila): dice dónde se marca un producto terminado */
-  return `<div class="cr cab" role="row"><div class="c-ck" role="columnheader" title="Marca la casilla de cada producto cuando lo termines: se guarda, sus casillas quedan bloqueadas y pasa abajo, con los listos">Listo<small class="cx-ckt" aria-hidden="true"><svg viewBox="0 0 14 14" width="14" height="14" focusable="false"><rect x=".75" y=".75" width="12.5" height="12.5" rx="3" fill="var(--good)" stroke="var(--good)" stroke-width="1.5"/><path d="M3.6 7.2l2.4 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></small></div><div class="c-p" role="columnheader"><span>Producto <span class="cx-cm">· ${fN(L.length)}</span></span></div>`
+  /* 0.10.28 (11-dic): debajo de «Listo», el dibujo de la casilla marcada (verde, como la de la fila): dice dónde se marca un producto terminado.
+     0.10.37 (15-dic): el título explica también la bandera de observado (va en esta columna, debajo de la casilla) */
+  return `<div class="cr cab" role="row"><div class="c-ck" role="columnheader" title="Marca la casilla de cada producto cuando lo termines: se guarda, sus casillas quedan bloqueadas y pasa abajo, con los listos. La bandera debajo de la casilla quiere decir que BI observó el producto.">Listo<small class="cx-ckt" aria-hidden="true"><svg viewBox="0 0 14 14" width="14" height="14" focusable="false"><rect x=".75" y=".75" width="12.5" height="12.5" rx="3" fill="var(--good)" stroke="var(--good)" stroke-width="1.5"/><path d="M3.6 7.2l2.4 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></small></div><div class="c-p" role="columnheader"><span>Producto <span class="cx-cm">· ${fN(L.length)}</span></span></div>`
     + `<div class="c-tn" role="columnheader" title="${esc(CX_TEND_T())}">Tendencia<small class="cx-tnl">${CX_TNL()}</small></div>`      // 0.10.28 (11-dic): tres filas ordenadas
     + `<div class="c-v3 n" role="columnheader" title="${esc('Venta de los 3 últimos meses completos: ' + v.etiqueta + (v.nota ? ' · ' + v.nota : ''))}">Venta 3M<small>${esc(v.mixto ? '3 meses' : fMeses(v.meses))}</small></div>`
     + `<div class="c-di n" role="columnheader" title="Días de inventario contra el mínimo, el objetivo y el máximo del ${esc(palabraClase({ min: true }))}">Días<small>de inventario</small></div>`
@@ -3221,7 +3453,9 @@ function cxListoRefrescar(p, o) {      // 0.10.28: o = { seguir } (app_9 › k72
 
 /* ---------- encabezado fijo (#cap-h): buscador · Mostrar ▾ · estado del guardado · Siguiente pendiente ---------- */
 const UX_K72L = { todos: '', pendiente: 'pendientes', progreso: 'en progreso', cerrado: 'listos' };
-const UX_C2L = { todos: '', editados: 'que cambiaste', dif: 'lejos del estimado', aviso: 'con aviso', alerta: 'con alerta', invbajo: 'en riesgo de quiebre', invalto: 'con sobrestock o exceso', cae: 'con venta cayendo', nuevos: 'nuevos' };
+/* 0.10.37 (15-dic): obs = «Observados» de Revisar (el chip lo pinta app_1 › pintarChips2; pasaChip(p, 'obs') = obsDe(p.id)). Con la clave aquí,
+   uxCapConteos cuenta [data-c2="obs"] y uxCapCab dice «Mostrar: solo productos observados por BI (3)» */
+const UX_C2L = { todos: '', obs: 'observados por BI', editados: 'que cambiaste', dif: 'lejos del estimado', aviso: 'con aviso', alerta: 'con alerta', invbajo: 'en riesgo de quiebre', invalto: 'con sobrestock o exceso', cae: 'con venta cayendo', nuevos: 'nuevos' };
 function uxCapCab() {
   const t = $('#ux-mos-t'); if (!t) return;
   const oc = ocFilActivo() ? (S.ocFil === 'van' ? 'con pedido en ' : 'sin pedido en ') + ml(ocMes()) : '';
@@ -3794,6 +4028,49 @@ document.addEventListener('click', ev => {
   const id = b.dataset.uxav; if (S.abierto !== id || !detVisible()) detAlternar(id, { fila: true });
   requestAnimationFrame(() => { const x = document.querySelector('#det [data-unid-ok]') || document.querySelector('#det .det-av button'); if (x) { x.focus({ preventScroll: true }); x.closest('.det-ph') && x.closest('.det-ph').scrollIntoView({ block: 'nearest' }); } });
 }, true);
+/* 0.10.37 (15-dic) · Observados por BI en la grilla. La bandera abre el detalle del producto (si no está abierto) y lleva el foco a la línea
+   «Observado por BI» de arriba del detalle (#det-obs, app_3), como el ícono de avisos lleva a sus avisos. Sin parar el evento: el clic dentro de
+   .c-ck ya no abre ni cierra la fila (manejador de la fila) y así los menús abiertos se cierran como con cualquier otro clic. */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('#grid [data-obs-ver]'); if (!b) return;
+  ev.preventDefault();
+  const id = b.dataset.obsVer; if (S.abierto !== id || !detVisible()) detAlternar(id, { fila: true });
+  requestAnimationFrame(() => { const x = document.getElementById('det-obs'); if (x) { x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } });
+});
+/* la bandera, la franja (.obs) y lo que anuncia el nombre de UN producto, en su lugar (sin repintar la grilla: se conserva lo escrito, el foco y
+   el detalle abierto). Si la bandera tenía el foco, la nueva lo recibe */
+function cxObsPoner(id) {
+  const g = GEL.get(id), p = PID[id]; if (!g || !g.isConnected || !p) return;
+  const o = cxObsDe(id), f = g.querySelector(':scope>.cr.fp'); g.classList.toggle('obs', !!o);
+  if (!f) return;
+  const ck = f.querySelector('.c-ck'), b = ck && ck.querySelector('.cx-obs'), foco = !!b && b === document.activeElement;
+  if (b) b.remove();
+  if (ck && o) { ck.insertAdjacentHTML('beforeend', cxObsHtml(p)); if (foco) { const n = ck.querySelector('.cx-obs'); if (n) n.focus({ preventScroll: true }); } }
+  const nm = f.querySelector('.cx-nm'); if (nm) { if (o) nm.setAttribute('aria-description', obsTxt(o)); else nm.removeAttribute('aria-description'); }
+}
+/* fcst:obs (app_1 › obsCargar / obsGuardar; detail.id = el producto que cambió o null = todos). Cada dueño repinta solo lo suyo; aquí la fila,
+   el filtro «Observados» y los conteos de «Mostrar ▾»:
+   - fuera de Capturar o sin grilla pintada: solo el texto del botón «Mostrar» (la grilla se pinta al entrar);
+   - con el filtro «Observados» puesto, si cambia QUÉ productos entran (se observó o se quitó uno) se repinta la lista (capRepintar); si solo cambió
+     un comentario, en su lugar (el detalle abierto no se cierra);
+   - si no, en su lugar el producto (o todos los de la grilla) y después los conteos del menú (aunque esté cerrado: es un evento raro) y su botón.
+   Si el producto salió de la lista (BI quitó su observación con el filtro puesto: su detalle se cierra) y el foco quedó en el aire, pasa al nombre
+   del producto que quedó en su lugar (como «Listo» con «Pendientes»), para que el teclado siga en la grilla. */
+function cxObsRefrescar(id) {
+  const g = $('#grid');
+  if (S.vista !== 'capturar' || !g || !g.classList.contains('cx') || !cxPintado) { uxCapCab(); return; }
+  if (S.chip2 === 'obs') {
+    const L = listaCaptura().slice(0, S.capLim);
+    if (L.length !== prodGrid.length || L.some((p, i) => p !== prodGrid[i])) {
+      const i = id ? prodGrid.findIndex(p => p.id === id) : -1; capRepintar();
+      if (i >= 0 && prodGrid.length) requestAnimationFrame(() => { const a = document.activeElement; if (a && a !== document.body && a.isConnected) return; const q = prodGrid[Math.min(i, prodGrid.length - 1)], b = q && g.querySelector(`[data-cap-det="${CSS.escape(q.id)}"]`); if (b) b.focus({ preventScroll: true }); });
+      return;
+    }
+  }
+  (id ? [id] : [...GEL.keys()]).forEach(cxObsPoner);
+  uxCapConteos(); uxCapCab();
+}
+document.addEventListener('fcst:obs', ev => cxObsRefrescar((ev.detail || {}).id || null));
 function cxUndoPintar() {
   const cg = document.getElementById('cap-guardar'); if (!cg) return;
   let b = document.getElementById('cx-undo'); if (!b) { b = document.createElement('div'); b.id = 'cx-undo'; b.className = 'cx-undo'; cg.before(b); }
@@ -5535,7 +5812,9 @@ function p097De(cl) { const pr = D.parametrosRestriccion, x = pr && pr.propuesta
    ni «¿Por qué este pedido?» (detPorQueHtml, detCalcMes y detPintarPq se fueron: sus textos están en detPasos, detDatosMes y detPalabrasHtml).
    Copias propias (det*), para no depender de archivos ajenos: ocEst, ocPorPais, ocPaisTxt, ocExpo, ocMotivo, ocSinInv* (app_2a), k95Est y los meses
    anteriores/siguientes de k82 (app_2b), p097De, p097Unida, cont097 y o10DelProd (app_5). De BASE (app_1, app_9) se usan setKam, sincronizarInputs,
-   k72*, htmlInv, reglaInventario, venta3m, nombreProducto, palabraClase, fFecha, fMeses, fCasilla; de CAPTURAR (app_2b) GEL, listaCaptura, pintarGrid, k95Mostrar. */
+   k72*, htmlInv, reglaInventario, venta3m, nombreProducto, palabraClase, fFecha, fMeses, fCasilla; de CAPTURAR (app_2b) GEL, listaCaptura, pintarGrid, k95Mostrar.
+   0.10.37 (15-dic): Observados por BI (detObs*: la línea de arriba, el botón de BI y el historial); de BASE usa ICO.obs, obsDe, obsRegistro, obsBI,
+   obsComentario, obsQuien y el evento fcst:obs. */
 const LS_DET_TAB = 'portal-det-tab';
 const DET = { mes: null, sec: { mas: false, pal: false }, av: {}, xab: {}, rg: {}, lectura: false, tab: (() => { try { return sessionStorage.getItem(LS_DET_TAB) || 'res'; } catch (e) { return 'res'; } })() };      // 0.10.17: tab = la pestaña del detalle (res, ped, mm, mas)      // mes del cálculo; plegados abiertos (se recuerdan mientras dure la sesión); 0.10.10: avisos, pasos y «más» abiertos del producto abierto
 /* 0.10.8 (pedido de la usuaria: "que la vista Resumen sea eso, resumen, pero que permita ver") · DET.lectura = el detalle de CONSULTA: el mismo
@@ -5806,11 +6085,87 @@ function detAvisosHtml(p) {
   return `<div class="det-av" role="group" aria-label="Avisos de este producto">${xs.map(x => `<button type="button" class="ux-avt ${x.u[0]} det-chip" data-det-av="${x.i}" aria-expanded="${!!DET.av[x.i]}" aria-controls="det-avt-${x.i}"><span class="ux-avi" aria-hidden="true">${esc(x.u[1])}</span>${esc(x.c)}</button>`).join('')}</div>`
     + xs.map(x => `<p class="det-avt ${x.u[0]}" id="det-avt-${x.i}"${DET.av[x.i] ? '' : ' hidden'}>${esc(x.txt)}</p>`).join('');
 }
+/* ---------- 0.10.37 (15-dic) · Observados por BI ----------
+   Pedido de la usuaria: «hay forecast para productos que están claramente mal hechos, entonces quisiera catalogarlos y que ellos luego puedan verlos
+   también, incluso con alguna observación o comentarios… no quiero hojas extra: un botón nuevo, una clasificación y un ícono sobre la fila». En el
+   detalle van dos cosas, sin secciones nuevas:
+   - la línea «⚑ Observado por BI · fecha: comentario» arriba, con los avisos (#det-obsw › #det-obs, role=note), para todos: el KAM, jefatura y BI.
+     Quién la puso va solo en la vista BI (.solo-bi: «Ver como KAM» y jefatura no lo ven). Con el producto listo (en Capturar y con la captura
+     abierta) dice cómo corregirlo: desmarcar «Listo» (sus casillas están bloqueadas). La bandera de la fila de Capturar (app_2b) lleva el foco aquí;
+   - el botón «Observar» / «Editar observación» (#det-obs-b, solo BI) a la izquierda de «Marcar listo» (en consulta, de «Capturar este producto»).
+     Solo pone data-obs-abrir: el diálogo y el guardado son de app_1 (obsAbrir, obsGuardar → <KAM>/observaciones.json, aparte de la captura del KAM,
+     así nunca choca con su guardado). No depende de «solo lectura» ni de la captura cerrada: observar no toca los números.
+   Con fcst:obs (app_1) se actualizan EN SU LUGAR, sin repintar el detalle ni perder el foco (detObsPoner: el foco vuelve al botón al cerrar el
+   diálogo). Lo quitado no se borra: Más datos › Historial de capturas (#det-obs-hist). Solo productos con casillas (los que tienen fila en
+   Capturar, donde el KAM corrige su forecast). «Listo» no cambia: un producto puede estar listo y observado. */
+const detObsPista = p => !DET.lectura && !VENCIDO && k72Cerrado(p);      // listo, en Capturar y con la captura abierta: para corregirlo hay que desmarcar «Listo»
+function detObsHtml(p) {
+  const o = p ? obsDe(p.id) : null; if (!o) return '';
+  const pista = detObsPista(p), tx = String(o.texto || '').trim();
+  let c = obsComentario(o);
+  if (!tx || (pista && !/[.!?…:;»")\]]$/.test(c))) c += '.';      // sin comentario: «revisa el forecast de este producto.»; con la pista detrás, una frase cerrada
+  const ed = o.editadaEn ? ` · editado el ${esc(fFecha(o.editadaEn))}` : '';
+  return `<p class="det-obs" id="det-obs" tabindex="-1" role="note">${ICO.obs}<span class="det-obs-t"><b>Observado por BI</b> · ${esc(fFecha(o.en))}<span class="solo-bi"> · ${esc(obsQuien(o))}</span>${ed}: ${esc(c)}${pista ? ' Para corregirlo, desmarca «Listo».' : ''}</span></p>`;
+}
+function detObsBtnHtml(p) {
+  if (!p || !p.cap.length || !obsBI()) return '';
+  const o = obsDe(p.id);
+  const tit = o ? `Observado el ${fFecha(o.en)} por ${obsQuien(o)}. Cambia el comentario o quita la observación.` : 'Marca este producto para que el KAM revise su forecast. Puedes dejarle un comentario.';
+  return `<button type="button" class="ui-btn sec det-obs-b solo-bi${o ? ' on' : ''}" id="det-obs-b" data-obs-abrir="${esc(p.id)}" aria-haspopup="dialog" title="${esc(tit)}">${ICO.obs}<span>${o ? 'Editar observación' : 'Observar'}</span></button>`;
+}
+/* Más datos › Historial de capturas: la trazabilidad de la observación (también la quitada), una pieza por acción, en orden. Los nombres solo en BI */
+const DET_OBS_ACC = { observar: 'observado', editar: 'editado', quitar: 'quitado' };
+function detObsHistHtml(p) {
+  const o = p && p.cap.length ? obsRegistro(p.id) : null; if (!o) return '';
+  let hs = Array.isArray(o.historial) ? o.historial.filter(h => h && DET_OBS_ACC[h.accion]) : [];
+  if (!hs.length) hs = [{ accion: 'observar', en: o.en, por: o.por, porNombre: o.porNombre }]      // un registro sin historial (escrito a mano): lo que dicen sus fechas
+    .concat(o.editadaEn ? [{ accion: 'editar', en: o.editadaEn, por: o.editadaPor }] : [], o.estado !== 'abierta' && o.quitadaEn ? [{ accion: 'quitar', en: o.quitadaEn, por: o.quitadaPor }] : []);
+  const pz = hs.map((h, i) => `${h.accion === 'observar' && hs.slice(0, i).some(x => x.accion === 'quitar') ? 'observado de nuevo' : DET_OBS_ACC[h.accion]} el ${esc(fFecha(h.en))}<span class="solo-bi"> (${esc(obsQuien(h))})</span>`);
+  const ult = String(o.texto || '').trim() || String(([...hs].reverse().find(h => String(h.texto || '').trim()) || {}).texto || '').trim();
+  return `<p class="det-mut" id="det-obs-hist">Observación de BI: ${pz.join(' · ')}.${ult ? ` Último comentario: «${esc(ult)}».` : ''}</p>`;
+}
+/* al cambiar la observación (fcst:obs) o al refrescar el detalle: la línea, el botón y el historial, en su lugar. El botón no se reemplaza (el foco
+   vuelve a él al cerrar el diálogo): cambian su texto, su clase y su título; se crea o se quita solo si cambia obsBI() */
+function detObsPoner(p) {
+  const d = detEl(); if (!p || !d || !d.querySelector('#det-t')) return;
+  const w = document.getElementById('det-obsw');
+  if (w) {
+    const h = detObsHtml(p);
+    if (w._h !== h) {      // _h: lo último que se puso (innerHTML no sirve para comparar: el navegador reescribe el SVG)
+      const enfoco = w.contains(document.activeElement);
+      w._h = h; w.innerHTML = h;
+      if (enfoco) { const x = document.getElementById('det-obs') || document.getElementById('det-obs-b') || document.getElementById('det-t'); if (x) x.focus({ preventScroll: true }); }
+    }
+  }
+  const acc = d.querySelector('.det-acc'), b = document.getElementById('det-obs-b'), hb = detObsBtnHtml(p);
+  if (!hb) { if (b) { const f = b === document.activeElement; b.remove(); if (f) { const t = document.getElementById('det-t'); if (t) t.focus({ preventScroll: true }); } } }
+  else if (!b) { if (acc) { acc.insertAdjacentHTML('afterbegin', hb); const y = document.getElementById('det-obs-b'); if (y) y._h = hb; } }
+  else if (b._h !== hb) {      // refrescarDetalle corre al escribir: sin cambios, no se toca
+    b._h = hb;
+    const tpl = document.createElement('template'); tpl.innerHTML = hb; const nu = tpl.content.firstElementChild;
+    if (b.className !== nu.className) b.className = nu.className;
+    if (b.title !== nu.title) b.title = nu.title;
+    if (b.dataset.obsAbrir !== nu.dataset.obsAbrir) b.dataset.obsAbrir = nu.dataset.obsAbrir;
+    const s = b.querySelector('span'), s2 = nu.querySelector('span'); if (s && s2 && s.textContent !== s2.textContent) s.textContent = s2.textContent;
+  }
+  const hi = document.getElementById('det-hist');      // solo si «Más datos» está pintada
+  if (hi) {
+    const x = document.getElementById('det-obs-hist'), hh = detObsHistHtml(p);
+    if (x) { if (!hh) x.remove(); else if (x._h !== hh) { x.outerHTML = hh; const y = document.getElementById('det-obs-hist'); if (y) y._h = hh; } }
+    else if (hh) { hi.insertAdjacentHTML('beforeend', hh); const y = document.getElementById('det-obs-hist'); if (y) y._h = hh; }
+  }
+}
+document.addEventListener('fcst:obs', ev => { const id = (ev.detail || {}).id; if (S.abierto && detVisible() && (!id || id === S.abierto)) detObsPoner(PID[S.abierto]); });
+/* la ayuda (? › Cómo capturar): después de «La fila de cada producto» (app_2b). La viñeta de BI no la ven el KAM, jefatura ni «Ver como KAM» */
+ayudaAgregar('capturar', 'Productos observados por BI', `<ul class="ayuda-l">
+  <li>Arriba del detalle de un producto observado sale «Observado por BI», la fecha y el comentario de BI: qué revisar. La marca no cambia ningún número ni bloquea «Marcar forecast como listo»; BI la quita cuando el forecast queda bien.</li>
+  <li>Si quieres explicarle algo a BI, escríbelo en el <b>Comentario</b> del producto (abajo del detalle) y toca Guardar.</li>
+  <li class="solo-bi">Solo BI: «Observar» (junto a «Marcar listo» en el detalle) marca el producto, con un comentario opcional. «Editar observación» cambia el comentario o la quita; quitarla no borra nada: queda en Más datos › Historial de capturas. Se guarda en la carpeta del KAM (observaciones.json), aparte de su captura. Jefatura y «Ver como KAM» la ven sin los botones.</li></ul>`);
 function detEncHtml(p) {
   const cods = [...new Set(p.codigos.map(c => c.cod))];
   return `<header class="det-ph"><div class="det-tit"><h3 class="det-t" id="det-t" tabindex="-1">${esc(nombreProducto(p))}</h3>
-      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p><div id="det-avw">${detAvisosHtml(p)}</div>${DET.lectura ? '' : `<div class="unid-g det-unid" id="det-unid" data-gu="${esc(p.id)}">${unidHtml(p, 'd')}</div>`}</div>
-    <div class="det-acc">${detAccHtml(p)}<button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></div></header>${(() => { const fa = detFilaAccHtml(p); return fa ? `<div class="det-fa-w">${fa}<p class="det-fa-av" id="det-fa-av" hidden></p></div>` : ''; })()}`;      // 0.10.28 (11-dic): el aviso de lo que se llenó va debajo de la barra, fuera de #det-fa (refrescarDetalle solo repinta #det-fa)
+      <p class="det-meta"><span>${esc(cods.join(' · '))}</span><span>${esc(palabraClase({ cls: [p.clase] }))}: <b>${esc(p.clase)}</b></span><span>${esc(p.cat ? nombreCat(p.cat) : 'Sin categoría')}</span>${pillNuevo(p)}${pillInnov(p)}${DET.lectura ? '<span class="det-lec-t">solo consulta</span>' : ''}</p><div id="det-obsw">${detObsHtml(p)}</div><div id="det-avw">${detAvisosHtml(p)}</div>${DET.lectura ? '' : `<div class="unid-g det-unid" id="det-unid" data-gu="${esc(p.id)}">${unidHtml(p, 'd')}</div>`}</div>
+    <div class="det-acc">${detObsBtnHtml(p)}${detAccHtml(p)}<button type="button" class="ui-cerrar" data-det-cerrar aria-label="${esc('Cerrar el detalle de ' + nombreProducto(p))}" title="Cerrar el detalle (Esc)">${ICO_X}</button></div></header>${(() => { const fa = detFilaAccHtml(p); return fa ? `<div class="det-fa-w">${fa}<p class="det-fa-av" id="det-fa-av" hidden></p></div>` : ''; })()}`;      // 0.10.28 (11-dic): el aviso de lo que se llenó va debajo de la barra, fuera de #det-fa (refrescarDetalle solo repinta #det-fa) · 0.10.37 (15-dic): #det-obsw (la observación de BI, antes de los avisos) y el botón de BI #det-obs-b
 }
 
 /* ---------- 2) cifras clave (0.10.10): venta de los 3 últimos meses completos (venta3m, §3.2) y en BI la moneda local · inventario (htmlInv, §3.4)
@@ -6608,7 +6963,7 @@ function detHistorialHtml(p) {
       <thead><tr><th scope="col">Código</th>${ms.map(m => `<th scope="col" class="n">${esc(fMeses([m]))}</th>`).join('')}</tr></thead>
       <tbody>${p.cap.map(c => `<tr><th scope="row" title="${esc(quien(c))}">${esc(c.cod)}</th>${ms.map(m => { const v = detK82Valor(c, m); return `<td class="n">${v == null ? '—' : fN(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="det-mut">${p.cap.map(c => esc(c.cod) + ': ' + esc(quien(c))).join(' · ')}${k72Cerrado(p) ? ' · ' + esc(k72CerradoTxt(p)) : ''}.</p>
-    ${s != null ? `<p>En los últimos 12 meses tu forecast de este producto estuvo <b>${fP(s)}</b> contra la venta real (meses con forecast).</p>` : ''}`;
+    ${s != null ? `<p>En los últimos 12 meses tu forecast de este producto estuvo <b>${fP(s)}</b> contra la venta real (meses con forecast).</p>` : ''}${detObsHistHtml(p)}`;      // 0.10.37 (15-dic): la observación de BI de este ciclo, también la quitada
 }
 function htmlPrecio(p) {
   return `<div class="det-sh"><h3 id="pr-t">Precio por código</h3></div>
@@ -6742,7 +7097,8 @@ function refrescarDetalle(p) {
   if (!p || !detVisible() || S.abierto !== p.id || !$('#det-pan')) return;
   const poner = (el, h) => { if (el && el.innerHTML !== h && !el.contains(document.activeElement)) el.innerHTML = h; };
   poner($('#det-avw'), detAvisosHtml(p));
-  detFaPoner(p);      // 0.10.28 (11-dic): antes, con el foco en un botón de la barra no se repintaba (no se veía «vacío» ni «Volver» al día)
+  detObsPoner(p);      // 0.10.37 (15-dic): la observación de BI (la pista «desmarca Listo» depende de si está listo)
+  detFaPoner(p);     // 0.10.28 (11-dic): antes, con el foco en un botón de la barra no se repintaba (no se veía «vacío» ni «Volver» al día)
   const cf = $('#det-cif'); if (cf) cf.innerHTML = detCifrasHtml(p);
   detMmRepintar(p);
   if ($('#ch-prod')) graficoProducto(p);
@@ -7521,6 +7877,13 @@ const asisNotaProd = ps => ps.length === 1 ? `Producto: ${asisNombre(ps[0])} (${
 const asisSug = p => { const r = r92(p); return r && r.modelo !== 'FECHAS' ? r : null; };
 const asisFechas = p => { const r = p && p.restriccion; return r && r.modelo === 'FECHAS' ? r : null; };
 const asisPc = cl => { const x = D.parametrosRestriccion && D.parametrosRestriccion.propuesta097; return x && x.porClase ? x.porClase[cl] || null : null; };
+/* 0.10.37 (15-dic) · Observados por BI: BI marca un producto cuando su forecast parece mal hecho, con un comentario opcional (app_1 › obsDe, de
+   <KAM>/observaciones.json). El asistente lo sabe por la línea de asisContexto y por la columna observado_por_bi de buscar_productos y
+   forecast_vs_estimado: '' (no), 'sí' o 'sí: comentario' (recortado a 160). Sin nombres de quién observó. Las definiciones de las herramientas
+   (asistente/src/herramientas.json) no cambian: el contexto explica la columna en cada conversación */
+const asisObsCorto = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+function asisObs(p) { const o = p ? obsDe(p.id) : null; if (!o) return ''; const t = asisObsCorto(o.texto, 160); return t ? 'sí: ' + t : 'sí'; }
+const ASIS_OBS_NOTA = 'observado_por_bi = BI marcó el producto para que revises su forecast; el texto es su comentario.';
 
 /* ---------- las herramientas (SOLO LECTURA) ---------- */
 const ASIS_RUN = {
@@ -7554,9 +7917,9 @@ const ASIS_RUN = {
     const q = String(a.texto || '').trim(); if (!q) throw asisErr('Falta el texto a buscar.');
     let ps = a.distribuidor ? P.filter(p => p.clase === asisClase(a.distribuidor)) : P.slice();
     const x = ps.filter(p => asisCoincide(p, q)).sort((p1, p2) => (+p2.d3 || 0) - (+p1.d3 || 0));
-    return asisTabla(`Productos que coinciden con «${q}»`, ['id', 'producto', 'distribuidor', 'categoria', 'codigo_principal', 'pz_por_caja', 'venta_3m_pz', 'dias_inventario', `estimado_${MK[0]}_a_${MK[MK.length - 1]}_pz`, `tu_forecast_${MK[0]}_a_${MK[MK.length - 1]}_pz`],
-      x.map(p => [p.id, asisNombre(p), p.clase, asisCatN(p), p.principal, asisCajaPz(p), asisR(+p.d3 || 0), dias(p), asisR(algPz(p, MK)), asisR(kamPzM(p, MK))]),
-      [x.length ? '' : 'Ningún producto coincide: prueba con menos palabras o con el código.']);
+    return asisTabla(`Productos que coinciden con «${q}»`, ['id', 'producto', 'distribuidor', 'categoria', 'codigo_principal', 'pz_por_caja', 'venta_3m_pz', 'dias_inventario', `estimado_${MK[0]}_a_${MK[MK.length - 1]}_pz`, `tu_forecast_${MK[0]}_a_${MK[MK.length - 1]}_pz`, 'observado_por_bi'],
+      x.map(p => [p.id, asisNombre(p), p.clase, asisCatN(p), p.principal, asisCajaPz(p), asisR(+p.d3 || 0), dias(p), asisR(algPz(p, MK)), asisR(kamPzM(p, MK)), asisObs(p)]),
+      [x.length ? '' : 'Ningún producto coincide: prueba con menos palabras o con el código.', x.some(asisObs) ? ASIS_OBS_NOTA : '']);      // 0.10.37 (15-dic): observado_por_bi
   },
   /* 3 · serie mes a mes de un producto, categoría, distribuidor o todo */
   serie_mensual(a) {
@@ -7596,13 +7959,14 @@ const ASIS_RUN = {
       const filas = MV.map(m => [m, m === MC ? 'en curso (oficial)' : 'captura', asisR(ps.reduce((s, p) => s + kamPz(p, m), 0)), asisR(ps.reduce((s, p) => s + ((p.alg || {})[m] || 0), 0)),
         (() => { const v = ps.map(p => sugM(p, m)); return v.some(x => x != null) ? asisR(v.reduce((s, x) => s + (x || 0), 0)) : null; })(),
         (() => { const v = ps.map(p => { const x = r92Mes(p, m); return x ? (x.sugeridoCajas || 0) : null; }); return v.some(x => x != null) ? v.reduce((s, x) => s + (x || 0), 0) : null; })()]);
-      return asisTabla(`Tu forecast contra el estimado · ${asisNombre(ps[0])}`, ['mes', 'estado', 'tu_forecast_pz', 'estimado_pz', 'pedido_sugerido_pz', 'pedido_sugerido_cajas'], filas, [asisNotaProd(ps)]);
+      const ob = ps.filter(asisObs).map(p => `${asisNombre(p)} (${p.clase}): ${asisObs(p)}`);      // 0.10.37 (15-dic): en el modo producto va como nota
+      return asisTabla(`Tu forecast contra el estimado · ${asisNombre(ps[0])}`, ['mes', 'estado', 'tu_forecast_pz', 'estimado_pz', 'pedido_sugerido_pz', 'pedido_sugerido_cajas'], filas, [asisNotaProd(ps), ob.length ? 'Observado por BI (BI lo marcó para que revises su forecast; el texto es su comentario): ' + ob.join('; ') + '.' : '']);
     }
     const filas = ps.map(p => { const fc = kamPzM(p, MK), est = algPz(p, MK), sg = MK.map(m => sugM(p, m)).filter(x => x != null);
-      return { fc, est, val: mon.v(p, fc), f: [asisNombre(p), p.clase, asisCatN(p), asisR(fc), asisR(est), asisPct(fc, est), sg.length ? asisR(sg.reduce((s, x) => s + x, 0)) : null, mon.v(p, fc), MSF.length ? MSF.filter(m => sinFcst(p, m)).join(', ') : ''] }; });
+      return { fc, est, val: mon.v(p, fc), f: [asisNombre(p), p.clase, asisCatN(p), asisR(fc), asisR(est), asisPct(fc, est), sg.length ? asisR(sg.reduce((s, x) => s + x, 0)) : null, mon.v(p, fc), MSF.length ? MSF.filter(m => sinFcst(p, m)).join(', ') : '', asisObs(p)] }; });
     filas.sort(a.orden === 'valor' ? (x, y) => y.val - x.val : (x, y) => Math.abs(y.fc - y.est) - Math.abs(x.fc - x.est));
-    return asisTabla(`Tu forecast contra el estimado · ${rango(MK)}`, ['producto', 'distribuidor', 'categoria', 'tu_forecast_pz', 'estimado_pz', 'diferencia_pct', 'pedido_sugerido_pz', `valor_forecast_${mon.sim}`, 'meses_sin_forecast'],
-      filas.map(o => o.f), [`Meses ${rango(MK)}. Ordenado por ${a.orden === 'valor' ? 'valor de tu forecast' : 'diferencia en piezas'}. estimado = pronóstico del algoritmo (venta 3, 6 y 12 meses × temporada).`]);
+    return asisTabla(`Tu forecast contra el estimado · ${rango(MK)}`, ['producto', 'distribuidor', 'categoria', 'tu_forecast_pz', 'estimado_pz', 'diferencia_pct', 'pedido_sugerido_pz', `valor_forecast_${mon.sim}`, 'meses_sin_forecast', 'observado_por_bi'],
+      filas.map(o => o.f), [`Meses ${rango(MK)}. Ordenado por ${a.orden === 'valor' ? 'valor de tu forecast' : 'diferencia en piezas'}. estimado = pronóstico del algoritmo (venta 3, 6 y 12 meses × temporada).`, ps.some(asisObs) ? ASIS_OBS_NOTA : '']);      // 0.10.37 (15-dic): observado_por_bi
   },
   /* 6 · pedido sugerido: mes a mes (Costa Rica) o por fechas (exportación) */
   pedido_sugerido(a) {
@@ -7714,7 +8078,14 @@ function asisContexto() {
   return [`Contexto del portal (lo pone la página; no es parte de la pregunta):`,
     `- Portal de: ${D.kam} (${rol}). Ve estos ${palabraClase({ plural: true, min: true })}: ${D.clases.join(', ')}.`,
     `- Hoy: ${(CAL && CAL.hoy) || new Date().toISOString().slice(0, 10)}. Datos cerrados hasta ${D.corte}. Mes en curso ${MC} (no se captura). Meses que se capturan: ${MK.join(', ')}${CAP_HASTA ? '; la captura cierra el ' + CAP_HASTA : ''}.`,
-    `- En pantalla: ${S.dist === 'TODOS' ? 'todos' : S.dist} · moneda ${MON.sim}${MON.tc ? ' (tipo de cambio ' + MON.tc + ')' : ''}.`].join('\n');
+    `- En pantalla: ${S.dist === 'TODOS' ? 'todos' : S.dist} · moneda ${MON.sim}${MON.tc ? ' (tipo de cambio ' + MON.tc + ')' : ''}.`,
+    asisObsContexto()].join('\n');
+}
+/* 0.10.37 (15-dic): los observados por BI de este ciclo, hasta 15 (140 caracteres de comentario cada uno) */
+function asisObsContexto() {
+  const xs = obsAbiertas().map(o => [PID[o.producto], o]).filter(x => x[0]);
+  const l = xs.slice(0, 15).map(([p, o]) => { const t = asisObsCorto(o.texto, 140); return `${asisNombre(p)} (${p.clase})${t ? ': ' + t : ''}`; }).join('; ') + (xs.length > 15 ? `; y ${xs.length - 15} más` : '');
+  return `- Productos observados por BI en este ciclo (BI los marca cuando el forecast parece mal hecho; el texto es su comentario): ${xs.length ? l : 'ninguno'}.`;
 }
 async function asisLlamar(reintento) {
   const tok = typeof window.portalIdToken === 'function' ? await window.portalIdToken(!!reintento) : null;
@@ -8191,7 +8562,7 @@ document.addEventListener('click', ev => {
   if (ds.mon) { monSet(ds.mon); try { localStorage.setItem(LS_MON, ds.mon); } catch (e) { } pintarEncabezado(); vista(S.vista); if (S.abierto) pintarDetalle(PID[S.abierto]); return; }      // 092-USD
   if (ds.chip2) { S.chip2 = ds.chip2; S.capLim = CAP_LIM; pintarEncabezado(); pintarGrid(); return; }
   if (ds.capv) { S.capVista = ds.capv; pintarEncabezado(); pintarGrid(); return; }
-  if (t.id === 'b-comokam') { const on = document.body.classList.toggle('como-kam'); t.setAttribute('aria-pressed', on); uxCabecera(); return; }
+  if (t.id === 'b-comokam') { const on = document.body.classList.toggle('como-kam'); t.setAttribute('aria-pressed', on); uxCabecera(); pintarChips2(); if (typeof uxCapConteos === 'function') uxCapConteos(); return; }      // 0.10.37: «Observados» en «Mostrar» depende de si BI puede marcar · revisión: pintarChips2 deja los conteos vacíos, se recuentan
   if ('capmas' in ds) { S.capLim += 25; pintarGrid(); return; }
   if (t.id === 'b-desde') { S.desde = S.desde === '2024-01' ? '2025-01' : '2024-01'; t.setAttribute('aria-pressed', S.desde === '2024-01'); if (S.vista === 'tendencia') pintarTotal(); if (S.abierto) graficoProducto(PID[S.abierto]); return; }
   if (ds.tabla) { const el = $('#' + ds.tabla), box = $('#' + ds.tabla + '-tb'), on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); box.innerHTML = on && el && el._o ? tablaSeries(el._o) : ''; return; }
@@ -8533,8 +8904,10 @@ function uxAvOtros(p) {
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-ui-cerrar]'); if (!b) return; const d = b.closest('dialog'); if (d && d.open) d.close(); });
 pintarEncabezado(); pintarMetodo(); vista('resumen');
 novCargar();      // 0.10.6: notas de BI de Novedades (web/portal.js › portalNotas; sin él, solo las actualizaciones del sistema)
-/* rediseño 8-dic: en la demostración (?demo), las funciones del contrato quedan en window.portalBase para las pruebas de los agentes (CDP). */
-try { if (/[?&]demo(&|=|$)/.test(location.search)) window.portalBase = { D, P, S, PID, MK, MC, venta3m, reglaInventario, reglaTxt, estadoInv, htmlInv, nombreProducto, nombreCodigo, palabraClase, todosTxt, cediTxt, fN, fC, fP, fFecha, fMeses, fCasilla, numDe, abrirPanel, cerrarPanel, abrirModal, cerrarModal, uiCuerpo, htmlAvisoIco, abrirDetalle, cerrarDetalle: () => cerrar({ foco: true }), abrirAyuda, ayudaAgregar, vista, vistaActual, elegirDist, pintarBarra }; } catch (e) { }
+obsCargar();      // 0.10.37: productos observados por BI (web/portal.js › portalObs; sin él, ninguna marca); al terminar dispara fcst:obs y cada área repinta lo suyo
+/* rediseño 8-dic: en la demostración (?demo), las funciones del contrato quedan en window.portalBase para las pruebas de los agentes (CDP).
+   0.10.37: también OBS y los ayudantes de los observados (en la demostración se puede forzar OBS.leidoEn = 0 para probar la relectura al volver). */
+try { if (/[?&]demo(&|=|$)/.test(location.search)) window.portalBase = { D, P, S, PID, MK, MC, venta3m, reglaInventario, reglaTxt, estadoInv, htmlInv, nombreProducto, nombreCodigo, palabraClase, todosTxt, cediTxt, fN, fC, fP, fFecha, fMeses, fCasilla, numDe, abrirPanel, cerrarPanel, abrirModal, cerrarModal, uiCuerpo, htmlAvisoIco, abrirDetalle, cerrarDetalle: () => cerrar({ foco: true }), abrirAyuda, ayudaAgregar, vista, vistaActual, elegirDist, pintarBarra, OBS, obsDe, obsAbiertas, obsPuede, obsBI }; } catch (e) { }
 if (window.O11) window.O11.montar({ D, S, PID, nomVis: typeof nomVis === 'function' ? nomVis : null, claseC3: () => C3.clase,      // O11: barra "Próximas órdenes" y diálogo (app_4)
   colorDe: id => (PID[id] ? colorDe(PID[id]) : null), colorCat: colorCatC3, cuenta: cuentaArticuloHtml });      // cuenta (0.10.21): la cuenta de un artículo (app_3)      // O11-3D: "Ver en 3D" y la misma paleta que el 3D (app_2)
 /* 25-nov · órdenes de exportación en vivo: si la cuenta puede leer ordenes.json (rol EXPORTACION), reemplaza el tránsito y los pedidos

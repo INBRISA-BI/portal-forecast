@@ -706,6 +706,20 @@ details[open]>summary:not(.cat-h):not(.gp-h)::before{transform:rotate(45deg)}
   #avance .av-tabla td.av-vac{display:none}
   #avance .av-tabla .av-sub2{display:inline;margin-left:var(--sp-4)}
 }
+/* 0.10.37 (15-dic) · Observados por BI: la bandera (ICO.obs) en todo el portal, el chip de «Mostrar» y el diálogo de BI.
+   svg.ico-obs (no solo .ico-obs): tiene la misma fuerza que «.ui-btn svg» y va después, así la bandera del botón del detalle no hereda su trazo de
+   2 px ni su tamaño de 16 px. El asta lleva su propio trazo; la tela, su relleno (los dos en el color de advertencia, currentColor). */
+svg.ico-obs{flex:none;width:14px;height:14px;color:var(--warn);vertical-align:-2px;fill:currentColor;stroke:none}
+.chip .ico-obs{width:13px;height:13px}
+.chip[aria-pressed="true"] .ico-obs{color:#fff}
+.obs-f{display:flex;flex-direction:column;gap:var(--sp-8)}
+.obs-prod{margin:0;font-size:var(--fs-13);color:var(--ink-2)}
+.obs-fl{font-size:var(--fs-13);font-weight:600}
+.obs-f textarea{width:100%;min-height:88px;resize:vertical;border:1px solid var(--line-2);border-radius:var(--r);padding:var(--sp-8);font:400 var(--fs-14)/1.45 var(--f-ui);background:var(--surface);color:var(--ink)}
+@media (pointer:coarse){.obs-f textarea{font-size:var(--fs-16)}}      /* como la regla general de textarea: con menos de 16 px el celular acerca la página al escribir */
+.solo-lectura .obs-f textarea[data-nota-bi]{background:var(--surface);color:var(--ink);cursor:text}
+.obs-mut{margin:0;font-size:var(--fs-12);color:var(--ink-3)}
+.obs-err{margin:0;color:var(--bad);font-size:var(--fs-13)}
 /* estilos_detalle.css · DETALLE DEL PRODUCTO (dueño: agente DETALLE; especificación §2.3 y §4).
    0.10.6: #det ya no es un panel lateral: es una fila de la grilla de Capturar (div#det.det-l, role="row") que se abre justo debajo del producto,
    a todo el ancho de la tabla. Una tarjeta con una raya azul a la izquierda (la misma marca que la fila abierta).
@@ -1346,6 +1360,21 @@ table.cta tbody th .cta-num{float:left;margin-top:1px}
 .det-k-obj .det-k-s{white-space:normal}      /* 11-dic: «vende 32 cajas al mes (promedio sep–nov) · lead time 28 días» baja de renglón en vez de cortarse */
 /* 0.10.31 (11-dic): la venta promedio del mes debajo de la venta de 3 meses (tarjeta «Venta» del detalle): su propio renglón, chico y gris */
 .det-k-v .det-k-prom{flex-basis:100%;font-size:var(--fs-12);font-weight:500;color:var(--ink-2);line-height:1.35}
+
+/* 0.10.37 (15-dic) · observado por BI: la línea de arriba del detalle (la ven todos; el mismo trazo que la explicación de un aviso, .det-avt.t-warn:
+   franja ámbar a la izquierda, sin otra caja) y el botón «Observar» / «Editar observación» de BI junto a «Marcar listo» (app_3 › detObs*) */
+#det .det-obs{display:flex;gap:var(--sp-8);align-items:flex-start;margin:var(--sp-8) 0 0;padding:var(--sp-8) var(--sp-12);border-radius:var(--r);border-left:3px solid var(--warn);background:var(--warn-bg);color:#5E3B00;font-size:var(--fs-13);line-height:1.45;max-width:72ch}
+#det .det-obs .ico-obs{margin-top:2px}
+#det .det-obs-t{white-space:pre-line;overflow-wrap:anywhere}
+#det .det-obs:focus{outline:none}
+#det .det-obs:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#det .det-obs-b{display:inline-flex;align-items:center;gap:var(--sp-8)}      /* la altura de .ui-btn (var(--ctl)); ≤ 760 px: 44 px (#det .det-acc .ui-btn) · revisión: gap de 8 px, como .ui-btn y «Marcar listo» */
+body.admin:not(.como-kam) #det .det-obs-b.solo-bi{display:inline-flex!important}      /* 0.10.37 (revisión): .solo-bi le ponía display:revert (estilos_base.css) y el botón quedaba sin flex: la bandera pegada al texto, sin el gap. «Ver como KAM» y jefatura no cumplen el selector: sigue escondido */
+#det .det-acc:has(.det-listo.cx-lb) .det-obs-b{min-height:36px}      /* 0.10.37 (15-dic, integración): en Capturar, la altura de «Marcar listo» (36 px, estilos_capturar.css): medía 32 y quedaba desalineado a su lado */
+@media (max-width:760px),(pointer:coarse){#det .det-acc .det-listo.cx-lb{height:44px}#det .det-acc:has(.det-listo.cx-lb) .det-obs-b{min-height:44px}}      /* 0.10.37 (revisión): en el celular «Marcar listo» también de 44 px (la regla táctil de 0.10.14), como «Observar» a su lado: medían 36 y 44 */
+#det .det-obs-b .ico-obs{width:14px;height:14px;stroke:none}      /* .ui-btn svg lo pondría de 16 px y con trazo: la bandera igual que en la fila */
+#det .det-obs-b.on{border-color:var(--warn);color:var(--warn)}
+#det .det-obs-b.on:hover:not(:disabled){border-color:var(--warn);background:var(--warn-bg)}
 /* estilos_resumen.css · RESUMEN (dueño: agente RESUMEN; especificación §2.1 y §4). Rediseño 8-dic: tamaños en la escala única (--fs-*).
    Horizonte, tarjetas, gráfico total y su selector, lista agrupada, inventario de la lista, etiquetas del pedido sugerido de la lista de BI (.oc-*),
    tabla de distribuidores (.tdist, .r93) y notas de cálculo. */
@@ -1433,6 +1462,8 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
 .nov-d[open] .nov-cerrar{display:inline}
 .nov-tag{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 var(--sp-8);border-radius:var(--r);font-size:var(--fs-11);font-weight:600;letter-spacing:.01em;background:var(--neutral-bg);color:var(--ink-2);white-space:nowrap}
 .nov-tag.nota{background:var(--accent-soft);color:var(--accent-ink)}
+.nov-tag.obs{gap:4px;background:var(--warn-bg);color:#5E3B00}      /* 0.10.37 (15-dic): «Observados» con la bandera de Capturar (color de advertencia) */
+.nov-tag.obs .ico-obs{width:12px;height:12px;vertical-align:0}
 .nov-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .nov-i{padding:var(--sp-8) 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-4)}
 .nov-i:first-child{border-top:0;padding-top:0}
@@ -1538,6 +1569,7 @@ details.ui-mas.nov-d{border-top:1px solid var(--line)}
 .res-p-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .res-cat-t tr.res-p.det-on .res-p-b{color:var(--accent-ink)}
 .res-p-av{flex:none;cursor:default;min-height:20px}
+.res-p-obs{flex:none;display:inline-flex;align-items:center;cursor:default}      /* 0.10.37 (15-dic): la bandera de observado por BI junto al nombre (el espacio lo da el gap de .res-p-n); el comentario va en su globo */
 .res-p-m{display:flex;align-items:center;gap:var(--sp-8);min-width:0;font-size:var(--fs-12);font-weight:400;color:var(--ink-3);white-space:nowrap;overflow:hidden;line-height:1.4}
 .res-p-m .upill{font-size:var(--fs-11);line-height:1.45}
 .res-p-m .pill{font-size:var(--fs-11);padding:0 var(--sp-4)}
@@ -2287,6 +2319,33 @@ body.k82-hay .wrap{padding-bottom:76px}
 @media (hover:hover){#det .det-listo.cx-lb:not(.on):not(:has(input:disabled)):hover{background:var(--good-bg)}}
 #det .det-listo.cx-lb.on{background:var(--good);border-color:var(--good);color:#fff}
 #det .det-listo.cx-lb.on input{accent-color:#fff}
+
+/* ---------- 0.10.37 (15-dic) · Observados por BI ----------
+   La usuaria: BI marca los productos con el forecast claramente mal hecho y el KAM los ve con "algún ícono especial sobre la fila, como los listos".
+   Sin columna nueva: la bandera (ICO.obs de app_1, color --warn) va DEBAJO de la casilla Listo, en la misma celda (app_2b › cxObsHtml), y el bloque
+   del producto lleva una franja ámbar de 3 px a la izquierda (con el detalle abierto manda la azul de det-on). Color + forma + texto (el globo y
+   aria-label dicen «Observado por BI…»), nunca solo color. Tocar la bandera nunca marca «Listo»: el área táctil de la casilla se recorta abajo
+   (termina 2 px debajo de ella) y la bandera tiene la suya, que empieza ahí. */
+#grid.cx .fp>.c-ck:has(.cx-obs){gap:4px}      /* la celda ya es flex en columna: la casilla arriba (donde siempre), la bandera debajo */
+.cx-obs{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:20px;height:18px;border-radius:4px;color:var(--warn);cursor:pointer;position:relative}
+.cx-obs::after{content:"";position:absolute;inset:-2px -6px -6px}      /* objetivo táctil (32 × 26 px en la celda de 36 px) */
+.cx-obs .ico-obs{display:block;width:14px;height:14px}
+@media (hover:hover){.cx-obs:hover{background:var(--warn-bg)}}
+.cx-obs:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#grid.cx .c-ck:has(.cx-obs) .cx-ck::after{inset:-12px -12px -2px}      /* el área táctil de «Listo» no tapa la bandera */
+@media (min-width:761px){
+  #grid.cx .pr.obs>.cr.fp{box-shadow:inset 3px 0 0 var(--warn)}
+  #grid.cx .pr.obs.det-on>.cr.fp{box-shadow:inset 3px 0 0 var(--accent)}
+}
+/* celular: la tarjeta entera lleva la franja (como det-on y los de varios códigos); la bandera, debajo de la casilla en la 1.ª línea, con lugar
+   abajo para su área táctil (la celda recorta lo que sale) */
+@media (max-width:760px){
+  #grid.cx .fp>.c-ck:has(.cx-obs){padding-bottom:6px}
+  #grid.cx .pr.obs,#grid.cx .pr.multi.obs{box-shadow:inset 3px 0 0 var(--warn)}
+  #grid.cx .pr.obs.det-on,#grid.cx .pr.multi.obs.det-on{box-shadow:inset 3px 0 0 var(--accent)}
+}
+/* en la ayuda («Qué significa cada ícono» y «La fila de cada producto») */
+.cx-ley>li>.ico-obs{width:16px;height:16px;margin:2px 4px 0}
 
 
 /* estilos_ordenes.css · ÓRDENES DEL PAÍS (dueño: agente ORDENES; especificación §2.4).
@@ -3223,8 +3282,8 @@ body.cargando>header,body.cargando>section,body.cargando>main{display:none}
 
 <script src="vendor/msal-browser.min.js?v=0b1d8bbc"></script>
 <script src="config.js?v=77c2fbe2"></script>
-<script src="app.js?v=470fa81a"></script>
-<script src="portal.js?v=a18cd52e"></script>
+<script src="app.js?v=905c47ba"></script>
+<script src="portal.js?v=c2355ed6"></script>
 </body>
 </html>
 
